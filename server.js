@@ -1,0 +1,194 @@
+// Server NUSANTARA MULTIVERSE: file statis + matchmaking PVP online & Room Code (WebSocket relay)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const ROOT = __dirname;
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg',
+  '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
+};
+const PUBLIC = new Set(['index.html', 'js', 'assets', 'style.css', 'manifest.webmanifest', 'sw.js']);
+
+const server = http.createServer((req, res) => {
+  let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ ok: true, game: 'NUSANTARA MULTIVERSE', online: wss.clients.size, rooms: rooms.size }));
+  }
+  if (url === '/') url = '/index.html';
+  const rel = path.normalize(url).replace(/^([\\/])+/, '');
+  const top = rel.split(/[\\/]/)[0];
+  const file = path.join(ROOT, rel);
+  if (!PUBLIC.has(top) || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('Not found'); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    const ext = path.extname(file);
+    const mime = MIME[ext] || 'application/octet-stream';
+    const isAsset = top === 'assets';
+    const cc = isAsset ? 'public, max-age=86400' : 'no-store, no-cache, must-revalidate';
+    const acceptGzip = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
+    const compressible = ext === '.js' || ext === '.html' || ext === '.css' || ext === '.json';
+    if (acceptGzip && compressible && data.length > 1024) {
+      zlib.gzip(data, { level: 6 }, (zerr, gz) => {
+        if (zerr) {
+          res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': cc });
+          return res.end(data);
+        }
+        res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': cc, 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' });
+        res.end(gz);
+      });
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': cc });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, maxPayload: 4096 });
+let queue = [];
+const rooms = new Map(); // code -> { host: ws, ch: string, stage: number }
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function genRoomCode() {
+  for (let tries = 0; tries < 50; tries++) {
+    let c = '';
+    for (let i = 0; i < 5; i++) c += CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0];
+    if (!rooms.has(c)) return c;
+  }
+  return String(Date.now()).slice(-5);
+}
+
+function cleanName(s) {
+  const c = String(s || '').replace(/[^A-Za-z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  return c.length >= 2 ? c : 'PENANTANG';
+}
+function send(ws, obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function broadcastOnline() {
+  const n = wss.clients.size;
+  const r = rooms.size;
+  wss.clients.forEach(c => send(c, { t: 'online', n, rooms: r }));
+}
+function cleanupWaiting(ws) {
+  queue = queue.filter(q => q !== ws && q.readyState === 1);
+  if (ws.roomCode) {
+    const rm = rooms.get(ws.roomCode);
+    if (rm && rm.host === ws) rooms.delete(ws.roomCode);
+    ws.roomCode = null;
+  }
+}
+function leavePeer(ws) {
+  if (ws.peer) {
+    send(ws.peer, { t: 'left' });
+    ws.peer.peer = null;
+    ws.peer = null;
+  }
+}
+
+wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.peer = null;
+  ws.roomCode = null;
+  ws.on('pong', () => { ws.isAlive = true; });
+  broadcastOnline();
+
+  ws.on('message', raw => {
+    const text = raw.toString();
+    let m;
+    try { m = JSON.parse(text); } catch (e) { return; }
+
+    if (m.t === 'find') {
+      cleanupWaiting(ws);
+      leavePeer(ws);
+      ws.ch = String(m.ch || 'ayu').slice(0, 12);
+      ws.uname = cleanName(m.name);
+      if (queue.length) {
+        const other = queue.shift();
+        const seed = (Math.random() * 1e9) | 0;
+        const stage = (Math.random() * 10) | 0;
+        ws.peer = other; other.peer = ws;
+        send(other, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname });
+        send(ws, { t: 'match', side: 1, seed, stage, opp: other.ch, oppName: other.uname || 'PENANTANG' });
+      } else {
+        queue.push(ws);
+        send(ws, { t: 'wait' });
+      }
+      broadcastOnline();
+    } else if (m.t === 'create_room') {
+      cleanupWaiting(ws);
+      leavePeer(ws);
+      ws.ch = String(m.ch || 'ayu').slice(0, 12);
+      ws.uname = cleanName(m.name);
+      const stg = Number.isInteger(m.stage) && m.stage >= 0 && m.stage < 10 ? m.stage : -1;
+      const code = genRoomCode();
+      ws.roomCode = code;
+      rooms.set(code, { host: ws, ch: ws.ch, uname: ws.uname, stage: stg, createdAt: Date.now() });
+      send(ws, { t: 'room_created', code, stage: stg });
+      broadcastOnline();
+    } else if (m.t === 'join_room') {
+      cleanupWaiting(ws);
+      leavePeer(ws);
+      const code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (!code || code.length < 4) {
+        send(ws, { t: 'room_err', msg: 'Masukkan kode room 5 karakter yang valid.' });
+        return;
+      }
+      const rm = rooms.get(code);
+      if (!rm || !rm.host || rm.host.readyState !== 1) {
+        if (rm) rooms.delete(code);
+        send(ws, { t: 'room_err', msg: 'Room "' + code + '" tidak ditemukan atau sudah tutup.' });
+        broadcastOnline();
+        return;
+      }
+      if (rm.host === ws) {
+        send(ws, { t: 'room_err', msg: 'Tidak bisa masuk ke room buatan sendiri.' });
+        return;
+      }
+      ws.ch = String(m.ch || 'ayu').slice(0, 12);
+      ws.uname = cleanName(m.name);
+      const host = rm.host;
+      rooms.delete(code);
+      host.roomCode = null;
+      const seed = (Math.random() * 1e9) | 0;
+      const stage = (rm.stage >= 0 && rm.stage < 10) ? rm.stage : ((Math.random() * 10) | 0);
+      ws.peer = host; host.peer = ws;
+      send(host, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname, room: code });
+      send(ws, { t: 'match', side: 1, seed, stage, opp: rm.ch, oppName: rm.uname || 'PENANTANG', room: code });
+      broadcastOnline();
+    } else if (m.t === 'cancel') {
+      cleanupWaiting(ws);
+      broadcastOnline();
+    } else if (ws.peer) {
+      send(ws.peer, m); // relay: s (state), hit, ko, time, chat
+    }
+  });
+
+  ws.on('close', () => {
+    cleanupWaiting(ws);
+    leavePeer(ws);
+    broadcastOnline();
+  });
+  ws.on('error', () => {});
+});
+
+setInterval(() => {
+  wss.clients.forEach(ws => {
+    if (!ws.isAlive) return ws.terminate();
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 30000);
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('==============================================');
+  console.log(' NUSANTARA MULTIVERSE  -  server berjalan');
+  console.log(' Buka: http://localhost:' + PORT);
+  console.log(' PVP online: Quick Match + Create/Join Room Code');
+  console.log('==============================================');
+});

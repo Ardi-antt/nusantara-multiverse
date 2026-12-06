@@ -1,0 +1,2633 @@
+'use strict';
+// ===== SCENES: Menu, Story Mode 5 Bab, Pilih Petarung KOF, Desa 3D, Duel KOF Arcade + Penonton Interaktif =====
+let scene = null;
+const fade = { a: 0, dir: 0, next: null };
+function go(s) { if (fade.dir) return; fade.next = s; fade.dir = 1; fade.a = 0; }
+function setNow(s) { scene = s; if (s.enter) s.enter(); }
+const Prog = { defeated: {}, jamu: false, x: 90, storyDone: {}, karma: { ksatria: 0, garang: 0, cerdik: 0 } };
+const STAGE_BY_FOE = { ayu: 'alun', raka: 'bali', bayu: 'bromo', dimas: 'bromo', arga: 'ikn', jawara: 'candi', bima: 'alun', pakbos: 'ikn', reza: 'bali', fajar: 'candi', rebirth: 'skywall', decade: 'skywall', bimax: 'satria_city', torga: 'satria_city', naruto6: 'konoha', baryon: 'konoha', sasuke: 'konoha', itachi: 'konoha', amba_psht: 'alun', amba_jas: 'ikn', kratos_old: 'bromo', kratos_yng: 'candi', uzero: 'nebula_m78' };
+const STAGE_LIST = ['alun', 'ikn', 'bromo', 'bali', 'candi', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78'];
+const STAGE_NAMES = {
+  alun: 'ALUN-ALUN MONAS JAKARTA',
+  ikn: 'ISTANA GARUDA IKN',
+  bromo: 'PUNCAK KAWAH BROMO',
+  bali: 'PURA & GAPURA BALI',
+  candi: 'CANDI BOROBUDUR SENJA',
+  konoha: 'DESA KONOHAGAKURE',
+  marvel_war: 'MEDAN ENDGAME & LATVERIA',
+  skywall: 'MENARA SKYWALL DIMENSI',
+  satria_city: 'KOTA SATRIA & PORTAL VUDO',
+  nebula_m78: 'LAND OF LIGHT (NEBULA M78)'
+};
+const STAGE_SHORT = {
+  alun: 'MONAS JKT',
+  ikn: 'ISTANA IKN',
+  bromo: 'BROMO',
+  bali: 'PURA BALI',
+  candi: 'BOROBUDUR',
+  konoha: 'KONOHA',
+  marvel_war: 'ENDGAME',
+  skywall: 'SKYWALL',
+  satria_city: 'SATRIA',
+  nebula_m78: 'NEBULA M78'
+};
+const STAGE_REGIONS = {
+  alun: 'DKI JAKARTA',
+  ikn: 'KALIMANTAN',
+  bromo: 'JAWA TIMUR',
+  bali: 'PULAU BALI',
+  candi: 'JAWA TENGAH',
+  konoha: 'NARUTO',
+  marvel_war: 'MARVEL',
+  skywall: 'KAMEN RIDER',
+  satria_city: 'SATRIA BIMA-X',
+  nebula_m78: 'ULTRAMAN'
+};
+const STAGE_DESCS = {
+  alun: 'Tugu Monas emas, warung kopi, & jalan raya ramai ojol serta gerobak bakso!',
+  ikn: 'Istana Garuda Nusantara & gedung hijau eco-city dengan warlok bersorak!',
+  bromo: 'Kaldera Tengger berkabut, pagar merah Bromo, & wisatawan lokal!',
+  bali: 'Candi Bentar megah, Pura Meru, kain Poleng, penjor, & warga Bali!',
+  candi: 'Stupa Borobudur senja keemasan, obor batu menyala, & wisatawan lokal!',
+  konoha: 'Tebing Patung Hokage, kedai ramen Ichiraku, & sorakan Shinobi Konoha!',
+  marvel_war: 'Reruntuhan Menara Avengers, Kastil Latveria & portal emas Endgame!',
+  skywall: 'Menara raksasa Skywall futuristik, tirai dimensi & Ilmuwan Touto!',
+  satria_city: 'Jembatan Jakarta senja & kristal Power Stone Merah Satria Garuda!',
+  nebula_m78: 'Menara Plasma Spark zamrud Nebula M78 & Pasukan Pertahanan Ultra!'
+};
+const STAGE_ACCENT = {
+  alun: '#ff9c30',
+  ikn: '#38c4ff',
+  bromo: '#92a8e8',
+  bali: '#e85a38',
+  candi: '#ff6e9c',
+  konoha: '#58e878',
+  marvel_war: '#c068ff',
+  skywall: '#ff52b8',
+  satria_city: '#ff4828',
+  nebula_m78: '#38f4c8'
+};
+const ROLE_TAG = {
+  ayu: 'GESIT', raka: 'KUAT', bayu: 'SEIMBANG', dimas: 'CEPAT', arga: 'BERAT',
+  jawara: 'JAWARA', bima: 'PERKASA', pakbos: 'EKSEKUTIF', reza: 'LINCAH', fajar: 'SANTUY',
+  rebirth: 'KSATRIA', decade: 'DIMENSI', bimax: 'SATRIA API', torga: 'SATRIA PETIR',
+  naruto6: 'RIKUDOU', baryon: 'BARYON', sasuke: 'RINNEGAN', itachi: 'AKATSUKI',
+  amba_psht: 'PENDEKAR', amba_jas: 'GENTLEMAN',
+  kratos_old: 'NORDIK', kratos_yng: 'SPARTA', uzero: 'ULTRA M78'
+};
+
+function drawBG(name, opts) {
+  ctx.clearRect(0, 0, W, H);
+  if (typeof drawArcadeStage === 'function') return drawArcadeStage(name, opts);
+  ctx.fillStyle = '#0d1630'; ctx.fillRect(0, 0, W, H);
+  return false;
+}
+function dim(a) { R('rgba(8,12,24,' + a + ')', 0, 0, W, H); }
+const _gradCache = new Map();
+function vGrad(x, y, h, c1, c2) {
+  if (!G.createLinearGradient) return c1;
+  const rx = Math.round(x), ry = Math.round(y), rh = Math.round(h);
+  const key = 'v|' + rx + '|' + ry + '|' + rh + '|' + c1 + '|' + c2;
+  let gr = _gradCache.get(key);
+  if (gr) return gr;
+  gr = G.createLinearGradient(rx, ry, rx, ry + rh);
+  if (!gr || !gr.addColorStop) return c1;
+  gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+  if (_gradCache.size > 160) _gradCache.clear();
+  _gradCache.set(key, gr);
+  return gr;
+}
+function hGrad(x, y, w, c1, c2, c3) {
+  if (!G.createLinearGradient) return c1;
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.round(w);
+  const key = 'h|' + rx + '|' + ry + '|' + rw + '|' + c1 + '|' + c2 + '|' + (c3 || '');
+  let gr = _gradCache.get(key);
+  if (gr) return gr;
+  gr = G.createLinearGradient(rx, ry, rx + rw, ry);
+  if (!gr || !gr.addColorStop) return c1;
+  gr.addColorStop(0, c1);
+  if (c3) { gr.addColorStop(0.55, c2); gr.addColorStop(1, c3); } else gr.addColorStop(1, c2);
+  if (_gradCache.size > 160) _gradCache.clear();
+  _gradCache.set(key, gr);
+  return gr;
+}
+function box(x, y, w, h, bord) {
+  RR(vGrad(x, y, h, 'rgba(20,32,58,.93)', 'rgba(10,16,32,.95)'), x, y, w, h, 8, bord || 'rgba(255,255,255,.5)', 1.5);
+  RR('rgba(255,255,255,.07)', x + 2, y + 2, w - 4, Math.min(18, h * 0.24), 6);
+}
+function gBtn(x, y, w, h, active, label, icon, accent) {
+  const c1 = active ? (accent === 'red' ? '#ff6242' : accent === 'purple' ? '#d84aff' : '#ffb830') : 'rgba(26,40,70,.88)';
+  const c2 = active ? (accent === 'red' ? '#c8241c' : accent === 'purple' ? '#6c1ed8' : '#e66c0a') : 'rgba(12,20,38,.92)';
+  const bd = active ? '#fff4b4' : 'rgba(160,196,245,.42)';
+  RR('rgba(0,0,0,.42)', x + 1, y + 2.5, w, h, 8);
+  RR(vGrad(x, y, h, c1, c2), x, y, w, h, 8, bd, active ? 1.8 : 1.1);
+  RR('rgba(255,255,255,' + (active ? '.30' : '.09') + ')', x + 3, y + 2, w - 6, h * 0.40, 5);
+  if (active) {
+    const sw = ((tick * 2.2) % (w + 60)) - 30;
+    G.save(); G.beginPath(); G.rect(x + 2, y + 2, w - 4, h - 4); G.clip();
+    R('rgba(255,255,255,.18)', x + sw, y, 18, h); G.restore();
+  }
+  if (icon) TU(icon, x + 14, y + h * 0.5 - 4.6, 9.0, active ? '#fff8d4' : '#8ad4ff', 'center', active ? 'rgba(80,30,0,.6)' : 'rgba(0,0,0,.7)');
+  TU(label, x + w / 2 + (icon ? 6 : 0), y + h * 0.5 - 4.3, 8.2, active ? '#1e0c00' : '#f2f7ff', 'center', active ? null : 'rgba(0,0,0,.85)');
+}
+function outlined(s, x, y, size, col, align, oc) {
+  oc = oc || '#000';
+  for (const [dx, dy] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1.5, -1.5], [1.5, 1.5]]) T(s, x + dx, y + dy, size, oc, align, null);
+  T(s, x, y, size, col, align, null);
+}
+function drawBubble(sx, sy, name, text) {
+  const tw = Math.max(58, text.length * 4.7 + 14);
+  const bx = clamp(sx - tw / 2, 8, W - tw - 8), by = clamp(sy - 28, 38, 170);
+  RR('rgba(255,252,244,.95)', bx, by, tw, 20, 7, '#ff9824', 1.3);
+  G.fillStyle = '#fffcf4'; G.beginPath();
+  G.moveTo(clamp(sx - 4, bx + 6, bx + tw - 10), by + 19);
+  G.lineTo(clamp(sx + 4, bx + 12, bx + tw - 4), by + 19);
+  G.lineTo(clamp(sx, bx + 8, bx + tw - 8), by + 25);
+  G.closePath(); G.fill();
+  TU(name, bx + tw / 2, by + 2, 5.5, '#c45208', 'center', null);
+  TU(text, bx + tw / 2, by + 9.5, 6.8, '#1a2030', 'center', null);
+}
+
+// ================= MENU UTAMA (KOF ARCADE HERO SHOWCASE) =================
+function MenuScene() {
+  let sel = 0, howto = false;
+  const menuWarlok = createArenaWarlok('ikn', ['ayu', 'raka', 'bayu', 'dimas']);
+  const items = [
+    { t: 'STORY MODE (5 BAB)', ic: '★', f: () => { sfx('ok'); go(SelectScene('campaign')); } },
+    { t: 'P1 VS COM', ic: '⚡', f: () => { sfx('ok'); go(SelectScene('vs_p1')); } },
+    { t: 'PVP ONLINE', ic: '◉', f: () => { sfx('ok'); go(SelectScene('online')); } },
+    { t: 'CARA MAIN', ic: '?', f: () => { sfx('ok'); howto = true; } }
+  ];
+  const iy = i => 112 + i * 28;
+  return {
+    enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; },
+    update() {
+      menuWarlok.update(W / 2);
+      if (howto) { if (hit('ok') || hit('back') || mouse.click) { howto = false; sfx('select'); } return; }
+      if (mouse.click) {
+        // Pill kiri atas: Ganti Musik BGM Random (x:8..108, y:7..25)
+        if (mouse.x >= 8 && mouse.x <= 108 && mouse.y >= 7 && mouse.y <= 25) {
+          if (typeof nextBGM === 'function') nextBGM();
+          return;
+        }
+        // Pill kanan atas: Menu Setting HUD Interaktif (x:388..472, y:7..25)
+        if (mouse.x >= 388 && mouse.x <= 472 && mouse.y >= 7 && mouse.y <= 25) {
+          if (typeof openHudEditor === 'function') openHudEditor();
+          return;
+        }
+      }
+      if (hit('up')) { sel = (sel + items.length - 1) % items.length; sfx('select'); }
+      if (hit('down')) { sel = (sel + 1) % items.length; sfx('select'); }
+      items.forEach((it, i) => {
+        if (mouse.click && mouse.x > 148 && mouse.x < 332 && mouse.y > iy(i) && mouse.y < iy(i) + 22) { sel = i; items[i].f(); }
+      });
+      if (hit('ok')) items[sel].f();
+    },
+    draw() {
+      const bgOpts = { camX: 0, zoom: 1.0 };
+      drawBG('ikn', bgOpts);
+      menuWarlok.draw({ quiet: true, panPx: 0, zoom: 1.0 });
+      if (typeof drawStageForeground === 'function') drawStageForeground('ikn', bgOpts);
+
+      // Vignette halus tepi bawah agar fokus ke karakter & tombol menu
+      G.fillStyle = vGrad(0, 170, 100, 'rgba(8,14,28,0)', 'rgba(8,14,28,0.48)');
+      G.fillRect(0, 170, W, 100);
+
+      // Formasi Simetris Heroic Arcade Poster (Kiri: Bayu & Ayu | Kanan: Dimas & Raka — 100% Solid, Tidak Terpotong!)
+      const m = tick % 260;
+      const cast = [
+        { id: 'bayu',  x: 42,  y: 230, face: 1,  h: 66, st: m > 130 && m < 154 ? 'kick2' : 'idle',    f: m - 130, seed: 2 },
+        { id: 'dimas', x: 438, y: 230, face: -1, h: 66, st: m > 40 && m < 60 ? 'punch3' : 'idle',     f: m - 40,  seed: 6 },
+        { id: 'ayu',   x: 94,  y: 254, face: 1,  h: 84, st: m > 75 && m < 101 ? 'uppercut' : 'idle',  f: m - 75,  seed: 0 },
+        { id: 'raka',  x: 386, y: 254, face: -1, h: 84, st: m > 185 && m < 209 ? 'kick' : 'idle',     f: m - 185, seed: 4 }
+      ];
+      for (const c of cast) {
+        // Spotlight lantai emas halus + bayangan elips solid
+        G.fillStyle = 'rgba(255,212,96,0.16)';
+        G.beginPath(); G.ellipse(c.x, c.y + 1, c.h * 0.34, 6, 0, 0, Math.PI * 2); G.fill();
+        G.fillStyle = 'rgba(0,0,0,0.48)';
+        G.beginPath(); G.ellipse(c.x, c.y + 1, c.h * 0.25, 4.2, 0, 0, Math.PI * 2); G.fill();
+        drawKofSprite(c.id, c.x, c.y, c.face, c.st, c.f, { h: c.h, seed: c.seed });
+      }
+
+      // Emblem Judul NUSANTARA MULTIVERSE (Crest Emas-Merah-Biru Arcade Solid)
+      const by = Math.round(Math.sin(tick / 32) * 1.4);
+      // Sayap aksen emas kiri-kanan emblem
+      for (const s of [-1, 1]) {
+        G.fillStyle = '#d49022';
+        G.beginPath(); G.moveTo(240 + s * 138, 22 + by); G.lineTo(240 + s * 160, 14 + by); G.lineTo(240 + s * 150, 32 + by); G.lineTo(240 + s * 138, 36 + by); G.closePath(); G.fill();
+        G.fillStyle = '#ffe060';
+        G.beginPath(); G.moveTo(240 + s * 138, 24 + by); G.lineTo(240 + s * 155, 18 + by); G.lineTo(240 + s * 147, 30 + by); G.closePath(); G.fill();
+      }
+      RR(vGrad(98, 8 + by, 80, 'rgba(14,22,48,.92)', 'rgba(8,14,32,.88)'), 98, 8 + by, 284, 80, 12, '#ffd454', 2);
+      RR(null, 101, 11 + by, 278, 74, 10, 'rgba(255,230,140,.28)', 1);
+      // Pita Merah-Putih
+      R('#e8242a', 132, 65 + by, 108, 3); R('#ffffff', 240, 65 + by, 108, 3);
+      outlined('NUSANTARA', 240, 16 + by, 17, '#ff4834', 'center', '#ffffff');
+      outlined('MULTIVERSE', 240, 41 + by, 13.5, '#ffd84a', 'center', '#421a00');
+      TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 10 ARENA', 240, 72 + by, 5.8, '#e6f4ff', 'center');
+
+      // Bingkai dek menu tengah agar tombol kontras & kokoh (4 menu utama rapi!)
+      RR(vGrad(138, 102, 128, 'rgba(10,16,34,.84)', 'rgba(8,12,26,.90)'), 138, 102, 204, 128, 10, 'rgba(255,210,100,.48)', 1.4);
+      items.forEach((it, i) => gBtn(148, iy(i), 184, 23, i === sel, it.t, it.ic));
+
+      // Tombol Pill Cepat Kiri Atas (Musik Random) & Kanan Atas (Setting HUD)
+      const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK' };
+      RR('rgba(10,18,40,.92)', 8, 7, 100, 18, 5, '#58e0ff', 1.2);
+      TU('♪ ' + curTr.name.slice(0, 14), 58, 12.5, 5.4, '#8ef4ff', 'center', null);
+      RR('rgba(24,18,44,.94)', 388, 7, 84, 18, 5, '#ffe066', 1.2);
+      TU('⚙ ATUR HUD', 430, 12.5, 5.6, '#ffe878', 'center', null);
+
+      const mob = isMobileUI();
+      RR('rgba(10,16,30,.86)', 96, 246, 288, 17, 8, 'rgba(255,212,100,.38)', 1);
+      TU(mob ? 'SENTUH MENU UNTUK MAIN  •  ⚙ ATUR HUD & ♪ MUSIK DI ATAS' : 'KLIK MENU  •  W/S + ENTER  •  N GANTI MUSIK  •  M SUARA', 240, 251, 6.2, '#e6f2ff', 'center');
+
+      if (howto) {
+        dim(.82); box(20, 12, 440, 246, '#ffb03a');
+        TU(mob ? 'CARA MAIN  •  IKON HUD ARCADE MOBILE' : 'CARA MAIN  •  PANDUAN KONTROL & IKON HUD', 240, 21, 9.5, '#ffd85a', 'center');
+        const drawHowToIcon = (kind, cx, cy) => {
+          G.save();
+          if (kind === 'pad') {
+            G.fillStyle = '#0e1836'; G.beginPath(); G.arc(cx, cy, 8, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#ffd85a'; G.lineWidth = 1.2; G.stroke();
+            G.fillStyle = '#e82428'; G.beginPath(); G.arc(cx, cy, 3.6, 0, Math.PI * 2); G.fill();
+            G.fillStyle = '#ffe878';
+            G.fillRect(cx - 1, cy - 6.5, 2, 1.5); G.fillRect(cx - 1, cy + 5, 2, 1.5);
+            G.fillRect(cx - 6.5, cy - 1, 1.5, 2); G.fillRect(cx + 5, cy - 1, 1.5, 2);
+          } else if (kind === 'atk') {
+            G.fillStyle = '#e82828'; G.beginPath(); G.arc(cx - 5, cy, 6.2, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#ffd8a8'; G.lineWidth = 1; G.stroke();
+            G.fillStyle = '#fff'; G.fillRect(cx - 7.5, cy - 2.5, 5, 4.5);
+            G.fillStyle = '#1c70e8'; G.beginPath(); G.arc(cx + 5, cy, 6.2, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#a8e4ff'; G.lineWidth = 1; G.stroke();
+            G.fillStyle = '#ffd85a'; G.fillRect(cx + 2.5, cy + 1, 5.5, 2.2);
+            G.fillStyle = '#fff'; G.fillRect(cx + 2.5, cy - 2.5, 4.5, 3.5);
+          } else if (kind === 'skill') {
+            RR('#e86018', cx - 10, cy - 6, 6.5, 12, 2, '#ffd868', 0.9);
+            G.fillStyle = '#ffe868'; G.fillRect(cx - 8, cy - 3, 2.5, 6);
+            RR('#1888d8', cx - 3, cy - 6, 6.5, 12, 2, '#9cf4ff', 0.9);
+            G.fillStyle = '#fff'; G.fillRect(cx - 1.5, cy - 2.5, 3.5, 1.5); G.fillRect(cx - 1.5, cy + 0.5, 3.5, 1.5);
+            RR('#18984c', cx + 4, cy - 6, 6.5, 12, 2, '#98ffd0', 0.9);
+            G.fillStyle = '#ffe848'; G.fillRect(cx + 5.8, cy - 2, 3, 4);
+          } else if (kind === 'def') {
+            RR('#d87818', cx - 9, cy - 6, 8, 12, 2, '#ffdca8', 0.9);
+            G.fillStyle = '#fff'; G.fillRect(cx - 7.2, cy - 2.5, 4.4, 5);
+            RR('#2c58a8', cx + 1, cy - 6, 8, 12, 2, '#a8dcff', 0.9);
+            G.fillStyle = '#d8f0ff'; G.beginPath(); G.moveTo(cx + 2.5, cy - 3.5); G.lineTo(cx + 7.5, cy - 3.5); G.lineTo(cx + 7.5, cy + 0.5); G.lineTo(cx + 5, cy + 3.8); G.lineTo(cx + 2.5, cy + 0.5); G.closePath(); G.fill();
+          } else if (kind === 'aura') {
+            G.fillStyle = '#1898d8'; G.beginPath(); G.arc(cx, cy, 7.2, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#9cf4ff'; G.lineWidth = 1.1; G.stroke();
+            G.fillStyle = '#ffe848'; G.beginPath(); G.moveTo(cx + 1, cy - 5); G.lineTo(cx - 3.5, cy + 0.5); G.lineTo(cx, cy + 0.5); G.lineTo(cx - 1.5, cy + 5); G.lineTo(cx + 3.5, cy - 0.5); G.lineTo(cx, cy - 0.5); G.closePath(); G.fill();
+          } else if (kind === 'super') {
+            G.fillStyle = '#a020e0'; G.beginPath(); G.arc(cx, cy, 7.2, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#f4a8ff'; G.lineWidth = 1.1; G.stroke();
+            G.fillStyle = '#ffe848'; G.fillRect(cx - 1, cy - 5, 2, 10); G.fillRect(cx - 5, cy - 1, 10, 2);
+            G.fillStyle = '#fff'; G.fillRect(cx - 2.2, cy - 2.2, 4.4, 4.4);
+          } else if (kind === 'fin') {
+            G.fillStyle = '#e83814'; G.beginPath(); G.arc(cx, cy, 7.2, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#ffe868'; G.lineWidth = 1.2; G.stroke();
+            G.fillStyle = '#ffe848'; G.fillRect(cx - 1.2, cy - 5, 2.4, 7); G.fillRect(cx - 3.5, cy - 2, 7, 2);
+            G.fillStyle = '#fff'; G.fillRect(cx - 2, cy + 1, 4, 3);
+          } else {
+            G.fillStyle = '#e89818'; G.beginPath(); G.arc(cx, cy, 7.2, 0, Math.PI * 2); G.fill();
+            G.strokeStyle = '#fff0a8'; G.lineWidth = 1.1; G.stroke();
+            TU('★', cx, cy - 4.5, 8.5, '#fff', 'center', null);
+          }
+          G.restore();
+        };
+        const L = mob ? [
+          ['pad',   'JOYSTICK KIRI',           'Jalan, Lompat (Atas), Jongkok (Bawah), Dash (2x)'],
+          ['atk',   'PUKUL & TEND',            'Kombo 3-Hit, Tendangan, Uppercut & Sapuan'],
+          ['skill', '3 SKILL & SUMMON',        'Skill Api, Skill Angin, & Summon Khas Karakter'],
+          ['def',   'BANT & BLK',              'Banting Lawan (BANT) & Tangkis Serangan (BLK)'],
+          ['aura',  'TAHAN AURA',              'Isi Energi Super Hingga 200% Lebih Cepat!'],
+          ['super', 'SUPER (100 EN)',          'JURUS PAMUNGKAS KHAS TIAP KARAKTER!'],
+          ['fin',   'FINISH (MENYALA)',        'ULTIMATE FINISHING SAAT LAWAN KRITIS / HABISI DIA!'],
+          ['arena', 'ARENA + WARLOK',          '5 Arena Indonesia + Sentuh Warlok untuk Bonus HP/EN!']
+        ] : [
+          ['pad',   'W/A/S/D (2x=DASH)',       'Jalan, Dash Bayangan, Lompat & Jongkok'],
+          ['atk',   'J (PUKUL) • K (TEND)',    'Kombo J-J-J / J-J-K • S+J Uppercut • S+K Sapuan'],
+          ['skill', 'U • I • O (SUMMON)',      '2 Skill Spesial Khas + Summon Ikonik Karakter'],
+          ['def',   'H (BANT) • L (BLK)',      'Banting Lawan & Tangkis (S+L = Tangkis Bawah)'],
+          ['aura',  'TAHAN Q (AURA)',          'Isi Energi Super Hingga 200!'],
+          ['super', 'F / R (SUPER 100 EN)',    'JURUS PAMUNGKAS KHAS TIAP KARAKTER!'],
+          ['fin',   'G (FINISHING)',           'ULTIMATE FINISHING SAAT LAWAN KRITIS / HABISI DIA!'],
+          ['arena', 'ARENA + WARLOK',          '5 Arena Indonesia + Klik Warlok untuk Bonus HP/EN!']
+        ];
+        L.forEach((r, i) => {
+          const ry = 40 + i * 21.5;
+          RR('rgba(255,255,255,.06)', 30, ry, 420, 19, 5);
+          drawHowToIcon(r[0], 45, ry + 9.5);
+          TU(r[1], 62, ry + 5.5, 6.8, '#7ad8ff');
+          TU(r[2], 196, ry + 5.5, 6.8, '#ffffff');
+        });
+        gBtn(175, 222, 130, 24, true, 'SIAP BERTARUNG!', '');
+      }
+    }
+  };
+}
+
+// ================= STORY MODE INTERAKTIF (SAGA 5 BAB PUSAKA NUSANTARA + PETA ALUR + 3 JALUR REPUTASI) =================
+function StoryScene(heroId, chapIdx, postWin) {
+  if (chapIdx === 0 && !postWin) Prog.karma = { ksatria: 0, garang: 0, cerdik: 0 };
+  const chapters = buildStoryChapters(heroId);
+  const ch = chapters[chapIdx];
+  const lines = postWin ? ch.outro : ch.intro;
+  const storyWarlok = createArenaWarlok(ch.stage, [heroId, ch.rival]);
+  let li = 0, shown = 0, step = postWin ? 'talk' : 'brief', sel = 0, pickedChoice = null, replyShown = 0;
+  let showArcMap = false, warlokGreeted = false, greetBonusTxt = '', greetT = 0, poseT = 0, fxCol = null, fxT = 0;
+
+  function speakCurrent() {
+    const ln = lines[li];
+    poseT = 0;
+    if (ln) voiceLine(ln.id, ln.voice || 'atk');
+  }
+  function startChapterFight() {
+    sfx('ok');
+    const extraHP = warlokGreeted ? 10 : 0;
+    const extraEN = warlokGreeted ? 15 : 0;
+    go(FightScene({
+      mode: 'campaign', me: heroId, opp: ch.rival, stage: ch.stage,
+      bonus: (pickedChoice ? pickedChoice.bonusHP : 0) + extraHP,
+      bonusEN: (pickedChoice ? pickedChoice.bonusEN : 0) + extraEN,
+      chapterTitle: ch.title,
+      onEnd: won => {
+        if (won) {
+          go(StoryScene(heroId, chapIdx, true));
+        } else {
+          go(StoryScene(heroId, chapIdx, false));
+        }
+      }
+    }));
+  }
+  function confirmChoice() {
+    pickedChoice = ch.choices[sel];
+    if (pickedChoice.path && Prog.karma) Prog.karma[pickedChoice.path] = (Prog.karma[pickedChoice.path] || 0) + 1;
+    step = 'reply'; replyShown = 0; poseT = 0;
+    fxCol = pickedChoice.fxCol || '#ffd848'; fxT = 32;
+    sfx('ok');
+    storyWarlok.react('big');
+    voiceLine(ch.rival, pickedChoice.path === 'garang' ? 'heavy' : 'taunt');
+  }
+
+  return {
+    enter() {
+      musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null;
+      if (step === 'talk') speakCurrent(); else sfx('lock');
+    },
+    update() {
+      storyWarlok.update(W / 2);
+      poseT++;
+      if (greetT > 0) greetT--;
+      if (fxT > 0) fxT--;
+
+      if (showArcMap) {
+        if (hit('ok') || hit('back') || mouse.click) { showArcMap = false; sfx('select'); }
+        return;
+      }
+      if (hit('back')) { go(MenuScene()); return; }
+
+      // Klik tombol Header atas: ALUR (peta 5 bab) / LEWATI / MENU + Klik Warlok di arena untuk bonus semangat!
+      if (mouse.click) {
+        if (mouse.y <= 30) {
+          if (mouse.x >= 262 && mouse.x <= 314) { showArcMap = true; sfx('select'); return; }
+          if (mouse.x >= 318 && mouse.x <= 372 && !postWin && (step === 'brief' || step === 'talk')) {
+            step = 'choose'; sfx('select'); return;
+          }
+          if (mouse.x >= 434 && mouse.x <= 474) { go(MenuScene()); return; }
+        } else if (mouse.y > 124 && mouse.y < 248 && step !== 'brief') {
+          storyWarlok.click(mouse.x, mouse.y);
+          if (!warlokGreeted && !postWin) {
+            warlokGreeted = true;
+            greetBonusTxt = 'WARLOK BERSORAK! +10 NYAWA & +15 ENERGI!';
+            greetT = 140; sfx('heal'); storyWarlok.react('big');
+            return;
+          }
+        }
+      }
+
+      if (step === 'brief') {
+        if (hit('ok') || hit('talk') || mouse.click) {
+          sfx('ok'); step = 'talk'; li = 0; shown = 0; speakCurrent();
+        }
+      } else if (step === 'talk') {
+        const curText = lines[li].t;
+        if (shown < curText.length) { shown += 1.25; if (((shown | 0) % 4) === 0) tone(500 + rnd(0, 80), .02, 'square', .018); }
+        if (hit('ok') || hit('talk') || mouse.click) {
+          if (shown < curText.length) shown = curText.length;
+          else if (li + 1 < lines.length) { li++; shown = 0; speakCurrent(); }
+          else if (postWin) {
+            sfx('ok');
+            if (chapIdx + 1 >= chapters.length) { Prog.storyDone[heroId] = true; go(StoryEndingScene(heroId)); }
+            else go(StoryScene(heroId, chapIdx + 1, false));
+          } else { step = 'choose'; sfx('select'); }
+        }
+      } else if (step === 'choose') {
+        const n = ch.choices.length;
+        if (hit('up') || hit('left')) { sel = (sel + n - 1) % n; sfx('select'); }
+        if (hit('down') || hit('right')) { sel = (sel + 1) % n; sfx('select'); }
+        if (mouse.click) {
+          for (let i = 0; i < n; i++) {
+            const by = 54 + i * 22;
+            if (mouse.x >= 86 && mouse.x <= 456 && mouse.y >= by && mouse.y <= by + 19) {
+              sel = i; confirmChoice(); return;
+            }
+          }
+        }
+        if (hit('ok')) confirmChoice();
+      } else if (step === 'reply') {
+        const txt = pickedChoice.reply;
+        if (replyShown < txt.length) replyShown += 1.25;
+        if (hit('ok') || hit('talk') || mouse.click) {
+          if (replyShown < txt.length) replyShown = txt.length;
+          else startChapterFight();
+        }
+      }
+    },
+    draw() {
+      const bgOpts = { camX: Math.sin(tick * 0.008) * 0.5, zoom: 1.0, fighters: [] };
+      drawBG(ch.stage, bgOpts);
+      storyWarlok.draw({ panPx: 0, zoom: 1.0, quiet: !warlokGreeted });
+      if (typeof drawStageForeground === 'function') drawStageForeground(ch.stage, bgOpts);
+
+      // Header Story Mode Interaktif: Judul Bab + Tombol ALUR / LEWATI / Indikator 5 Bab + MENU
+      RR('rgba(10,18,36,.92)', 0, 0, W, 31, 0); R('#ffd454', 0, 30, W, 1.3);
+      TU(ch.title, 10, 4.5, 7.8, '#ffd85a');
+      TU(STAGE_NAMES[ch.stage] + '  •  ' + ch.arcLabel, 10, 17, 5.8, '#88e8ff');
+
+      // Tombol Peta Alur & Lewati cepat
+      RR('rgba(46,96,196,.9)', 262, 6, 52, 18, 4, '#92d8ff', 1);
+      TU('ALUR', 288, 11, 6.2, '#fff', 'center', null);
+      if (!postWin && (step === 'brief' || step === 'talk')) {
+        RR('rgba(148,88,24,.9)', 318, 6, 54, 18, 4, '#ffd478', 1);
+        TU('LEWATI ▶', 345, 11, 5.8, '#fff', 'center', null);
+      }
+      // Mini-dot 5 Bab + Tombol MENU
+      for (let i = 0; i < 5; i++) {
+        const bx = 378 + i * 11, done = i < chapIdx, cur = i === chapIdx;
+        RR(done ? '#42d862' : cur ? '#ff9824' : 'rgba(255,255,255,.22)', bx, 10, 8, 10, 3, cur ? '#fff' : null, 1);
+      }
+      RR('rgba(148,36,42,.9)', 435, 6, 38, 18, 4, '#ff9898', 1);
+      TU('MENU', 454, 11, 5.8, '#fff', 'center', null);
+
+      const km = Prog.karma || { ksatria: 0, garang: 0, cerdik: 0 };
+
+      if (step === 'brief') {
+        // KARTU PETA ALUR & SINOPSIS BAB (Memperlihatkan perjalanan 5 Bab secara visual!)
+        dim(0.62);
+        box(28, 42, 424, 214, '#ffd454');
+        // Peta 5 Titik Perjalanan Nusantara (MONAS -> BROMO -> BALI -> IKN -> FINAL)
+        G.strokeStyle = 'rgba(255,212,100,.42)'; G.lineWidth = 2;
+        G.beginPath(); G.moveTo(70, 68); G.lineTo(410, 68); G.stroke();
+        chapters.forEach((c, i) => {
+          const nx = 70 + i * 85, done = i < chapIdx, cur = i === chapIdx;
+          if (done && i < 4) { G.strokeStyle = '#48e878'; G.lineWidth = 2.6; G.beginPath(); G.moveTo(nx, 68); G.lineTo(nx + 85, 68); G.stroke(); }
+          RR(done ? '#38d868' : cur ? '#ffaa28' : '#1c2b52', nx - 24, 57, 48, 22, 6, cur ? '#fff8b8' : 'rgba(255,255,255,.35)', cur ? 2 : 1);
+          TU('BAB ' + (i + 1), nx, 60, 5.2, done || cur ? '#180c00' : '#96b4d8', 'center', null);
+          TU(c.code, nx, 68.5, 5.4, done || cur ? '#180c00' : '#d8e8ff', 'center', null);
+        });
+
+        // Judul & Sinopsis Alur Bab di kiri, Kartu Lawan Bab di kanan!
+        RR('rgba(10,18,38,.88)', 40, 88, 268, 122, 6, 'rgba(255,212,100,.45)', 1.1);
+        RR('#e88a18', 48, 94, 86, 13, 4);
+        TU(ch.arcLabel, 91, 97, 5.4, '#1a0a00', 'center', null);
+        TU(ch.title, 48, 111, 7.6, '#ffe468');
+        wrapUI(ch.synopsis, 6.4, 250).forEach((ln, k) => TU(ln, 48, 125 + k * 12.5, 6.4, '#eaf4ff'));
+        RR('rgba(64,224,148,.16)', 48, 182, 252, 22, 4, 'rgba(100,255,178,.45)', 0.9);
+        wrapUI('MISI: ' + ch.objective, 5.4, 240).slice(0, 2).forEach((ln, k) => TU(ln, 54, 186 + k * 9.5, 5.4, '#9effcc'));
+
+        // Kartu Lawan Bab + Preview Summon Lawan
+        const rSig = getSignatureLoadout(ch.rival);
+        RR('rgba(10,18,38,.88)', 316, 88, 124, 122, 6, '#ff6868', 1.2);
+        TU('LAWAN BAB ' + ch.num, 378, 94, 5.8, '#ff9898', 'center');
+        drawPortrait(ch.rival, 353, 108, 50, '#ffd858');
+        TU(CH[ch.rival].name, 378, 164, 7.4, '#ffffff', 'center');
+        TU(CH[ch.rival].title, 378, 175, 5.1, '#ffe488', 'center');
+        TU('SUMMON:', 378, 187, 4.8, '#88dcff', 'center');
+        TU(rSig.summon.name, 378, 196, 4.8, '#78ffc0', 'center');
+
+        gBtn(142, 220, 196, 26, true, 'MULAI ' + ch.title.slice(0, 5) + '  ▶', '★');
+      } else {
+        // Kedua karakter KOF MENAPAK PENUH DI LANTAI ARENA ASLI (GROUND = 242) di depan warlok — ZERO mengambang!
+        const curLn = step === 'talk' ? lines[li] : null;
+        const spkId = step === 'choose' ? heroId : (step === 'reply' ? ch.rival : (curLn ? curLn.id : heroId));
+        const heroActive = spkId === heroId;
+        const rivalActive = spkId === ch.rival;
+        const heroPose = postWin ? 'win' : (step === 'reply' ? (pickedChoice.pose || 'win') : (curLn && curLn.id === heroId ? (curLn.pose || 'idle') : 'idle'));
+        const rivalPose = postWin ? (curLn && curLn.id === ch.rival ? (curLn.pose || 'hurt') : 'hurt')
+          : (step === 'reply' ? 'taunt' : (curLn && curLn.id === ch.rival ? (curLn.pose || 'idle') : 'idle'));
+        const hx = heroActive ? 152 : 138, rx = rivalActive ? 328 : 342;
+        const floorY = GROUND; // 242 — menapak tepat di ubin lantai arena persis saat bertarung!
+
+        if (heroActive) {
+          G.fillStyle = fxT > 0 ? (fxCol || 'rgba(104,212,255,0.28)') : 'rgba(104,212,255,0.20)';
+          G.beginPath(); G.ellipse(hx, floorY + 1, 32, 6, 0, 0, Math.PI * 2); G.fill();
+        }
+        if (rivalActive) {
+          G.fillStyle = 'rgba(255,130,90,0.20)';
+          G.beginPath(); G.ellipse(rx, floorY + 1, 32, 6, 0, 0, Math.PI * 2); G.fill();
+        }
+        G.fillStyle = 'rgba(0,0,0,.46)';
+        G.beginPath(); G.ellipse(hx, floorY + 1, 22, 4.5, 0, 0, Math.PI * 2); G.fill();
+        G.beginPath(); G.ellipse(rx, floorY + 1, 22, 4.5, 0, 0, Math.PI * 2); G.fill();
+        drawKofSprite(heroId, hx, floorY, 1, heroPose, poseT, { h: 86, seed: 0, alpha: heroActive || step === 'choose' ? 1 : 0.84 });
+        drawKofSprite(ch.rival, rx, floorY, -1, rivalPose, poseT, { h: 86, seed: 5, alpha: rivalActive ? 1 : 0.84 });
+
+        // Kotak Dialog / 3 Pilihan di AREA LANGIT ATAS (y=36) agar lantai & kaki karakter 100% bebas & menapak utuh!
+        if (step === 'choose') {
+          box(12, 36, 456, 86, '#68e2ff');
+          drawPortrait(heroId, 22, 50, 56, '#ffd85a');
+          TU(CH[heroId].name + ' — TENTUKAN SIKAP & TAKTIKMU:', 86, 41, 7.4, '#ffe468');
+          const icons = { ksatria: '★', garang: '⚡', cerdik: '✦' };
+          const accs = { ksatria: 'gold', garang: 'red', cerdik: 'purple' };
+          ch.choices.forEach((c, i) => {
+            gBtn(86, 54 + i * 22, 370, 19, sel === i, '[' + c.tag + '] ' + c.t, icons[c.path] || '★', accs[c.path]);
+          });
+        } else {
+          box(12, 36, 456, 72, '#ffaa3a');
+          const rawTxt = step === 'reply' ? pickedChoice.reply : lines[li].t;
+          const cnt = step === 'reply' ? (replyShown | 0) : (shown | 0);
+          const isGuide = spkId !== heroId && spkId !== ch.rival;
+          drawPortrait(spkId, 22, 46, 52, spkId === heroId ? '#68d4ff' : (isGuide ? '#ffe058' : '#ff8a6a'));
+          TU(CH[spkId].name + (isGuide ? ' (PEMANDU NUSANTARA)' : ''), 84, 42, 8.2, spkId === heroId ? '#78e2ff' : '#ffd85a');
+          if (step === 'reply' && pickedChoice) {
+            const bStr = (pickedChoice.bonusHP ? '+' + pickedChoice.bonusHP + ' HP ' : '') + (pickedChoice.bonusEN ? '+' + pickedChoice.bonusEN + ' EN ' : '') + (warlokGreeted ? '(+WARLOK)' : '');
+            RR('rgba(56,220,148,.22)', 282, 41, 174, 13, 4, '#68ffaa', 0.9);
+            TU('BONUS: ' + bStr.trim(), 369, 44, 5.2, '#a8ffd6', 'center', null);
+          } else {
+            TU((li + 1) + ' / ' + lines.length, 456, 43, 6.0, '#98b8dc', 'right', null);
+          }
+          let rem = cnt;
+          wrapUI(rawTxt, 7.2, 366).forEach((ln, k) => {
+            TU(ln.slice(0, Math.max(0, rem)), 84, 57 + k * 13, 7.2, '#f4f8ff');
+            rem -= ln.length + 1;
+          });
+          if (cnt >= rawTxt.length && tick % 40 < 26) {
+            const nxtLbl = step === 'reply' ? 'MULAI DUEL! ▶' : (postWin ? (chapIdx + 1 >= chapters.length ? 'LIHAT ENDING ▶' : 'BAB BERIKUTNYA ▶') : 'LANJUT ▼');
+            TU(nxtLbl, 456, 93, 7.0, '#ffd85a', 'right');
+          }
+        }
+
+        // Bar Status Bawah Tipis (di bawah kaki lantai ubin — tidak menghalangi karakter maupun warlok!)
+        RR('rgba(10,16,32,.84)', 10, 250, 176, 15, 5, 'rgba(255,212,100,.42)', 0.9);
+        TU('KSATRIA:' + km.ksatria + '  •  GARANG:' + km.garang + '  •  CERDIK:' + km.cerdik, 98, 254, 5.1, '#ffe898', 'center', null);
+        if (!postWin && !warlokGreeted) {
+          RR('rgba(18,52,88,.86)', 286, 250, 184, 15, 5, '#78dcff', 0.9);
+          TU('TIPS: KLIK WARLOK (+10 HP & +15 EN)!', 378, 254, 5.0, '#b8f4ff', 'center', null);
+        } else if (greetT > 0) {
+          RR('rgba(20,96,48,.92)', 266, 250, 204, 15, 5, '#78ffaa', 1.1);
+          TU(greetBonusTxt, 368, 254, 5.1, '#ffffff', 'center', null);
+        }
+      }
+
+      // Overlay Peta Alur 5 Bab lengkap (bisa dibuka kapan saja dari tombol ALUR!)
+      if (showArcMap) {
+        dim(0.84);
+        box(32, 18, 416, 234, '#ffd454');
+        TU('ALUR CERITA SAGA PUSAKA NUSANTARA (5 BAB)', 240, 26, 8.8, '#ffe460', 'center');
+        chapters.forEach((c, i) => {
+          const ry = 46 + i * 34, done = i < chapIdx, cur = i === chapIdx;
+          const bg = cur ? 'rgba(255,176,48,.22)' : (done ? 'rgba(64,224,128,.14)' : 'rgba(255,255,255,.06)');
+          RR(bg, 44, ry, 392, 30, 5, cur ? '#ffe058' : (done ? '#48d878' : 'rgba(255,255,255,.22)'), cur ? 1.5 : 1);
+          const stTxt = done ? '✓ SELESAI' : (cur ? '▶ AKTIF' : 'TERKUNCI');
+          RR(done ? '#38c864' : (cur ? '#ff9c24' : '#3a4a6a'), 50, ry + 5, 48, 11, 3);
+          TU(stTxt, 74, ry + 7.5, 4.8, done || cur ? '#180c00' : '#d0dff2', 'center', null);
+          TU(c.title + '  (vs ' + CH[c.rival].name + ')', 104, ry + 5, 6.2, cur ? '#ffe878' : '#ffffff');
+          TU(c.objective, 104, ry + 17, 5.2, '#b8d8f8');
+        });
+        gBtn(180, 222, 120, 22, true, 'TUTUP', '');
+      }
+    }
+  };
+}
+
+function StoryEndingScene(heroId) {
+  const endInfo = typeof getStoryEndingInfo === 'function'
+    ? getStoryEndingInfo(heroId, Prog.karma)
+    : { rank: 'PENDEKAR TERKUAT NUSANTARA', badgeCol: '#ffe048', epilog: 'Selamat! Kamu telah menaklukkan seluruh 5 Bab Story Mode!' };
+  let sel = 0;
+  const btns = [
+    { t: 'PILIH KARAKTER', ic: '★', f: () => { sfx('ok'); go(SelectScene('campaign')); } },
+    { t: 'MENU UTAMA', ic: '◀', f: () => { sfx('select'); go(MenuScene()); } }
+  ];
+  return {
+    enter() { musicMode = 'calm'; setTouchMode('none'); sfx('win'); voiceLine(heroId, 'win'); },
+    update() {
+      if (hit('left') || hit('up')) { sel = (sel + btns.length - 1) % btns.length; sfx('select'); }
+      if (hit('right') || hit('down')) { sel = (sel + 1) % btns.length; sfx('select'); }
+      if (hit('back')) { btns[1].f(); return; }
+      if (mouse.click) {
+        if (mouse.x >= 78 && mouse.x <= 232 && mouse.y >= 228 && mouse.y <= 252) { sel = 0; btns[0].f(); return; }
+        if (mouse.x >= 248 && mouse.x <= 402 && mouse.y >= 228 && mouse.y <= 252) { sel = 1; btns[1].f(); return; }
+      }
+      if (hit('ok')) btns[sel].f();
+    },
+    draw() {
+      drawBG('candi', { camX: Math.sin(tick * 0.01) * 1.2, zoom: 1.0, fighters: [] }); dim(.50);
+      outlined('TAMAT  •  SAGA NUSANTARA!', 240, 10, 15, '#ffe45a', 'center', '#521e00');
+      RR('rgba(10,18,40,.88)', 104, 34, 272, 18, 6, endInfo.badgeCol || '#ffe048', 1.4);
+      TU('GELAR: ' + endInfo.rank + '  (' + CH[heroId].name + ')', 240, 39, 6.6, endInfo.badgeCol || '#ffe868', 'center');
+
+      G.fillStyle = 'rgba(255,220,96,0.22)';
+      G.beginPath(); G.ellipse(240, 174, 42, 7, 0, 0, Math.PI * 2); G.fill();
+      drawKofSprite(heroId, 240, 172, 1, 'win', tick, { h: 88, seed: 0 });
+
+      box(46, 178, 388, 80, endInfo.badgeCol || '#ffd454');
+      wrapUI(endInfo.epilog, 6.8, 364).forEach((ln, k) => TU(ln, 240, 185 + k * 12.5, 6.8, '#f2f8ff', 'center'));
+      const km = Prog.karma || { ksatria: 0, garang: 0, cerdik: 0 };
+      TU('REPUTASI:  KSATRIA ' + km.ksatria + '  •  GARANG ' + km.garang + '  •  CERDIK ' + km.cerdik, 240, 214, 5.6, '#ffe478', 'center');
+      gBtn(78, 228, 154, 24, sel === 0, btns[0].t, btns[0].ic, 'purple');
+      gBtn(248, 228, 154, 24, sel === 1, btns[1].t, btns[1].ic);
+    }
+  };
+}
+
+// ================= PEMBANTU LATAR DIAGONAL MERAH VS BIRU (PERSIS REFERENSI!) =================
+function drawSplitRedBlue(wideCenter) {
+  const cTop = wideCenter ? 168 : 196, cBot = wideCenter ? 132 : 156;
+  // Dasar navy gelap tengah + pola kotak checkerboard halus
+  G.fillStyle = '#0d1428'; G.fillRect(0, 0, W, H);
+  G.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let y = 0; y < H; y += 14) for (let x = 0; x < W; x += 14) {
+    if (((x / 14 + y / 14) | 0) & 1) G.fillRect(x, y, 14, 14);
+  }
+  // Sayap Merah Kiri (PLAYER 1)
+  G.fillStyle = vGrad(0, 0, H, '#c8121a', '#7c060c');
+  G.beginPath(); G.moveTo(0, 0); G.lineTo(cTop, 0); G.lineTo(cBot, H); G.lineTo(0, H); G.closePath(); G.fill();
+  G.fillStyle = 'rgba(255,90,70,0.16)';
+  G.beginPath(); G.moveTo(0, 0); G.lineTo(cTop - 16, 0); G.lineTo(cBot - 16, H); G.lineTo(0, H); G.closePath(); G.fill();
+  // Sayap Biru Kanan (CPU / 2P)
+  G.fillStyle = vGrad(0, 0, H, '#1246cc', '#081d78');
+  G.beginPath(); G.moveTo(W - cTop, 0); G.lineTo(W, 0); G.lineTo(W, H); G.lineTo(W - cBot, H); G.closePath(); G.fill();
+  G.fillStyle = 'rgba(80,175,255,0.16)';
+  G.beginPath(); G.moveTo(W - cTop + 16, 0); G.lineTo(W, 0); G.lineTo(W, H); G.lineTo(W - cBot + 16, H); G.closePath(); G.fill();
+  // Bingkai tepi luar biru-merah terang
+  G.strokeStyle = '#ff3838'; G.lineWidth = 2; G.beginPath(); G.moveTo(1, H); G.lineTo(1, 1); G.lineTo(W / 2, 1); G.stroke();
+  G.strokeStyle = '#3896ff'; G.lineWidth = 2; G.beginPath(); G.moveTo(W / 2, 1); G.lineTo(W - 1, 1); G.lineTo(W - 1, H); G.stroke();
+}
+
+function getFighterStatBars(chId) {
+  const d = CH[chId] || CH.ayu;
+  const b = (typeof BUFF_BY_ID !== 'undefined' && BUFF_BY_ID[d.buff]) || {};
+  const effDmg = d.dmg * (b.dmg || 1) * (1 + (b.crit || 0) * 0.55);
+  const effSpd = d.spd * (b.spd || 1);
+  const effDef = (d.hp + (b.hp || 0)) / ((d.def || 1) * (b.def || 1)) + (b.vamp || 0) * 45;
+  const effTech = (b.en || 1) * 5.2 + (b.crit ? 1.8 : 0) + (b.vamp ? 1.5 : 0) + (d.tech || 1.0) * 2.4;
+  return {
+    power: Math.round(clamp((effDmg - 0.92) / 0.20 * 6 + 4, 4, 10)),
+    speed: Math.round(clamp((effSpd - 0.90) / 0.30 * 6 + 4, 4, 10)),
+    tech:  Math.round(clamp(effTech, 5, 10)),
+    def:   Math.round(clamp((effDef - 92) / 30 * 6 + 4, 4, 10))
+  };
+}
+
+function drawStatLEDs(x, y, chId, colOn, colOff, w) {
+  w = w || 112;
+  const sb = getFighterStatBars(chId);
+  const stats = [
+    ['POWER',   sb.power],
+    ['SPEED',   sb.speed],
+    ['TECH',    sb.tech],
+    ['DEFENSE', sb.def]
+  ];
+  const lx = x + 46, step = (w - 52) / 10, bw = Math.max(3.6, step - 1.4);
+  RR('rgba(8,14,30,.92)', x, y, w, 46, 5, 'rgba(255,255,255,.34)', 1);
+  stats.forEach(([lbl, val], r) => {
+    const ry = y + 5 + r * 10;
+    TU(lbl, x + 5, ry + 0.5, 5.1, '#dbeaff', 'left', null);
+    for (let k = 0; k < 10; k++) {
+      G.fillStyle = k < val ? colOn : (colOff || 'rgba(255,255,255,.12)');
+      G.fillRect(lx + k * step, ry + 1, bw, 5.2);
+    }
+  });
+}
+
+// ================= PILIH PAHLAWAN KHUSUS STORY MODE (TEMA PETUALANGAN BOROBUDUR EMAS — BEDA DARI P1 VS COM!) =================
+function StorySelectScene() {
+  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
+  const grid = [...ids, 'random'];
+  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.BERJAS', kratos_old: 'KRATOS T', kratos_yng: 'KRATOS M', uzero: 'U.ZERO', random: 'ACAK PAHLAWAN (RANDOM)' };
+  const babCodes = ['MONAS', 'BROMO', 'BALI', 'IKN', 'FINAL'];
+  let sel = 0, lastCol = 0, showMoves = false;
+
+  // Grid 7 kolom x 4 baris penuh (23 Karakter + Bar ACAK lebar 5 slot di kanan bawah -> 100% simetris!)
+  const gx0 = 174, gy0 = 41.5, cw = 40.0, ch = 25.5, gapX = 2.0, gapY = 2.0;
+  const randBox = { x: gx0 + 2 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 5 * cw + 4 * gapX, h: ch };
+  const cellRect = i => i === 23
+    ? randBox
+    : { x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch };
+
+  function resolvedId(idx) {
+    const g = grid[idx];
+    return g === 'random' ? ids[(tick >> 3) % ids.length] : g;
+  }
+  function onSelChange() {
+    if (sel < 23) lastCol = sel % 7;
+    sfx('select');
+    const cid = grid[sel] === 'random' ? pick(ids) : grid[sel];
+    voiceLine(cid, 'atk');
+  }
+  function startStory() {
+    const chosen = grid[sel] === 'random' ? pick(ids) : grid[sel];
+    sfx('ok'); voiceLine(chosen, 'taunt');
+    go(StoryScene(chosen, 0, false));
+  }
+
+  return {
+    enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; },
+    update() {
+      if (showMoves) {
+        if (hit('ok') || hit('back') || mouse.click) { showMoves = false; sfx('select'); }
+        return;
+      }
+      if (hit('left')) { sel = (sel + grid.length - 1) % grid.length; onSelChange(); }
+      if (hit('right')) { sel = (sel + 1) % grid.length; onSelChange(); }
+      if (hit('up')) {
+        if (sel === 23) sel = 14 + Math.max(2, lastCol);
+        else if (sel >= 7) sel -= 7;
+        else sel = sel < 2 ? 21 + sel : 23;
+        onSelChange();
+      }
+      if (hit('down')) {
+        if (sel === 23) sel = Math.max(2, lastCol);
+        else if (sel + 7 < 23) sel += 7;
+        else if (sel < 21) sel = 23;
+        else sel = sel - 21;
+        onSelChange();
+      }
+      if (hit('back')) { go(MenuScene()); return; }
+
+      if (mouse.click) {
+        for (let i = 0; i < grid.length; i++) {
+          const c = cellRect(i);
+          if (mouse.x >= c.x && mouse.x <= c.x + c.w && mouse.y >= c.y && mouse.y <= c.y + c.h) {
+            if (sel === i) startStory(); else { sel = i; onSelChange(); }
+            return;
+          }
+        }
+        // Tombol MENU (x:10..78), JURUS (x:84..162), MULAI PETUALANGAN (x:170..470) di y:236..260
+        if (mouse.x >= 10 && mouse.x <= 78 && mouse.y >= 236 && mouse.y <= 260) { go(MenuScene()); return; }
+        if (mouse.x >= 84 && mouse.x <= 162 && mouse.y >= 236 && mouse.y <= 260) { showMoves = true; sfx('select'); return; }
+        if (mouse.x >= 170 && mouse.x <= 470 && mouse.y >= 236 && mouse.y <= 260) { startStory(); return; }
+      }
+      if (hit('ok')) startStory();
+    },
+    draw() {
+      // Latar Petualangan Candi Borobudur Senja + Vignette Elegan (BEDA TOTAL dari Red vs Blue P1 vs COM!)
+      drawBG('candi', { camX: Math.sin(tick * 0.006) * 0.6, zoom: 1.0, fighters: [] });
+      dim(0.48);
+
+      const curId = resolvedId(sel);
+      const actSig = getSignatureLoadout(curId);
+      const prof = typeof getHeroProfile === 'function' ? getHeroProfile(curId) : { motto: CH[curId].desc };
+      const rivals = typeof pickStoryRivals === 'function' ? pickStoryRivals(curId) : ['reza', 'bayu', 'raka', 'pakbos', 'jawara'];
+
+      // Header Emas Nusantara
+      RR(vGrad(0, 0, 32, 'rgba(18,22,48,.96)', 'rgba(10,14,32,.92)'), 0, 0, W, 32, 0);
+      R('#ffd454', 0, 31, W, 1.5);
+      TU('★ STORY MODE: SAGA PUSAKA NUSANTARA', 10, 4.5, 8.4, '#ffe460');
+      TU('PILIH PAHLAWAN UTAMAMU UNTUK MENAKLUKKAN 5 BAB PETUALANGAN', 10, 18, 5.4, '#96e4ff');
+      RR('rgba(255,204,64,.16)', 288, 7, 182, 17, 5, '#ffd454', 1);
+      TU('MONAS • BROMO • BALI • IKN • FINAL', 379, 11.5, 5.3, '#ffe898', 'center', null);
+
+      // PANEL KIRI (x:10..162, y:38..230): Kartu Profil Full-Body Pahlawan Story Mode
+      RR(vGrad(10, 38, 192, 'rgba(18,26,54,.94)', 'rgba(8,14,30,.96)'), 10, 38, 152, 192, 7, '#ffd454', 1.5);
+      G.fillStyle = 'rgba(255,212,84,0.22)';
+      G.beginPath(); G.ellipse(86, 128, 38, 6.5, 0, 0, Math.PI * 2); G.fill();
+      G.fillStyle = 'rgba(0,0,0,0.48)';
+      G.beginPath(); G.ellipse(86, 128, 24, 4.2, 0, 0, Math.PI * 2); G.fill();
+      drawKofSprite(curId, 86, 127, 1, 'idle', tick, { h: 78, seed: 0 });
+
+      if (Prog.storyDone && Prog.storyDone[curId]) {
+        RR('#28b858', 112, 43, 44, 12, 4, '#c8ffd8', 1);
+        TU('✓ TAMAT', 134, 46, 4.8, '#ffffff', 'center', null);
+      } else {
+        RR('rgba(255,190,48,.22)', 16, 43, 52, 12, 4, '#ffd454', 0.9);
+        TU('PAHLAWAN', 42, 46, 4.8, '#ffe888', 'center', null);
+      }
+
+      // Pita Nama Emas-Oranye + Gelar + Motto Cerita + Summon
+      RR(hGrad(18, 132, 136, '#e88814', '#b84208'), 18, 132, 136, 16, 4, '#fff2b0', 1);
+      outlined(CH[curId].name, 86, 135.5, 7.2, '#ffffff', 'center', '#381200');
+      TU(CH[curId].title.toUpperCase(), 86, 151, 5.1, '#ffe898', 'center');
+      wrapUI('"' + prof.motto + '"', 5.3, 136).slice(0, 3).forEach((ln, k) => {
+        TU(ln, 86, 162 + k * 9.5, 5.3, '#e4f0ff', 'center');
+      });
+      const mob = isMobileUI();
+      const sSum = actSig.summon.name.length > 21 ? actSig.summon.name.slice(0, 20) + '…' : actSig.summon.name;
+      const sSup = actSig.superName.length > 21 ? actSig.superName.slice(0, 20) + '…' : actSig.superName;
+      RR('rgba(8,14,28,.82)', 16, 195, 140, 29, 4, 'rgba(100,255,178,.42)', 0.9);
+      TU((mob ? 'SUMMON: ' : '[O] ') + sSum, 86, 199, 5.2, '#68ffb8', 'center', null);
+      TU((mob ? 'SUPER: ' : '[F] ') + sSup, 86, 211, 5.1, '#ffb0ff', 'center', null);
+
+      // PANEL KANAN ATAS (x:170..470, y:38..153): Grid 7x4 Pahlawan (23 Karakter + Bar ACAK lebar)
+      RR('rgba(10,16,36,.92)', 170, 38, 300, 115, 7, '#5890e8', 1.4);
+      for (let i = 0; i < 23; i++) {
+        const g = grid[i], c = cellRect(i), on = i === sel, done = Prog.storyDone && Prog.storyDone[g];
+        RR(on ? 'rgba(46,60,108,.98)' : 'rgba(14,24,48,.96)', c.x, c.y, c.w, c.h, 3.5, on ? '#ffe058' : (done ? '#48d878' : 'rgba(130,170,225,.4)'), on ? 1.8 : 1);
+        drawPortrait(g, c.x + 12.5, c.y + 1.8, 15, on ? '#ffe058' : '#587098');
+        TU(shortName[g], c.x + c.w / 2, c.y + 19.2, 3.9, on ? '#ffe858' : '#e4efff', 'center', null);
+        if (on) { RR('#ff9c24', c.x + 1, c.y + 1, 8, 6, 2); TU('★', c.x + 5, c.y + 1.3, 3.8, '#1a0a00', 'center', null); }
+        if (done) { RR('#28b858', c.x + c.w - 8, c.y + 1, 7, 6, 2); TU('✓', c.x + c.w - 4.5, c.y + 1.3, 3.8, '#fff', 'center', null); }
+      }
+      const rc = cellRect(23), rOn = sel === 23;
+      RR(rOn ? vGrad(rc.x, rc.y, rc.h, '#d88818', '#984808') : 'rgba(22,34,68,.96)', rc.x, rc.y, rc.w, rc.h, 4, rOn ? '#fff2a8' : 'rgba(255,210,100,.48)', rOn ? 1.8 : 1);
+      TU('★  ' + shortName.random + '  ★', rc.x + rc.w / 2, rc.y + 9.5, 5.4, rOn ? '#1e0c00' : '#ffe490', 'center', null);
+
+      // PANEL KANAN BAWAH (x:170..470, y:156..230): Preview Rute 5 Bab & 5 Lawan Tematik Pahlawan Terpilih!
+      RR('rgba(10,16,36,.92)', 170, 156, 300, 74, 7, 'rgba(255,212,100,.52)', 1.2);
+      RR('rgba(255,204,64,.16)', 172, 158, 296, 12, 3);
+      TU('RUTE PETUALANGAN 5 BAB  •  ' + CH[curId].name, 320, 160.8, 5.4, '#ffe468', 'center', null);
+      G.strokeStyle = 'rgba(255,212,100,.45)'; G.lineWidth = 1.6;
+      G.beginPath(); G.moveTo(203, 198); G.lineTo(437, 198); G.stroke();
+      for (let i = 0; i < 5; i++) {
+        const rx = 176 + i * 58, rid = rivals[i];
+        RR('rgba(18,30,62,.96)', rx, 173, 54, 52, 5, i === 4 ? '#ff7848' : 'rgba(130,180,245,.45)', i === 4 ? 1.4 : 1);
+        TU('B' + (i + 1) + ' ' + babCodes[i], rx + 27, 176, 4.6, i === 4 ? '#ffd858' : '#8ce0ff', 'center', null);
+        drawPortrait(rid, rx + 17, 185, 20, i === 4 ? '#ff6848' : '#ffd858');
+        TU('vs ' + shortName[rid], rx + 27, 209, 4.5, '#ffffff', 'center', null);
+        TU(i === 4 ? 'FINAL' : 'DUEL', rx + 27, 217, 4.1, i === 4 ? '#ff9868' : '#a8c8e8', 'center', null);
+      }
+
+      // BAR TOMBOL BAWAH (Sejajar persis Panel Kiri & Panel Kanan!)
+      RR(vGrad(10, 236, 24, '#6a7486', '#3d4554'), 10, 236, 68, 24, 5, '#cfd8e8', 1.2);
+      TU('◀ MENU', 44, 244, 6.8, '#fff', 'center');
+      RR(vGrad(84, 236, 24, '#3678d8', '#1a4298'), 84, 236, 78, 24, 5, '#a8d8ff', 1.2);
+      TU('JURUS', 123, 244, 6.8, '#fff', 'center');
+
+      gBtn(170, 236, 300, 24, true, 'MULAI PETUALANGAN (5 BAB)  ▶', '★');
+
+      if (showMoves) {
+        dim(.82); box(64, 20, 352, 228, '#ffd258');
+        TU('DAFTAR JURUS KHAS: ' + CH[curId].name, 240, 28, 9.2, '#ffe460', 'center');
+        const rows = mob ? [
+          ['PUKUL 3x / PUKUL-TEND', 'Kombo Pukulan & Kombo Jawara'],
+          ['BAWAH + PUKUL / TEND', 'Uppercut Pelontar / Sapuan Bawah'],
+          ['SKILL 1 (' + actSig.powers[0].cost + ' EN)', actSig.powers[0].name],
+          ['SKILL 2 (' + actSig.powers[1].cost + ' EN)', actSig.powers[1].name],
+          ['SUMMON (' + actSig.summon.cost + ' EN)', actSig.summon.name],
+          ['SUPER (100 EN)', actSig.superName],
+          ['ULTIMATE FINISH', actSig.finisherName],
+          ['PASIF KHAS', actSig.buff.name]
+        ] : [
+          ['J-J-J / J-J-K', 'Kombo Pukulan & Kombo Jawara'],
+          ['S + J  /  S + K', 'Uppercut Pelontar / Sapuan Bawah'],
+          ['[U] SKILL 1 (' + actSig.powers[0].cost + ' EN)', actSig.powers[0].name],
+          ['[I] SKILL 2 (' + actSig.powers[1].cost + ' EN)', actSig.powers[1].name],
+          ['[O] SUMMON (' + actSig.summon.cost + ' EN)', actSig.summon.name],
+          ['[F] SUPER (100 EN)', actSig.superName],
+          ['[G] FINISHING', actSig.finisherName],
+          ['PASIF KHAS', actSig.buff.name]
+        ];
+        rows.forEach((r, k) => {
+          const isSum = k === 4, isFin = k === 6;
+          RR(isFin ? 'rgba(255,90,40,.20)' : (isSum ? 'rgba(64,255,168,.16)' : 'rgba(255,255,255,.07)'), 76, 46 + k * 21, 328, 18, 4);
+          TU(r[0], 84, 51 + k * 21, 6.0, isFin ? '#ffd848' : (isSum ? '#64ffb2' : '#88e2ff'));
+          TU(r[1], 222, 51 + k * 21, 6.0, isFin ? '#ffe878' : (isSum ? '#a8ffd6' : '#ffffff'));
+        });
+        gBtn(180, 218, 120, 22, true, 'TUTUP', '');
+      }
+    }
+  };
+}
+
+// ================= PILIH KARAKTER KHUSUS PVP ONLINE (TEMA CYBER ESPORTS + USERNAME WAJIB + ROOM CODE) =================
+function OnlineSelectScene() {
+  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
+  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.BERJAS', kratos_old: 'KRATOS T', kratos_yng: 'KRATOS M', uzero: 'U.ZERO' };
+  let sel = 0, showMoves = false, modeHover = -1;
+  let uname = typeof getPlayerName === 'function' ? getPlayerName() : '';
+  let editName = uname.length < 3;
+  let nameErr = '';
+  let inviteCode = '';
+  try {
+    const q = new URLSearchParams(location.search).get('room');
+    if (q) inviteCode = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  } catch (e) { }
+
+  // Grid 7x4 Cyber Cards (23 Karakter + Bar ACAK lebar 5 slot di kanan bawah -> 100% simetris!)
+  const gx0 = 170.2, gy0 = 58.5, cw = 40.5, ch = 22.8, gapX = 2.0, gapY = 1.8;
+  const randOnlineBox = { x: gx0 + 2 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 5 * cw + 4 * gapX, h: ch };
+  const cellRect = i => i === 23
+    ? randOnlineBox
+    : { x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch };
+
+  const modeBtns = [
+    { id: 'quick', x: 174, y: 186, w: 92, h: 46, title: 'CARI ACAK', sub: 'QUICK MATCH', c1: '#1888e8', c2: '#0c3c8a', bd: '#6ce8ff', ic: '⚡' },
+    { id: 'create', x: 272, y: 186, w: 92, h: 46, title: 'BUAT ROOM', sub: 'KODE ROOM', c1: '#e88e18', c2: '#8a3c0c', bd: '#ffe066', ic: '🏠' },
+    { id: 'join', x: 370, y: 186, w: 92, h: 46, title: 'GABUNG ROOM', sub: inviteCode ? ('KODE: ' + inviteCode) : 'MASUK KODE', c1: '#a028e0', c2: '#4c107c', bd: '#e890ff', ic: '🔑' }
+  ];
+
+  function submitUsername(rawVal) {
+    const v = rawVal != null ? rawVal : (typeof getNameInputVal === 'function' ? getNameInputVal() : '');
+    const saved = typeof savePlayerName === 'function' ? savePlayerName(v) : '';
+    if (!saved || saved.length < 3) {
+      nameErr = 'Username wajib minimal 3 karakter (huruf/angka)!';
+      if (typeof setNameInputErr === 'function') setNameInputErr(nameErr);
+      sfx('hurt');
+      return;
+    }
+    uname = saved; editName = false; nameErr = '';
+    if (typeof setNameInputUI === 'function') setNameInputUI(false);
+    sfx('ok');
+  }
+  function cancelUsername() {
+    if (uname && uname.length >= 3) {
+      editName = false;
+      if (typeof setNameInputUI === 'function') setNameInputUI(false);
+      sfx('select');
+    } else {
+      if (typeof setNameInputUI === 'function') setNameInputUI(false);
+      Net.close();
+      go(MenuScene());
+    }
+  }
+  function openNamePrompt() {
+    editName = true; nameErr = '';
+    if (typeof setNameInputUI === 'function') setNameInputUI(true, uname, submitUsername, cancelUsername);
+  }
+  function pickSel(idx) {
+    sel = (idx + ids.length) % ids.length;
+    sfx('select');
+    voiceLine(ids[sel], 'atk');
+  }
+  function launchOnline(action) {
+    if (!uname || uname.length < 3) { openNamePrompt(); sfx('hurt'); return; }
+    if (typeof setNameInputUI === 'function') setNameInputUI(false);
+    sfx('lock');
+    voiceLine(ids[sel], 'win');
+    go(LobbyScene(ids[sel], { action, initCode: action === 'join' ? inviteCode : '' }));
+  }
+
+  return {
+    enter() {
+      musicMode = 'calm'; setTouchMode('none');
+      if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+      window.onFightEvent = null;
+      uname = typeof getPlayerName === 'function' ? getPlayerName() : '';
+      editName = uname.length < 3;
+      if (typeof setNameInputUI === 'function') setNameInputUI(editName, uname, submitUsername, cancelUsername);
+      if (!Net.isOpen()) Net.connect(() => { }, () => { });
+    },
+    update() {
+      if (editName) {
+        if (hit('back')) { cancelUsername(); return; }
+        return;
+      }
+      if (showMoves) {
+        if (hit('back') || hit('ok') || mouse.click) { showMoves = false; sfx('select'); }
+        return;
+      }
+      if (hit('left')) pickSel(sel - 1);
+      if (hit('right')) pickSel(sel + 1);
+      if (hit('up')) pickSel(sel >= 7 ? sel - 7 : Math.min(ids.length - 1, sel + 21));
+      if (hit('down')) pickSel(sel + 7 < ids.length ? sel + 7 : sel % 7);
+      if (pressed['Digit1']) { launchOnline('quick'); return; }
+      if (pressed['Digit2']) { launchOnline('create'); return; }
+      if (pressed['Digit3']) { launchOnline('join'); return; }
+      if (hit('back')) { if (typeof setNameInputUI === 'function') setNameInputUI(false); Net.close(); go(MenuScene()); return; }
+      if (hit('ok')) { launchOnline(inviteCode ? 'join' : 'quick'); return; }
+
+      modeHover = -1;
+      for (let i = 0; i < modeBtns.length; i++) {
+        const b = modeBtns[i];
+        if (mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h) modeHover = i;
+      }
+      if (mouse.click) {
+        if (mouse.x >= 10 && mouse.x <= 68 && mouse.y >= 8 && mouse.y <= 28) { if (typeof setNameInputUI === 'function') setNameInputUI(false); sfx('select'); Net.close(); go(MenuScene()); return; }
+        // Pill Username di header kiri (x:74..166, y:8..28) -> Ganti Username
+        if (mouse.x >= 74 && mouse.x <= 168 && mouse.y >= 8 && mouse.y <= 28) { openNamePrompt(); sfx('select'); return; }
+        if (mouse.x >= 406 && mouse.x <= 466 && mouse.y >= 42 && mouse.y <= 57) { pickSel(rndi(0, ids.length - 1)); return; }
+        if (mouse.x >= 18 && mouse.x <= 150 && mouse.y >= 237 && mouse.y <= 254) { showMoves = true; sfx('ok'); return; }
+        for (let i = 0; i < ids.length; i++) {
+          const r = cellRect(i);
+          if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
+            pickSel(i); return;
+          }
+        }
+        const randC = cellRect(23);
+        if (mouse.x >= randC.x && mouse.x <= randC.x + randC.w && mouse.y >= randC.y && mouse.y <= randC.y + randC.h) {
+          pickSel(rndi(0, ids.length - 1)); return;
+        }
+        for (const b of modeBtns) {
+          if (mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h) {
+            launchOnline(b.id); return;
+          }
+        }
+      }
+    },
+    draw() {
+      drawBG('ikn', { camX: Math.sin(tick * 0.008) * 0.9, zoom: 1.0, fighters: [] });
+      G.fillStyle = vGrad(0, 0, H, 'rgba(4,12,30,.86)', 'rgba(8,18,46,.92)');
+      G.fillRect(0, 0, W, H);
+      G.strokeStyle = 'rgba(44,232,255,0.08)'; G.lineWidth = 1;
+      for (let x = (tick * 0.35) % 24; x < W; x += 24) { G.beginPath(); G.moveTo(x, 0); G.lineTo(x, H); G.stroke(); }
+      for (let y = 0; y < H; y += 20) { G.beginPath(); G.moveTo(0, y); G.lineTo(W, y); G.stroke(); }
+
+      // Header Esports Cyber Bar + Pill Username Pemain
+      R('rgba(4,10,26,.94)', 0, 0, W, 34);
+      R('#2ce8ff', 0, 33, W, 1.5);
+      RR(vGrad(10, 8, 20, '#3a4a6e', '#1c243a'), 10, 8, 58, 20, 5, '#8ad8ff', 1.2);
+      TU('◀ MENU', 39, 13.5, 6.4, '#fff', 'center');
+      // Pill Username (klik untuk ganti)
+      RR('rgba(28,22,52,.92)', 74, 8, 94, 20, 5, '#ffe066', 1.1);
+      TU('✎ ' + (uname || 'BUAT NAMA'), 121, 13.5, 5.6, '#ffe878', 'center');
+      outlined('PVP ONLINE', 274, 4, 12.5, '#48f0ff', 'center', '#082458');
+      TU('ARENA ESPORTS  •  QUICK MATCH & ROOM CODE', 274, 22, 5.5, '#b8e8ff', 'center');
+      const onlineCnt = Net.online || 1;
+      RR('rgba(8,36,42,.92)', 386, 7, 84, 21, 6, '#34ff9a', 1.2);
+      G.fillStyle = (tick >> 4) & 1 ? '#34ff9a' : '#9cffcc';
+      G.beginPath(); G.arc(395, 17.5, 3, 0, Math.PI * 2); G.fill();
+      TU(onlineCnt + ' ONLINE', 402, 10, 6.0, '#88ffc8');
+      TU((Net.rooms || 0) + ' ROOM AKTIF', 402, 18.5, 5.2, '#78d8ff');
+
+      // ===== PANEL KIRI: SHOWCASE FULL-BODY PETARUNG PILIHANMU =====
+      const cid = ids[sel], cd = CH[cid], sig = getSignatureLoadout(cid), sb = getFighterStatBars(cid);
+      const st = [sb.def, sb.speed, sb.power, sb.tech];
+      RR(vGrad(10, 40, 218, 'rgba(8,22,52,.94)', 'rgba(6,14,34,.96)'), 10, 40, 148, 218, 9, '#2ce8ff', 1.6);
+      RR('rgba(44,232,255,.18)', 92, 46, 60, 13, 4, '#2ce8ff', 1);
+      TU(ROLE_TAG[cid] || 'PETARUNG', 122, 49, 5.8, '#88f4ff', 'center');
+      TU('PETARUNG KAMU', 18, 49, 5.8, '#ffe066');
+
+      const hx = 84, hy = 144;
+      G.save();
+      G.strokeStyle = 'rgba(44,232,255,.55)'; G.lineWidth = 1.5;
+      G.beginPath(); G.ellipse(hx, hy + 2, 42 + Math.sin(tick * 0.08) * 2, 7.5, 0, 0, Math.PI * 2); G.stroke();
+      G.fillStyle = 'rgba(44,232,255,.14)';
+      G.beginPath(); G.ellipse(hx, hy + 2, 38, 6.5, 0, 0, Math.PI * 2); G.fill();
+      G.restore();
+      drawKofSprite(cid, hx, hy, 1, 'idle', tick, { h: 80, seed: sel * 3 });
+
+      RR(vGrad(16, 150, 22, '#0c3068', '#081c42'), 16, 150, 136, 22, 5, '#48f0ff', 1);
+      TU(cd.name, 84, 152.5, 8.2, '#ffffff', 'center');
+      TU(cd.title.toUpperCase(), 84, 163, 5.2, '#8ae8ff', 'center');
+
+      const sLbl = ['DEF', 'SPD', 'ATK', 'TEC'];
+      const sCol = ['#34ff9a', '#48e8ff', '#ff9e38', '#c078ff'];
+      sLbl.forEach((lb, k) => {
+        const sy = 176 + k * 8.5;
+        TU(lb, 18, sy, 5.4, '#9ac8e8');
+        R('rgba(255,255,255,.10)', 40, sy + 1, 108, 4.5);
+        R(sCol[k], 40, sy + 1, Math.round(108 * (st[k] / 10)), 4.5);
+      });
+
+      const oSum = sig.summon.name.length > 19 ? sig.summon.name.slice(0, 18) + '…' : sig.summon.name;
+      const oSup = cd.superName.length > 19 ? cd.superName.slice(0, 18) + '…' : cd.superName;
+      RR('rgba(4,12,28,.82)', 16, 211, 136, 22, 4, 'rgba(72,240,255,.35)', 1);
+      TU('SUMMON: ' + oSum.toUpperCase(), 21, 214, 5.1, '#78ffb8');
+      TU('SUPER : ' + oSup, 21, 223, 5.1, '#f29eff');
+
+      RR(vGrad(18, 237, 17, '#f2a820', '#b85c08'), 18, 237, 132, 17, 5, '#ffe888', 1.2);
+      TU('★ LIHAT DAFTAR JURUS (MOVES)', 84, 241.5, 5.6, '#181008', 'center', null);
+
+      // ===== PANEL KANAN ATAS: ROSTER 23 PETARUNG ONLINE (7x4 + BAR ACAK) =====
+      RR('rgba(6,16,38,.90)', 166, 40, 304, 120, 8, 'rgba(72,240,255,.45)', 1.2);
+      TU('PILIH PETARUNG ONLINE (23 KARAKTER)', 174, 46, 6.4, '#7ceeff');
+      RR(vGrad(406, 42, 15, '#2a4a8a', '#162854'), 406, 42, 60, 15, 4, '#7ceeff', 1);
+      TU('★ ACAK', 436, 46, 5.8, '#ffe45a', 'center');
+
+      for (let i = 0; i < ids.length; i++) {
+        const r = cellRect(i), id = ids[i], isSel = i === sel;
+        const pulse = isSel ? Math.sin(tick * 0.2) * 0.35 + 0.65 : 0;
+        RR(isSel ? vGrad(r.x, r.y, r.h, '#12467c', '#082046') : 'rgba(12,24,52,.92)',
+          r.x, r.y, r.w, r.h, 3.5, isSel ? '#48f8ff' : 'rgba(120,170,220,.30)', isSel ? 1.8 : 1);
+        const p = Portraits[id];
+        if (p) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(p, r.x + 13.2, r.y + 1.2, 14, 14);
+        }
+        if (isSel) {
+          R(`rgba(72,248,255,${pulse * 0.9})`, r.x + 1.2, r.y + 1.2, 10, 6);
+          TU('P1', r.x + 6.2, r.y + 1.8, 3.8, '#041428', 'center', null);
+        }
+        TU(shortName[id], r.x + r.w / 2, r.y + 16.5, 3.7, isSel ? '#ffe85a' : '#d6eaff', 'center');
+      }
+      const rcO = cellRect(23);
+      RR(vGrad(rcO.x, rcO.y, rcO.h, '#1c3a74', '#0e1f48'), rcO.x, rcO.y, rcO.w, rcO.h, 4, 'rgba(255,224,102,.58)', 1.2);
+      TU('★  ACAK PETARUNG (RANDOM)  ★', rcO.x + rcO.w / 2, rcO.y + 8.2, 5.2, '#ffe898', 'center', null);
+
+      // ===== PANEL KANAN BAWAH: 3 MODE PVP ONLINE (QUICK MATCH + CREATE ROOM + JOIN ROOM) =====
+      RR('rgba(6,16,38,.94)', 166, 165, 304, 93, 8, '#ffe066', 1.4);
+      if (inviteCode) {
+        TU('UNDANGAN ROOM TERDETEKSI: ' + inviteCode + '  •  KLIK GABUNG ROOM!', 318, 171, 5.8, '#78ffb8', 'center');
+      } else {
+        TU('PILIH MODE PERTANDINGAN ONLINE', 318, 171, 6.2, '#ffe45a', 'center');
+      }
+
+      modeBtns.forEach((b, i) => {
+        const hi = modeHover === i || (inviteCode && b.id === 'join');
+        RR(vGrad(b.x, b.y, b.h, b.c1, b.c2), b.x, b.y, b.w, b.h, 7, hi ? '#ffffff' : b.bd, hi ? 2.2 : 1.4);
+        RR('rgba(255,255,255,.16)', b.x + 3, b.y + 2, b.w - 6, 11, 4);
+        TU(b.ic, b.x + b.w / 2, b.y + 5, 10, '#ffffff', 'center');
+        TU(b.title, b.x + b.w / 2, b.y + 21, 6.2, '#ffffff', 'center');
+        TU(b.sub, b.x + b.w / 2, b.y + 33, 5.0, '#e8f8ff', 'center');
+      });
+
+      const mob = isMobileUI();
+      TU(mob
+        ? 'SENTUH PETARUNG, LALU PILIH CARI ACAK / BUAT ROOM / GABUNG ROOM'
+        : 'WASD / KLIK: PILIH PETARUNG   •   [1] CARI ACAK  •  [2] BUAT ROOM  •  [3] GABUNG',
+        318, 241, 5.3, '#a8d8ff', 'center');
+
+      if (showMoves && !editName) {
+        dim(.84); box(36, 18, 408, 234, '#2ce8ff');
+        TU('DAFTAR JURUS ONLINE  •  ' + cd.name, 240, 26, 9.2, '#68f4ff', 'center');
+        TU('PASIF: ' + (sig.buff ? sig.buff.name : '-') + '   •   HP ' + cd.hp + ' | SPD ' + Math.round(cd.spd * 100) + '% | ATK ' + Math.round(cd.dmg * 100) + '%', 240, 41, 5.6, '#88ffb8', 'center');
+        const p1 = sig.powers[0], p2 = sig.powers[1];
+        const rows = [
+          [mob ? 'SKILL 1 (KANAN)' : 'SKILL 1 [U]', p1.name, 'Energi ' + p1.cost + ' • Jurus khas serangan utama'],
+          [mob ? 'SKILL 2 (KANAN)' : 'SKILL 2 [I]', p2.name, 'Energi ' + p2.cost + ' • Jurus taktis & kombo'],
+          [mob ? 'SUMMON (KANAN)' : 'SUMMON [O]', sig.summon.name, 'Energi ' + sig.summon.cost + ' • ' + (sig.summon.desc || 'Summon Spesial!')],
+          [mob ? 'TOMBOL SUPER' : 'SUPER [F/R]', cd.superName, 'Energi 100 • Jurus Pamungkas dahsyat'],
+          [mob ? 'TOMBOL FINISH' : 'FINISHING [G]', sig.finisherName, 'Energi 100 & HP Lawan <= 25% • Habisi lawan!']
+        ];
+        rows.forEach((rw, i) => {
+          const ry = 56 + i * 31;
+          RR('rgba(255,255,255,.07)', 48, ry, 384, 26, 5);
+          TU(rw[0], 56, ry + 5, 6.0, '#ffe45a');
+          TU(rw[1], 144, ry + 4, 6.8, '#68f4ff');
+          TU(rw[2], 144, ry + 15, 5.2, '#d8e8ff');
+        });
+        gBtn(180, 220, 120, 22, true, 'TUTUP', '');
+      }
+
+      // Gerbang Username PvP Online kini dirender sebagai modal HTML native #name-ui (z-index 75) agar 100% bisa diklik & diketik di PC/Android/iOS!
+    }
+  };
+}
+
+// ================= PILIH KARAKTER GAYA RED VS BLUE ARCADE (KHUSUS P1 VS COM!) =================
+function SelectScene(mode, opts) {
+  if (mode === 'campaign') return StorySelectScene();
+  if (mode === 'online') return OnlineSelectScene();
+  opts = opts || {};
+  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
+  const grid = [...ids, 'random'];
+  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.JAS', kratos_old: 'KRAT.T', kratos_yng: 'KRAT.M', uzero: 'U.ZERO', random: 'ACAK PETARUNG (RANDOM)' };
+  let sel = mode === 'vs_com' ? (ids.indexOf(opts.p1) + 1) % ids.length : 0;
+  let lastCol = sel % 7;
+  let showMoves = false;
+
+  // Grid 7 kolom x 4 baris penuh (23 Karakter + Bar ACAK lebar 5 slot di kanan bawah -> 100% simetris!)
+  const gx0 = 127.1, gy0 = 56.5, cw = 30.8, ch = 26.0, gapX = 1.7, gapY = 2.0;
+  const randBox = { x: gx0 + 2 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 5 * cw + 4 * gapX, h: ch };
+  const cellRect = i => i === 23
+    ? randBox
+    : { x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch };
+
+  function resolvedId(idx) {
+    const g = grid[idx];
+    if (g === 'random') return ids[(tick >> 3) % ids.length];
+    return g;
+  }
+  function onSelChange() {
+    if (sel < 23) lastCol = sel % 7;
+    sfx('select');
+    const cid = grid[sel] === 'random' ? pick(ids) : grid[sel];
+    voiceLine(cid, 'atk');
+  }
+  function pickIt() {
+    const chosen = grid[sel] === 'random' ? pick(ids) : grid[sel];
+    sfx('ok'); voiceLine(chosen, 'taunt');
+    if (mode === 'campaign') go(StoryScene(chosen, 0, false));
+    else if (mode === 'online') go(LobbyScene(chosen));
+    else if (mode === 'vs_p1') go(SelectScene('vs_com', { p1: chosen }));
+    else if (mode === 'vs_com') go(StageSelectScene(opts.p1, chosen));
+  }
+  const subMap = {
+    campaign: 'STORY MODE (5 BAB)  •  PILIH PAHLAWAN',
+    online: 'PVP ONLINE  •  PILIH PETARUNG',
+    vs_p1: 'VERSUS CPU (1/3)  •  PILIH PLAYER 1',
+    vs_com: 'VERSUS CPU (2/3)  •  PILIH LAWAN CPU'
+  };
+
+  return {
+    enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; },
+    update() {
+      if (showMoves) {
+        if (hit('ok') || hit('back') || mouse.click) { showMoves = false; sfx('select'); }
+        return;
+      }
+      if (hit('left')) { sel = (sel + grid.length - 1) % grid.length; onSelChange(); }
+      if (hit('right')) { sel = (sel + 1) % grid.length; onSelChange(); }
+      if (hit('up')) {
+        if (sel === 23) sel = 14 + Math.max(2, lastCol);
+        else if (sel >= 7) sel -= 7;
+        else sel = sel < 2 ? 21 + sel : 23;
+        onSelChange();
+      }
+      if (hit('down')) {
+        if (sel === 23) sel = Math.max(2, lastCol);
+        else if (sel + 7 < 23) sel += 7;
+        else if (sel < 21) sel = 23;
+        else sel = sel - 21;
+        onSelChange();
+      }
+      if (hit('back')) { go(mode === 'vs_com' ? SelectScene('vs_p1') : MenuScene()); return; }
+
+      if (mouse.click) {
+        // Klik kartu di grid 5x2 atau bar RANDOM penuh di bawahnya
+        for (let i = 0; i < grid.length; i++) {
+          const c = cellRect(i);
+          if (mouse.x >= c.x && mouse.x <= c.x + c.w && mouse.y >= c.y && mouse.y <= c.y + c.h) {
+            if (sel === i) pickIt(); else { sel = i; onSelChange(); }
+            return;
+          }
+        }
+        // Tombol BACK kiri bawah (x: 6..58, y: 236..260)
+        if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 236 && mouse.y <= 260) { go(mode === 'vs_com' ? SelectScene('vs_p1') : MenuScene()); return; }
+        // Tombol MOVES kuning kiri bawah (x: 62..118, y: 236..260)
+        if (mouse.x >= 62 && mouse.x <= 118 && mouse.y >= 236 && mouse.y <= 260) { showMoves = true; sfx('select'); return; }
+        // Tombol SELECT hijau kanan bawah (x: 362..474, y: 236..260)
+        if (mouse.x >= 362 && mouse.x <= 474 && mouse.y >= 236 && mouse.y <= 260) { pickIt(); return; }
+      }
+      if (hit('ok')) pickIt();
+    },
+    draw() {
+      drawSplitRedBlue(false);
+
+      const curId = resolvedId(sel);
+      const p1Id = mode === 'vs_com' ? opts.p1 : curId;
+      const p2Id = mode === 'vs_com' ? curId : ids[(ids.indexOf(p1Id) + 1) % ids.length];
+
+      // Header PLAYER 1 (Kiri) & CPU/RIVAL (Kanan)
+      outlined('PLAYER 1', 62, 8, 8.5, '#ffffff', 'center', '#520608');
+      outlined(mode === 'vs_com' ? 'CPU' : 'RIVAL', 418, 8, 8.5, '#ffffff', 'center', '#061a68');
+
+      // Logo Tengah Berapi NUSANTARA MULTIVERSE + Subtitle Pill
+      outlined('NUSANTARA', 240, 5, 11.5, '#ffbb28', 'center', '#8a1408');
+      outlined('MULTIVERSE', 240, 20, 10.5, '#ff6818', 'center', '#480804');
+      RR('rgba(8,14,30,.78)', 124, 37, 232, 12, 4, 'rgba(255,212,100,.42)', 0.9);
+      TU(subMap[mode] || 'PILIH PETARUNG', 240, 40, 5.5, '#ffe898', 'center', null);
+
+      // Bust Besar PLAYER 1 (Kiri) & CPU/RIVAL (Kanan) — pas di sayap, tidak menabrak grid tengah
+      drawFighterBust(p1Id, 62, 148, 114, 1);
+      drawFighterBust(p2Id, 418, 148, 114, -1);
+
+      // Pita Nama Merah (Kiri) & Biru (Kanan) sejajar sempurna dengan Stat LED & tombol bawah
+      const drawNameplate = (x, y, w, c1, c2, name, sub) => {
+        G.fillStyle = '#080c18'; G.fillRect(x - 1, y - 1, w + 2, 17);
+        G.fillStyle = hGrad(x, y, w, c1, c2); G.fillRect(x, y, w, 15);
+        G.fillStyle = 'rgba(255,255,255,0.28)'; G.fillRect(x, y, w, 3);
+        outlined(name, x + w / 2, y + 3, 7.2, '#ffffff', 'center', '#080c18');
+        TU(sub.toUpperCase(), x + w / 2, y + 18, 5.0, '#ffe898', 'center');
+      };
+      drawNameplate(6, 150, 112, '#e8222a', '#9c0c14', CH[p1Id].name, CH[p1Id].title);
+      drawNameplate(362, 150, 112, '#1868e8', '#0c2c9c', CH[p2Id].name, CH[p2Id].title);
+
+      // 4 Bar Statistik LED Berpetak (POWER, SPEED, TECH, DEFENSE) Kiri Merah & Kanan Biru
+      drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
+      drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
+
+      // Kotak Grid Pemilihan 23 Karakter + Bar ACAK lebar (7x4 -> 100% simetris!)
+      RR('rgba(8,14,30,.94)', 124, 53, 232, 116, 6, '#5084e0', 1.6);
+      for (let i = 0; i < 23; i++) {
+        const g = grid[i], c = cellRect(i), on = i === sel;
+        const isP1 = mode === 'vs_com' ? g === opts.p1 : on;
+        const isCPU = mode === 'vs_com' && on;
+        const bord = isCPU ? '#4cc8ff' : (isP1 ? '#ff4444' : 'rgba(130,165,220,.42)');
+        RR(on ? 'rgba(32,48,92,.98)' : 'rgba(14,24,48,.96)', c.x, c.y, c.w, c.h, 3.5, bord, on || isP1 ? 1.8 : 1);
+        drawPortrait(g, c.x + 8.1, c.y + 1.8, 14.5, on ? '#ffe058' : '#587098');
+        TU(shortName[g], c.x + c.w / 2, c.y + 18.8, 3.6, on ? '#ffe858' : '#e4efff', 'center', null);
+        if (isP1) { RR('#e6242a', c.x + 1, c.y + 1, 9, 5.8, 2); TU('1P', c.x + 5.5, c.y + 1.4, 3.4, '#fff', 'center', null); }
+        if (isCPU) { RR('#2488ff', c.x + c.w - 12, c.y + 1, 11, 5.8, 2); TU('CPU', c.x + c.w - 6.5, c.y + 1.4, 3.3, '#fff', 'center', null); }
+      }
+      // Bar ACAK lebar (slot 23 di kanan bawah grid 7x4 -> nol lubang kosong!)
+      const rcS = cellRect(23), rOn = sel === 23;
+      const rBord = rOn ? (mode === 'vs_com' ? '#4cc8ff' : '#ffe058') : 'rgba(130,175,235,.52)';
+      RR(rOn ? vGrad(rcS.x, rcS.y, rcS.h, '#2864c8', '#143884') : 'rgba(18,32,64,.96)', rcS.x, rcS.y, rcS.w, rcS.h, 4, rBord, rOn ? 1.8 : 1);
+      TU('★  ' + shortName.random + '  ★', rcS.x + rcS.w / 2, rcS.y + 9.5, 4.9, rOn ? '#ffe868' : '#96d4ff', 'center', null);
+
+      // Ringkasan Skill Khas terstruktur rapi di bawah grid tengah (font rapi & anti-tabrakan!)
+      const mob = isMobileUI();
+      const actSig = getSignatureLoadout(curId);
+      const cut = (s, n) => s && s.length > n ? s.slice(0, n - 1) + '…' : (s || '');
+      RR('rgba(8,14,30,.92)', 124, 173, 232, 59, 5, 'rgba(255,212,100,.48)', 1.2);
+      RR('rgba(255,204,64,.16)', 126, 175, 228, 12, 3);
+      TU('JURUS KHAS  •  ' + CH[curId].name, 240, 177.5, 5.8, '#ffe468', 'center', null);
+      TU((mob ? 'SK1: ' : '[U] ') + cut(actSig.powers[0].name, 16), 130, 190.5, 5.2, '#8ee8ff', 'left', null);
+      TU((mob ? 'SK2: ' : '[I] ') + cut(actSig.powers[1].name, 16), 243, 190.5, 5.2, '#8ee8ff', 'left', null);
+      TU(mob ? 'SUMMON' : '[O] SUMMON', 130, 200.8, 5.2, '#64ffb2', 'left', null);
+      TU(': ' + cut(actSig.summon.name, 26), 178, 200.8, 5.2, '#c8ffe6', 'left', null);
+      TU(mob ? 'SUPER' : '[F] SUPER', 130, 210.8, 5.2, '#ff98ff', 'left', null);
+      TU(': ' + cut(actSig.superName, 26), 178, 210.8, 5.2, '#ffd6ff', 'left', null);
+      TU(mob ? 'FINISH' : '[G] FINISH', 130, 220.8, 5.2, '#ff9c58', 'left', null);
+      TU(': ' + cut(actSig.finisherName, 26), 178, 220.8, 5.2, '#ffe2b8', 'left', null);
+
+      // Bar Tombol Bawah Sejajar 3 Kolom (Kiri: BACK + MOVES | Tengah: Petunjuk | Kanan: SELECT)
+      RR(vGrad(6, 236, 24, '#6a7486', '#3d4554'), 6, 236, 52, 24, 5, '#cfd8e8', 1.2);
+      TU('BACK', 32, 244, 6.8, '#fff', 'center');
+      RR(vGrad(62, 236, 24, '#ffd038', '#d88c10'), 62, 236, 56, 24, 5, '#fff4b0', 1.2);
+      TU('MOVES', 90, 244, 6.8, '#2a1200', 'center', null);
+
+      RR('rgba(8,14,30,.86)', 124, 236, 232, 24, 5, 'rgba(130,175,240,.35)', 1);
+      TU(mob ? 'SENTUH KARTU : PILIH   •   TAP LAGI : KONFIRMASI' : 'WASD / PANAH : GESER   •   ENTER / KLIK : PILIH', 240, 241, 5.1, '#eaf4ff', 'center', null);
+      TU(mob ? 'TAP [MOVES] UNTUK LIHAT DAFTAR JURUS KHAS' : 'ESC : KEMBALI   •   KLIK [MOVES] LIHAT DETAIL JURUS', 240, 250.5, 4.7, '#98ccff', 'center', null);
+
+      const selTxt = mode === 'vs_com' ? 'PILIH ARENA ▶' : 'PILIH ▶';
+      RR(vGrad(362, 236, 24, '#28c858', '#148434'), 362, 236, 112, 24, 5, '#a8ffbe', 1.5);
+      outlined(selTxt, 418, 244, 7.6, '#ffffff', 'center', '#083a16');
+
+      if (showMoves) {
+        dim(.82); box(64, 20, 352, 228, '#ffd258');
+        TU('DAFTAR JURUS KHAS: ' + CH[curId].name, 240, 28, 9.2, '#ffe460', 'center');
+        const rows = mob ? [
+          ['PUKUL 3x / PUKUL-TEND', 'Kombo Pukulan & Kombo Jawara'],
+          ['BAWAH + PUKUL / TEND', 'Uppercut Pelontar / Sapuan Bawah'],
+          ['SKILL 1 (' + actSig.powers[0].cost + ' EN)', actSig.powers[0].name],
+          ['SKILL 2 (' + actSig.powers[1].cost + ' EN)', actSig.powers[1].name],
+          ['SUMMON (' + actSig.summon.cost + ' EN)', actSig.summon.name],
+          ['SUPER (100 EN)', actSig.superName],
+          ['ULTIMATE FINISH', actSig.finisherName],
+          ['PASIF KHAS', actSig.buff.name]
+        ] : [
+          ['J-J-J / J-J-K', 'Kombo Pukulan & Kombo Jawara'],
+          ['S + J  /  S + K', 'Uppercut Pelontar / Sapuan Bawah'],
+          ['[U] SKILL 1 (' + actSig.powers[0].cost + ' EN)', actSig.powers[0].name],
+          ['[I] SKILL 2 (' + actSig.powers[1].cost + ' EN)', actSig.powers[1].name],
+          ['[O] SUMMON (' + actSig.summon.cost + ' EN)', actSig.summon.name],
+          ['[F] SUPER (100 EN)', actSig.superName],
+          ['[G] FINISHING', actSig.finisherName],
+          ['PASIF KHAS', actSig.buff.name]
+        ];
+        rows.forEach((r, k) => {
+          const isSum = k === 4, isFin = k === 6;
+          RR(isFin ? 'rgba(255,90,40,.20)' : (isSum ? 'rgba(64,255,168,.16)' : 'rgba(255,255,255,.07)'), 76, 46 + k * 21, 328, 18, 4);
+          TU(r[0], 84, 51 + k * 21, 6.0, isFin ? '#ffd848' : (isSum ? '#64ffb2' : '#88e2ff'));
+          TU(r[1], 222, 51 + k * 21, 6.0, isFin ? '#ffe878' : (isSum ? '#a8ffd6' : '#ffffff'));
+        });
+        gBtn(180, 218, 120, 22, true, 'TUTUP', '');
+      }
+    }
+  };
+}
+
+// ================= PILIH ARENA NUSANTARA & MULTIVERSE (P1 VS COM STEP 3/3 — 10 ARENA 5x2!) =================
+function StageSelectScene(p1, opp) {
+  let sel = Math.max(0, STAGE_LIST.indexOf(STAGE_BY_FOE[opp] || 'alun'));
+  let previewWarlok = createArenaWarlok(STAGE_LIST[sel], [p1, opp]);
+  const cols = 5, cardW = 87, cardH = 31, gapX = 5, gapY = 4;
+  const startX = Math.round((W - (cols * cardW + (cols - 1) * gapX)) / 2);
+  const startY = 194;
+  const cardRect = i => ({
+    x: startX + (i % cols) * (cardW + gapX),
+    y: startY + Math.floor(i / cols) * (cardH + gapY),
+    w: cardW, h: cardH
+  });
+
+  function setStage(idx) {
+    sel = (idx + STAGE_LIST.length) % STAGE_LIST.length;
+    previewWarlok = createArenaWarlok(STAGE_LIST[sel], [p1, opp]);
+    sfx('select');
+  }
+  function launch() {
+    sfx('ok');
+    voiceLine(p1, 'taunt');
+    go(FightScene({ mode: 'vs', me: p1, opp, stage: STAGE_LIST[sel], bonus: 0 }));
+  }
+
+  return {
+    enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; },
+    update() {
+      if (hit('left')) setStage(sel - 1);
+      if (hit('right')) setStage(sel + 1);
+      if (hit('up') || hit('down')) setStage((sel + cols) % STAGE_LIST.length);
+      if (hit('back')) { go(SelectScene('vs_com', { p1 })); return; }
+      previewWarlok.update(W / 2);
+
+      if (mouse.click) {
+        if (mouse.x > 8 && mouse.x < 72 && mouse.y > 4 && mouse.y < 24) { go(SelectScene('vs_com', { p1 })); return; }
+        for (let i = 0; i < STAGE_LIST.length; i++) {
+          const r = cardRect(i);
+          if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
+            if (sel === i) launch(); else setStage(i);
+            return;
+          }
+        }
+        if (mouse.x >= 10 && mouse.x <= 144 && mouse.y >= 72 && mouse.y <= 98) { launch(); return; }
+        previewWarlok.click(mouse.x, mouse.y);
+      }
+      if (hit('ok')) launch();
+    },
+    draw() {
+      const stg = STAGE_LIST[sel];
+      const bgOpts = { camX: 0, zoom: 1.0 };
+      drawBG(stg, bgOpts);
+      previewWarlok.draw({ panPx: 0, zoom: 1.0 });
+      if (typeof drawStageForeground === 'function') drawStageForeground(stg, bgOpts);
+
+      // Header bar
+      RR(vGrad(0, 0, 26, 'rgba(14,22,44,.94)', 'rgba(8,14,30,.86)'), 0, 0, W, 26, 0);
+      R('#ffd258', 0, 25, W, 1.4);
+      RR('rgba(255,255,255,.16)', 8, 5, 62, 16, 6, 'rgba(255,255,255,.45)', 1);
+      TU('◀ BACK', 39, 8.5, 7.4, '#fff', 'center');
+      TU('P1 VS COM (3/3)  •  PILIH ARENA MULTIVERSE (10 MAP)', 260, 7.5, 8.4, '#ffd85a', 'center');
+
+      // Mini-matchup banner kiri atas + tombol MULAI LAGA tepat di bawahnya (tengah arena 100% bersih!)
+      RR('rgba(12,20,38,.9)', 10, 32, 134, 34, 7, '#6ec8ff', 1.2);
+      drawPortrait(p1, 15, 36, 26, '#58c8ff');
+      TU('VS', 77, 44, 8.5, '#ffe45a', 'center');
+      drawPortrait(opp, 113, 36, 26, '#ff6a6a');
+      TU('1P', 46, 39, 6.2, '#78dcff'); TU(CH[p1].name.slice(0, 6), 46, 49, 6.4, '#fff');
+      TU('CPU', 108, 39, 6.2, '#ff8e8e', 'right'); TU(CH[opp].name.slice(0, 6), 108, 49, 6.4, '#fff', 'right');
+      gBtn(10, 72, 134, 24, true, 'MULAI LAGA! ▶', '⚔', 'red');
+
+      // Panel info arena terpilih di kanan atas
+      RR('rgba(10,16,34,.88)', 154, 32, 316, 64, 8, STAGE_ACCENT[stg] || '#ffaa3a', 1.5);
+      RR(STAGE_ACCENT[stg] || '#ffaa3a', 162, 38, 86, 13, 4);
+      TU(STAGE_REGIONS[stg], 205, 40.5, 6.0, '#140c00', 'center', null);
+      const warlokBadges = {
+        alun:        'WARLOK JAKARTA: PENONTON + MOTOR + BAKSO + SEPEDA',
+        ikn:         'WARLOK IKN: PENGUNJUNG NUSANTARA + SEPEDA SANTAI',
+        bromo:       'WARLOK BROMO: WARGA TENGGER & PENDAKI SUNRISE',
+        bali:        'WARLOK BALI: WARGA PURA & WISATAWAN SOPAN',
+        candi:       'WARLOK BOROBUDUR: WARGA JAWA & WISATAWAN SENJA',
+        konoha:      'NPC KONOHA: SHINOBI JONIN & KOKI RAMEN ICHIRAKU',
+        marvel_war:  'NPC MARVEL: AGEN S.H.I.E.L.D. & TIM EVAKUASI',
+        skywall:     'NPC SKYWALL: ILMUWAN LAB TOUTO & WARGA KOTA',
+        satria_city: 'NPC SATRIA: FANS SATRIA GARUDA & WARGA JAKARTA',
+        nebula_m78:  'NPC M78: PETUGAS ULTRA DEFENSE & PENJAGA PLASMA'
+      };
+      TU(warlokBadges[stg] || 'WARLOK MULTIVERSE', 255, 41, 5.4, '#96f0ff');
+      TU(STAGE_NAMES[stg], 162, 55, 9.8, '#ffe868');
+      TU(STAGE_DESCS[stg], 162, 70, 6.4, '#eaf4ff');
+      TU(isMobileUI() ? 'SENTUH NPC UNTUK MENYAPA  •  TAP KARTU GANTI ARENA' : 'KLIK NPC DI ARENA UNTUK MENYAPA!  •  WASD GANTI ARENA', 162, 82, 5.7, '#9ad4ff');
+
+      // 10 Kartu Pilihan Arena (Grid 5x2: Baris 1 Nusantara, Baris 2 Multiverse!)
+      RR('rgba(8,12,24,.78)', 8, 190, W - 16, 74, 8, 'rgba(255,210,100,.34)', 1);
+      const icons = { alun: '🏛', ikn: '🦅', bromo: '🌋', bali: '⛩', candi: '🛕', konoha: '🍃', marvel_war: '🌀', skywall: '🗼', satria_city: '💎', nebula_m78: '✦' };
+      STAGE_LIST.forEach((s, i) => {
+        const r = cardRect(i), on = i === sel;
+        const acc = STAGE_ACCENT[s] || '#ffaa3a';
+        RR(on ? vGrad(r.x, r.y, r.h, '#ffc23a', '#d85c0a') : vGrad(r.x, r.y, r.h, 'rgba(18,28,50,.94)', 'rgba(10,16,32,.96)'),
+          r.x, r.y, r.w, r.h, 5, on ? '#fff6b8' : 'rgba(255,255,255,.32)', on ? 1.8 : 1);
+        RR(acc, r.x + 3, r.y + 3, r.w - 6, 10, 3);
+        TU(STAGE_REGIONS[s], r.x + r.w / 2, r.y + 5.0, 4.7, '#140c00', 'center', null);
+        TU((icons[s] || '★') + ' ' + STAGE_SHORT[s], r.x + r.w / 2, r.y + 17.5, 5.8, on ? '#1a0c00' : '#f2f7ff', 'center', on ? null : 'rgba(0,0,0,.85)');
+      });
+    }
+  };
+}
+
+// ================= DUEL KOF ARCADE (SPRITE 2D PIXEL + ARENA 2.5D INDONESIA + WARLOK SOLID ACAK) =================
+function FightScene(cfg) {
+  const online = cfg.mode === 'online', vsCom = cfg.mode === 'vs', isCamp = cfg.mode === 'campaign', side = online ? cfg.side : 0;
+  const me = newFighter(cfg.me, side), opp = newFighter(cfg.opp, 1 - side);
+  opp.remote = online; me.opp = opp; opp.opp = me;
+  const FS = [null, null]; FS[side] = me; FS[1 - side] = opp;
+  const stageName = cfg.stage || 'alun';
+  let warlok = createArenaWarlok(stageName, [cfg.me, cfg.opp]);
+  let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
+  let camX3d = 0, camZoom = 1.0, fatalityDone = false, finishWinner = -1, finishX = 240, crowdCool = 0;
+  let finData = null;
+
+  function crowdReact(kind) {
+    if (crowdCool > 0 && kind !== 'ko' && kind !== 'finish') return;
+    crowdCool = kind === 'big' || kind === 'combo' ? 45 : 70;
+    warlok.react(kind === 'finish' ? 'big' : kind);
+  }
+
+  function onFatality(winner, loser) {
+    if (phase !== 'finish') return;
+    fatalityDone = true; phase = 'fatality'; pt = 0; finishWinner = winner.side; finishX = loser.x;
+    projs = [];
+    winner.vx = 0; winner.vy = 0; winner.y = GROUND; winner.face = loser.x >= winner.x ? 1 : -1;
+    winner.state = 'super'; winner.st = 0; winner.wins++;
+    loser.state = 'dizzy'; loser.st = 0; loser.vx = 0; loser.vy = 0; loser.y = GROUND; loser.hp = 1;
+    finData = { id: winner.id, info: getFinisherInfo(winner.id), wx0: winner.x, lx0: loser.x, flashA: 0 };
+    crowdReact('ko');
+    announce('Pamungkas!');
+    voiceLine(winner.id, 'super');
+  }
+  me.onFinishHit = opp.onFinishHit = onFatality;
+
+  // Koreografi Sinematik 6 ULTIMATE FINISHING Unik (150 frame multi-tahap berbeda tiap karakter!)
+  function updateFinisherCinematic() {
+    if (!finData) return;
+    const w = FS[finishWinner], l = FS[1 - finishWinner];
+    const id = finData.id, dir = l.x >= w.x ? 1 : -1;
+    if (finData.flashA > 0) finData.flashA = Math.max(0, finData.flashA - 0.06);
+
+    function koBlast(col1, col2, vy, vxMul) {
+      l.hp = 0; l.state = 'ko'; l.st = 0; l.koImpactDone = false;
+      l.vy = vy || -6.8; l.vx = dir * (vxMul || 4.8); l.flash = 24;
+      finData.flashA = 0.85;
+      shake = 15; zoomPulse = 0.22; sfx('fatality'); voiceLine(l.id, 'ko');
+      spark(l.x, l.y - 40, col1, 28, 5.2); spark(l.x, l.y - 40, col2, 22, 4.4);
+      hitBurst(l.x, l.y - 40, col1, 'chaos');
+    }
+
+    if (id === 'ayu') {
+      // AYU: GARUDA SUPERNOVA BATIK — Tameng Batik emas -> 3 serbuan Garuda silang -> ledakan Phoenix!
+      if (pt === 6) { w.shield = 120; sfx('heal'); spark(w.x, w.y - 42, '#ffd858', 16, 2.8); }
+      if (pt === 24 || pt === 42) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.garuda; w.st = 5;
+        w.face = l.x >= w.x ? 1 : -1; w.x = clamp(l.x + (pt === 24 ? -44 : 44), STAGE_L + 12, STAGE_R - 12);
+        w.vx = w.face * 7.5; addGhost(w); sfx('fire');
+        l.state = 'hurt'; l.flash = 12; shake = 7; spark(l.x, l.y - 42, '#ff6828', 14, 3.8); hitBurst(l.x, l.y - 42, '#ffd848', 'big');
+      }
+      if (pt === 62) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.garuda; w.st = 6; w.vx = 0; w.y = GROUND - 44; w.x = clamp(l.x - dir * 24, STAGE_L + 20, STAGE_R - 20);
+        w.face = l.x >= w.x ? 1 : -1; addGhost(w);
+        koBlast('#ff4828', '#ffe458', -7.4, 5.2);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; w.vx = 0; voiceLine('ayu', 'win'); }
+    } else if (id === 'raka') {
+      // RAKA: GERHANA SERIBU KERIS — Gerhana gelap -> hujan 6 Keris bercahaya -> Tebasan Bayangan raksasa!
+      if (pt === 20 || pt === 32 || pt === 44) {
+        const sgn = pt === 32 ? -1 : 1;
+        w.state = 'cast'; w.pw = POWER_BY_ID.keris; w.st = 6;
+        w.x = clamp(l.x - sgn * 72, STAGE_L + 14, STAGE_R - 14); w.face = l.x >= w.x ? 1 : -1;
+        addGhost(w); sfx('keris');
+        spawnProj({ owner: w, k: 'keris', x: w.x + w.face * 18, y: GROUND - 54, vx: w.face * 7.5, face: w.face, dmg: 0, life: 22 });
+        spawnProj({ owner: w, k: 'keris', x: w.x + w.face * 18, y: GROUND - 34, vx: w.face * 7.5, face: w.face, dmg: 0, life: 22 });
+        l.state = 'hurt'; l.flash = 10; shake = 6; spark(l.x, l.y - 42, '#78e6ff', 12, 3.4);
+      }
+      if (pt === 64) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.bayangan; w.st = 6; w.x = clamp(l.x - dir * 34, STAGE_L + 16, STAGE_R - 16); w.face = dir;
+        spawnProj({ owner: w, k: 'bayangan', x: l.x - dir * 10, y: GROUND - 42, vx: dir * 3.5, face: dir, dmg: 0, life: 34 });
+        koBlast('#9838ff', '#78e6ff', -3.6, 2.8);
+      }
+      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('raka', 'win'); }
+    } else if (id === 'bayu') {
+      // BAYU: PRALAYA TOPAN ES BROMO — 2 Topan kembar mengangkat lawan -> 5 Tombak Es menembus di udara!
+      if (pt === 18) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.topan; w.st = 8; sfx('topan');
+        spawnProj({ owner: w, k: 'topan', x: clamp(l.x - 58, STAGE_L, STAGE_R), y: GROUND - 34, vx: 1.8, face: 1, dmg: 0, life: 52 });
+        spawnProj({ owner: w, k: 'topan', x: clamp(l.x + 58, STAGE_L, STAGE_R), y: GROUND - 34, vx: -1.8, face: -1, dmg: 0, life: 52 });
+      }
+      if (pt === 34) { l.state = 'hurt'; l.vy = -5.6; l.flash = 10; shake = 6; spark(l.x, l.y - 40, '#a8f4ff', 16, 3.5); }
+      if (pt === 50 || pt === 58) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.es_bromo; w.st = 8; sfx('keris');
+        spawnProj({ owner: w, k: 'es_bromo', x: w.x + dir * 20, y: l.y - 48, vx: dir * 7.2, face: dir, dmg: 0, life: 32 });
+        spawnProj({ owner: w, k: 'es_bromo', x: w.x + dir * 20, y: l.y - 26, vx: dir * 7.2, face: dir, dmg: 0, life: 32 });
+      }
+      if (pt === 68) koBlast('#58dcff', '#ffffff', -7.2, 4.8);
+      if (pt === 100) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bayu', 'win'); }
+    } else if (id === 'dimas') {
+      // DIMAS: BADAI CAKRA BAYANGAN MALAM — Kabut zamrud -> 4 Cakra berputar dari 4 arah + tebasan bayangan!
+      if (pt === 16) { w.state = 'cast'; w.pw = POWER_BY_ID.kabut; w.st = 6; sfx('tele'); smoke(w.x, w.y, '#38e88a', 14); }
+      if (pt === 26 || pt === 42) {
+        const side = pt === 26 ? -1 : 1;
+        w.x = clamp(l.x + side * 66, STAGE_L + 16, STAGE_R - 16); w.face = l.x >= w.x ? 1 : -1;
+        addGhost(w); sfx('whoosh');
+        spawnProj({ owner: w, k: 'cakra', x: w.x + w.face * 18, y: GROUND - 50, vx: w.face * 5.8, face: w.face, dmg: 0, life: 34 });
+        spawnProj({ owner: w, k: 'cakra', x: w.x + w.face * 18, y: GROUND - 26, vx: w.face * 5.8, face: w.face, dmg: 0, life: 34 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 42, '#48ffaa', 14, 3.6);
+      }
+      if (pt === 64) {
+        w.x = clamp(l.x - dir * 32, STAGE_L + 16, STAGE_R - 16); w.face = dir;
+        smoke(l.x, l.y, '#38e88a', 16);
+        koBlast('#38e88a', '#b8ffe0', -5.4, 3.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('dimas', 'win'); }
+    } else if (id === 'arga') {
+      // ARGA: INFERNO NAGA METEOR — Pilar Naga Emas melontarkan lawan -> 3 Meteor Api menghujam dari langit!
+      if (pt === 20) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.naga; w.st = 6; w.x = clamp(l.x - dir * 28, STAGE_L + 18, STAGE_R - 18); w.face = dir;
+        w.vy = -7.2; addGhost(w); sfx('uppercut');
+        l.state = 'hurt'; l.vy = -7.6; l.flash = 14; shake = 8; spark(l.x, l.y - 48, '#4adf7a', 18, 4);
+      }
+      if (pt === 42 || pt === 52 || pt === 62) {
+        sfx('fire');
+        spawnProj({ owner: w, k: 'api', x: l.x - dir * 85, y: 44 + (pt - 42) * 1.4, vx: dir * 5.2, vy: 3.4, face: dir, dmg: 0, life: 32 });
+      }
+      if (pt === 68) koBlast('#ff6818', '#ffe458', -4.2, 6.2);
+      if (pt === 100) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('arga', 'win'); }
+    } else if (id === 'bima') {
+      // BIMA: METEOR OTOT BIMA PERKASA — Teriakan Titan beruntun + Bantingan Meteor + Truk Oleng pamungkas!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.titan; w.st = 8; sfx('bimaTitan'); shake = 9;
+        spawnProj({ owner: w, k: 'titan', x: w.x + dir * 24, y: GROUND - 42, vx: dir * 6.0, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 12; spark(l.x, l.y - 42, '#ffd038', 16, 3.8);
+      }
+      if (pt === 56) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.besi; w.st = 10; w.x = clamp(l.x - dir * 28, STAGE_L + 18, STAGE_R - 18); w.face = dir;
+        sfx('bimaBesi'); sfx('summon', 'longsor');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'longsor', x: dir > 0 ? -40 : W + 40, y: GROUND, vx: dir * 6.4, face: dir, dmg: 0, life: 92 });
+        koBlast('#ff4818', '#ffd238', -7.2, 5.6);
+      }
+      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bima', 'win'); }
+    } else if (id === 'pakbos') {
+      // PAK BOS: VONIS EMAS SULTAN NUSANTARA — Hujan Koper Dana + 3 Palu Sidang Emas Raksasa jatuh beruntun!
+      if (pt === 18 || pt === 30) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.dana; w.st = 6; sfx('pakbosDana');
+        for (const dy of [-52, -34]) spawnProj({ owner: w, k: 'dana', x: w.x + dir * 22, y: GROUND + dy, vx: dir * 6.4, face: dir, dmg: 0, life: 42 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 42, '#38e878', 14, 3.4);
+      }
+      if (pt === 52) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.palu; w.st = 8; sfx('pakbosPalu');
+        for (const dx of [-24, 0, 24]) spawnProj({ owner: w, k: 'palu', x: clamp(l.x + dx, STAGE_L, STAGE_R), y: 0, warn: 12, life: 46, dmg: 0 });
+      }
+      if (pt === 64) koBlast('#ffd848', '#38e878', -4.8, 3.8);
+      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('pakbos', 'win'); }
+    } else if (id === 'reza') {
+      // REZA: BADAI SANDAL SERIBU NEON — Rentetan Sandal Jepit Bumerang dari 2 sisi + Angkot Drift Balap!
+      if (pt === 18 || pt === 32 || pt === 46) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.sandal; w.st = 6; sfx('rezaSandal');
+        spawnProj({ owner: w, k: 'sandal', x: w.x + dir * 20, y: GROUND - 36 - (pt % 20), vx: dir * 7.2, face: dir, dmg: 0, life: 45 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#b858ff', 14, 3.6);
+      }
+      if (pt === 60) {
+        sfx('summon', 'beliung');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'beliung', x: dir > 0 ? -40 : W + 40, y: GROUND, vx: dir * 6.8, face: dir, dmg: 0, life: 88 });
+        koBlast('#48c8ff', '#c058ff', -6.6, 5.4);
+      }
+      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('reza', 'win'); }
+    } else if (id === 'fajar') {
+      // FAJAR: EKSTRAKSI ESPRESSO SUPERNOVA — Ombak Es Kopi Ganda + Ledakan Uap Santuy Emas!
+      if (pt === 20 || pt === 38) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.kopi; w.st = 8; sfx('fajarKopi');
+        spawnProj({ owner: w, k: 'kopi', x: w.x + dir * 24, y: GROUND - 34, vx: dir * 5.6, face: dir, dmg: 0, life: 48 });
+        l.state = 'hurt'; l.flash = 12; spark(l.x, l.y - 38, '#ffe0a8', 16, 3.4);
+      }
+      if (pt === 60) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.santuy; w.st = 7; sfx('fajarSantuy');
+        koBlast('#d88a38', '#ffe6b8', -5.4, 4.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('fajar', 'win'); }
+    } else if (id === 'rebirth') {
+      // REBIRTH: FORMULA VOLTECH FINISH — Kunci Grafik Fisika -> Terjangan Bor Vortex + Rider Kick Merah-Biru!
+      if (pt === 18) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.bottle; w.st = 6; sfx('rebirthBottle');
+        spawnProj({ owner: w, k: 'bottle', x: w.x + dir * 24, y: w.y - 40, vx: dir * 6.5, face: dir, dmg: 0, life: 36 });
+        spark(l.x, l.y - 36, '#38c8ff', 14, 3.2);
+      }
+      if (pt === 52) {
+        w.state = 'kick2'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('rebirthDrill');
+        spawnProj({ owner: w, k: 'drill', x: l.x, y: l.y - 38, vx: dir * 2.5, face: dir, dmg: 0, life: 32 });
+        koBlast('#ff2442', '#1888ff', -6.2, 5.4);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('rebirth', 'win'); }
+    } else if (id === 'decade') {
+      // DECADE: FINAL ATTACK RIDE: DECADE — Tirai Dimensi -> Gerbang 10 Kartu Dimensi + Dimension Kick!
+      if (pt === 18) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.dim_wall; w.st = 6; sfx('decadeWall');
+        spawnProj({ owner: w, k: 'dim_wall', x: clamp(l.x - dir * 32, STAGE_L, STAGE_R), y: GROUND - 40, vx: 0, face: dir, dmg: 0, life: 32 });
+        spark(l.x, l.y - 38, '#ff3898', 16, 3.2);
+      }
+      if (pt === 52) {
+        w.state = 'kick2'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('decadeSlash');
+        spawnProj({ owner: w, k: 'card_slash', x: l.x, y: l.y - 40, vx: dir * 2.8, face: dir, dmg: 0, life: 32 });
+        koBlast('#ff2890', '#38ff88', -6.4, 5.2);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('decade', 'win'); }
+    } else if (id === 'bimax') {
+      // BIMA-X: GARUDA INFERNO CRUSHER — Tembakan Helios Blaster -> Roh Garuda Api Helios + Tebasan Pemungkas!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.helios_blast; w.st = 6; sfx('bimaxBlast');
+        spawnProj({ owner: w, k: 'helios_blast', x: w.x + dir * 22, y: w.y - 40, vx: dir * 6.8, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff6818', 16, 3.6);
+      }
+      if (pt === 54) {
+        w.state = 'uppercut'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('summon', 'bimax');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'bimax', x: dir > 0 ? -45 : W + 45, y: GROUND - 120, vx: dir * 6.4, face: dir, dmg: 0, life: 78 });
+        spawnProj({ owner: w, k: 'helios_slash', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 32 });
+        koBlast('#ff2418', '#ffe458', -6.8, 5.6);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bimax', 'win'); }
+    } else if (id === 'torga') {
+      // TORGA: HARIMAU ROARING THUNDER — Triple Cakar Petir -> Atlas Combine Meriam Harimau Emas!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.torga_claw; w.st = 6; sfx('torgaClaw');
+        spawnProj({ owner: w, k: 'torga_claw', x: w.x + dir * 22, y: w.y - 40, vx: dir * 6.6, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ffd428', 16, 3.6);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.torga_strike; w.st = 6; sfx('summon', 'torga');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'torga', x: dir > 0 ? -50 : W + 50, y: GROUND - 10, vx: dir * 6.2, face: dir, dmg: 0, life: 80 });
+        spawnProj({ owner: w, k: 'torga_strike', x: l.x, y: l.y - 38, vx: dir * 3.0, face: dir, dmg: 0, life: 34 });
+        koBlast('#ffd428', '#ff8418', -6.4, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('torga', 'win'); }
+    } else if (id === 'naruto6') {
+      // NARUTO SIX PATHS: ULTRA RASENSHURIKEN — Rentetan Gudoudama -> Avatar Kurama Emas + Lava Rasenshuriken!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.gudoudama; w.st = 6; sfx('naruto6Gudoudama');
+        spawnProj({ owner: w, k: 'gudoudama', x: w.x + dir * 20, y: w.y - 42, vx: dir * 6.8, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ffd838', 16, 3.6);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.rasenshuriken; w.st = 6; sfx('summon', 'kurama6');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'kurama6', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 80 });
+        spawnProj({ owner: w, k: 'rasenshuriken', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
+        koBlast('#ffd838', '#ff6418', -6.8, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('naruto6', 'win'); }
+    } else if (id === 'baryon') {
+      // NARUTO BARYON: NUCLEAR OVERDRIVE — Baryon Tail Blitz -> Kurama Baryon Nova + Baryon Rasengan!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.baryon_rush; w.st = 6; sfx('baryonRush');
+        spawnProj({ owner: w, k: 'baryon_rush', x: w.x + dir * 20, y: w.y - 40, vx: dir * 7.2, face: dir, dmg: 0, life: 34 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff3418', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'uppercut'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('summon', 'baryon');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'baryon', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.6, face: dir, dmg: 0, life: 80 });
+        spawnProj({ owner: w, k: 'baryon_rasengan', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 34 });
+        koBlast('#ff2018', '#ffe458', -7.0, 6.0);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('baryon', 'win'); }
+    } else if (id === 'sasuke') {
+      // SASUKE MUSAFIR: INDRA'S ARROW CATACLYSM — Chidori Nagashi -> Perfect Susanoo Indra's Arrow!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.chidori; w.st = 6; sfx('sasukeChidori');
+        spawnProj({ owner: w, k: 'chidori', x: w.x + dir * 20, y: w.y - 40, vx: dir * 7.6, face: dir, dmg: 0, life: 34 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#48e4ff', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.amaterasu_s; w.st = 6; sfx('summon', 'susanoo_s');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_s', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'amaterasu_s', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
+        koBlast('#9842ff', '#48e8ff', -6.8, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('sasuke', 'win'); }
+    } else if (id === 'itachi') {
+      // ITACHI: TSUKUYOMI TOTSUKA SEAL — Amaterasu + Tsukuyomi Crow Storm -> Susanoo Totsuka & Yata!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.amaterasu_i; w.st = 6; sfx('itachiAmaterasu');
+        spawnProj({ owner: w, k: 'amaterasu_i', x: w.x + dir * 20, y: w.y - 38, vx: dir * 6.4, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff1828', 18, 3.6);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.tsukuyomi; w.st = 6; sfx('summon', 'susanoo_i');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_i', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'tsukuyomi', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
+        koBlast('#ff1828', '#ff7818', -6.6, 5.6);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('itachi', 'win'); }
+    } else if (id === 'amba_psht') {
+      // AMBA PSHT: JURUS SAKRAL TERATE AGUNG — Sabetan Mori Putih -> Tenaga Dalam + Aura Harimau Terate!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.jur_mori; w.st = 6; sfx('ambaMori');
+        spawnProj({ owner: w, k: 'jur_mori', x: w.x + dir * 20, y: w.y - 40, vx: dir * 6.8, face: dir, dmg: 0, life: 34 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#fff2cc', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.tenaga_dalam; w.st = 6; sfx('summon', 'psht');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'psht', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'tenaga_dalam', x: l.x, y: l.y - 40, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
+        koBlast('#fff2cc', '#ffd238', -6.8, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('amba_psht', 'win'); }
+    } else if (id === 'amba_jas') {
+      // AMBA BERJAS: SIMFONI MAWAR MERAH ELEGAN — Lemparan Mawar Merah -> Pesona Jas + Badai Mawar Sang Gentleman!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.mawar_merah; w.st = 6; sfx('ambaMawar');
+        spawnProj({ owner: w, k: 'mawar_merah', x: w.x + dir * 20, y: w.y - 42, vx: dir * 6.6, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff1e42', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.dasi_kupu; w.st = 6; sfx('summon', 'mawar');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'mawar', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'dasi_kupu', x: l.x, y: l.y - 38, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
+        koBlast('#ff1e42', '#ffd858', -6.6, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('amba_jas', 'win'); }
+    } else if (id === 'kratos_old') {
+      // KRATOS TUA: RAGNAROK LEVIATHAN CATACLYSM — Leviathan Axe -> Spartan Rage + Jormungandr World Serpent!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.leviathan; w.st = 6; sfx('kratosLeviathan');
+        spawnProj({ owner: w, k: 'leviathan', x: w.x + dir * 20, y: w.y - 42, vx: dir * 6.8, face: dir, dmg: 0, life: 36 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#48e8ff', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.spartan_old; w.st = 6; sfx('summon', 'jormungandr');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'jormungandr', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'spartan_old', x: l.x, y: l.y - 40, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
+        koBlast('#48e8ff', '#ff5818', -6.8, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('kratos_old', 'win'); }
+    } else if (id === 'kratos_yng') {
+      // KRATOS MUDA: WRATH OF OLYMPUS OBLITERATION — Blades of Chaos -> Blade of Olympus + Army of Sparta!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.blades_chaos; w.st = 6; sfx('kratosBlades');
+        spawnProj({ owner: w, k: 'blades_chaos', x: w.x + dir * 20, y: w.y - 40, vx: dir * 7.0, face: dir, dmg: 0, life: 34 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff3818', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.olympus_blade; w.st = 6; sfx('summon', 'spartan_army');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'spartan_army', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.2, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'olympus_blade', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
+        koBlast('#ff3418', '#38b8ff', -7.0, 6.0);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('kratos_yng', 'win'); }
+    } else if (id === 'uzero') {
+      // ULTRAMAN ZERO: ULTIMATE ZERO SHINING STREAM — Twin Slugger -> Wide Zero Shot + Ultimate Aegis!
+      if (pt === 18 || pt === 34) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.zero_slugger; w.st = 6; sfx('uzeroSlugger');
+        spawnProj({ owner: w, k: 'zero_slugger', x: w.x + dir * 20, y: w.y - 42, vx: dir * 7.4, face: dir, dmg: 0, life: 34 });
+        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#78f0ff', 18, 3.8);
+      }
+      if (pt === 54) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.wide_zero; w.st = 6; sfx('summon', 'aegis_zero');
+        spawnProj({ owner: w, k: 'summon', summonKind: 'aegis_zero', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.4, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'wide_zero', x: l.x, y: l.y - 40, vx: dir * 2.6, face: dir, dmg: 0, life: 36 });
+        koBlast('#38c8ff', '#ff2438', -6.8, 5.8);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('uzero', 'win'); }
+    } else {
+      // PAK JAWARA: MURKA PETIR GEMPA NUSANTARA — 4 Pilar Gempa Magma beruntun -> 3 Sambaran Petir Raksasa!
+      if (pt === 18 || pt === 32) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.gempa; w.st = 10; sfx('quake'); shake = 9;
+        spawnProj({ owner: w, k: 'quake', x: clamp(l.x - 24, STAGE_L, STAGE_R), y: GROUND, vx: 0, face: 1, gnd: true, dmg: 0, life: 42 });
+        spawnProj({ owner: w, k: 'quake', x: clamp(l.x + 24, STAGE_L, STAGE_R), y: GROUND, vx: 0, face: -1, gnd: true, dmg: 0, life: 42 });
+        l.state = 'hurt'; l.vy = -4.2; l.flash = 12; spark(l.x, GROUND - 8, '#ff8a28', 16, 3.8);
+      }
+      if (pt === 56) {
+        w.state = 'cast'; w.pw = POWER_BY_ID.petir; w.st = 8; sfx('bolt');
+        for (const dx of [-26, 0, 26]) spawnProj({ owner: w, k: 'bolt', x: clamp(l.x + dx, STAGE_L, STAGE_R), y: 0, warn: 1, life: 38, dmg: 0 });
+        koBlast('#ffe83a', '#ff5818', -3.0, 2.2);
+      }
+      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('jawara', 'win'); }
+    }
+  }
+
+  function startRound() {
+    projs = []; remoteProjs = []; parts = []; texts = []; ghosts = []; rings = []; shake = 0; hitstop = 0; zoomPulse = 0;
+    superFreeze = 0; superBannerT = 0; summonBannerT = 0; summonMoodT = 0; summonFlash = 0;
+    // Gunakan Skill Spesial Tetap khas masing-masing karakter (BUKAN acak!)
+    assignSignatureLoadout(FS[0]); assignSignatureLoadout(FS[1]);
+    applyLoadout(me, round === 1 ? cfg.bonus : 0, round === 1 ? cfg.bonusEN : 0);
+    applyLoadout(opp, 0, 0);
+    resetFighter(FS[0], 150, 1); resetFighter(FS[1], 330, -1);
+    me.aiS = opp.aiS = null; opp.tx = opp.x; opp.ty = opp.y;
+    // Ronde 1 tampilkan kartu VS & Skill Spesial; ronde 2+ langsung masuk Ronde!
+    phase = round === 1 ? 'vs' : 'intro'; pt = 0; clock = 60; clockT = 0; roundW = -1; fatalityDone = false; finishWinner = -1; musicMode = 'calm';
+    camX3d = 0; camZoom = 1.0;
+  }
+  function endRound(w) {
+    if (phase !== 'fight' && phase !== 'finish') return;
+    phase = 'ko'; pt = 0; roundW = w;
+    if (w >= 0) { FS[w].wins++; FS[w].state = 'win'; FS[w].st = 0; voiceLine(FS[w].id, 'win'); }
+    crowdReact('ko');
+    if (w < 0) sfx('lose');
+  }
+  function finishMatch() {
+    phase = 'end'; pt = 0; endSel = 0; setTouchMode('none');
+    resultWin = oppLeft || me.wins > opp.wins; sfx(resultWin ? 'win' : 'lose'); musicMode = 'calm';
+    announce(resultWin ? 'Kamu menang!' : 'Kamu kalah!');
+  }
+  function leave() {
+    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null;
+    if (online || vsCom) { if (online) Net.close(); go(MenuScene()); }
+    else cfg.onEnd(phase === 'end' && resultWin);
+  }
+  function goCharSelect() {
+    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; sfx('ok');
+    if (online) Net.close();
+    go(SelectScene(vsCom ? 'vs_p1' : online ? 'online' : 'campaign'));
+  }
+  function goMenuNow() {
+    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; sfx('select');
+    if (online) Net.close();
+    go(MenuScene());
+  }
+  function rematch() {
+    if (ended) return; ended = true; sfx('ok'); window.onFightEvent = null;
+    if (online) { Net.close(); go(LobbyScene(cfg.me, { action: 'quick' })); return; }
+    go(FightScene({ mode: 'vs', me: cfg.me, opp: cfg.opp, stage: stageName, bonus: 0 }));
+  }
+  function getEndItems() {
+    if (vsCom) {
+      return [
+        { label: 'MAIN LAGI', ic: '⚔', acc: 'gold', fn: rematch },
+        { label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect },
+        { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
+      ];
+    }
+    if (online) {
+      return [
+        { label: 'CARI LAWAN LAGI', ic: '⚡', acc: 'gold', fn: rematch },
+        { label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect },
+        { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
+      ];
+    }
+    return [
+      { label: resultWin ? 'LANJUTKAN CERITA' : 'ULANGI BAB INI', ic: '▶', acc: 'gold', fn: leave },
+      { label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect },
+      { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
+    ];
+  }
+  function readInput() {
+    return {
+      l: held('left'), r: held('right'), u: held('up'), d: held('down'), blk: held('block'),
+      charge: held('charge'), super: hit('super'), fin: hit('fin'), taunt: hit('taunt'),
+      punch: hit('punch'), kick: hit('kick'), throw: hit('throw'), p1: hit('p1'), p2: hit('p2'), p3: hit('p3'),
+      tapL: hit('left'), tapR: hit('right')
+    };
+  }
+  function sendState() {
+    Net.send({
+      t: 's', rd: round, x: +me.x.toFixed(1), y: +me.y.toFixed(1), f: me.face, s: me.state, st: me.st, hp: +me.hp.toFixed(1), en: +me.en.toFixed(1),
+      sh: me.shield > 0 ? 1 : 0, pw: me.pw ? me.pw.id : '', pr: projs.filter(p => p.owner === me).map(p => [p.k, Math.round(p.x), Math.round(p.y), p.vx, p.t, p.face, p.warn, p.summonKind || ''])
+    });
+  }
+  function onNet(m) {
+    if (m.t === 's') {
+      if (m.rd !== round || phase === 'vs' || phase === 'intro') return;
+      opp.tx = m.x; opp.ty = m.y; opp.face = m.f; opp.state = m.s; opp.st = m.st; opp.hp = m.hp; opp.en = m.en;
+      opp.shield = m.sh ? 60 : 0; opp.pw = POWERS.find(p => p.id === m.pw) || null; opp.flash = (m.s === 'hurt' && m.st < 8) ? 8 - m.st : 0;
+      remoteProjs = (m.pr || []).map(a => ({ k: a[0], x: a[1], y: a[2], vx: a[3], t: a[4], face: a[5], warn: a[6], summonKind: a[7] || '' }));
+    } else if (m.t === 'hit') { if (phase === 'fight') receiveHit(me, m); }
+    else if (m.t === 'ko') { if (phase === 'fight' && m.rd === round) endRound(side); }
+    else if (m.t === 'time') { if (phase === 'fight' && m.rd === round) endRound(m.w); }
+    else if (m.t === 'left') { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } }
+  }
+  function lagUpdate(f) { if (f.hp < f.lag) f.lag = Math.max(f.hp, f.lag - .5); else f.lag = f.hp; }
+
+  return {
+    enter() {
+      window.onFightEvent = kind => crowdReact(kind);
+      if (online) { Net.onmsg = onNet; Net.onclose = () => { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } }; }
+      startRound();
+    },
+    update() {
+      setTouchMode(phase === 'fight' || phase === 'finish' || phase === 'intro' ? 'fight' : 'none');
+      const smCost = (me.summon && me.summon.cost) || 45;
+      const finReady = (!online && phase === 'finish' && finishWinner === side) ||
+        (!online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
+      if (me.powers[0] && me.powers[1]) {
+        setPowerReadyUI(me.en >= me.powers[0].cost, me.en >= me.powers[1].cost, me.en >= 100, me.powers[0].cost, me.powers[1].cost, me.en >= smCost, smCost, finReady);
+      }
+      // Klik tombol II (Pause), CHAT (Taunt), atau ♪ (Ganti BGM Random) di HUD atas
+      if (mouse.click && (phase === 'fight' || phase === 'finish')) {
+        if (mouse.x > 210 && mouse.x < 232 && mouse.y > 29 && mouse.y < 45) { confirm = !confirm; sfx('select'); }
+        else if (mouse.x > 234 && mouse.x < 262 && mouse.y > 29 && mouse.y < 45 && me.state === 'idle') startTaunt(me);
+        else if (mouse.x > 264 && mouse.x < 284 && mouse.y > 29 && mouse.y < 45) { if (typeof nextBGM === 'function') nextBGM(); }
+      }
+      if (hit('back')) { if (phase === 'end') { leave(); return; } confirm = !confirm; sfx('select'); }
+      if (confirm) {
+        if (mouse.click) {
+          // Row 1: LANJUT (120..234) & KELUAR (246..360) di y: 108..132
+          if (mouse.x >= 120 && mouse.x <= 234 && mouse.y >= 108 && mouse.y <= 132) { confirm = false; sfx('select'); return; }
+          if (mouse.x >= 246 && mouse.x <= 360 && mouse.y >= 108 && mouse.y <= 132) { confirm = false; leave(); return; }
+          // Row 2: ATUR HUD (120..234) & GANTI BGM (246..360) di y: 138..162
+          if (mouse.x >= 120 && mouse.x <= 234 && mouse.y >= 138 && mouse.y <= 162) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
+          if (mouse.x >= 246 && mouse.x <= 360 && mouse.y >= 138 && mouse.y <= 162) { if (typeof nextBGM === 'function') nextBGM(); return; }
+        }
+        if (hit('ok')) { confirm = false; leave(); return; }
+        if (!online) return;
+      }
+
+      if (crowdCool > 0) crowdCool--;
+      const stagePanPx = typeof getStagePanPx === 'function' ? getStagePanPx(camX3d) : 0;
+      warlok.update((me.x + opp.x) / 2);
+      if (mouse.click && phase === 'fight') warlok.click(mouse.x, mouse.y, stagePanPx);
+
+      // Stage HANYA bergeser kanan-kiri jika pemain (char utama) bergerak kanan-kiri — diam total saat char diam!
+      if (Math.abs(me.vx) > 0.08 && (phase === 'fight' || phase === 'finish')) {
+        const targetCamX = (me.x - W / 2) * 0.014;
+        camX3d = lerp(camX3d, targetCamX, 0.12);
+      }
+      const targetZoom = 1.0 + zoomPulse + (phase === 'finish' ? 0.10 : phase === 'fatality' ? 0.16 : 0);
+      camZoom = lerp(camZoom, targetZoom, 0.12);
+      if (Math.abs(camZoom - 1.0) < 0.002 && targetZoom === 1.0) camZoom = 1.0;
+
+      // KOF Super Freeze (jeda sinematik saat melepaskan Bola Caos!)
+      if (superFreeze > 0) { superFreeze--; updateFX(); return; }
+
+      pt++;
+      switch (phase) {
+        case 'vs':
+          if (pt === 10) sfx('lock');
+          if (pt >= 105 || (pt > 20 && (hit('ok') || mouse.click))) { phase = 'intro'; pt = 0; }
+          break;
+        case 'intro':
+          if (pt === 5) announce('Ronde ' + round);
+          if (pt === 60) {
+            sfx('go'); announce('Laga!');
+            if (round === 1 && typeof pickRandomBGM === 'function') pickRandomBGM();
+            musicMode = 'fight'; crowdReact('idle');
+          }
+          if (pt >= 100) { phase = 'fight'; pt = 0; }
+          break;
+        case 'fight': {
+          if (hitstop > 0) { hitstop--; break; }
+          const myInp = readInput();
+          // Tombol khusus ULTIMATE FINISHING [G] / tombol FINISH: langsung lepaskan Finishing saat EN 100 & HP lawan <= 25%!
+          if (myInp.fin && finReady) {
+            me.en = Math.max(0, me.en - 100);
+            phase = 'finish'; finishWinner = side;
+            onFatality(me, opp);
+            break;
+          }
+          fUpdate(me, myInp, opp);
+          if (!online) fUpdate(opp, aiInput(opp, me), me);
+          else {
+            opp.vx = (opp.tx - opp.x) * .3; opp.x += (opp.tx - opp.x) * .45; opp.y += (opp.ty - opp.y) * .45; opp.st++; lagUpdate(opp);
+            if (opp.state !== 'hurt') opp.flash = 0; else if (opp.flash > 0) opp.flash--;
+            if (opp.shield > 0) opp.shield = 60;
+          }
+          separate(me, opp); updateProjs(); updateFX();
+          if (online && tick % 2 === 0) sendState();
+          if (!online && (opp.state === 'dizzy' || me.state === 'dizzy')) {
+            phase = 'finish'; pt = 0; finishWinner = opp.state === 'dizzy' ? side : 1 - side;
+            // Isi energi pemenang penuh agar bisa langsung memicu Ultimate Finishing dengan P / K / SUPER!
+            FS[finishWinner].en = Math.max(FS[finishWinner].en, 100);
+            musicMode = 'calm'; crowdReact('finish'); break;
+          }
+          if (me.state === 'ko') { if (online) Net.send({ t: 'ko', rd: round }); endRound(1 - side); break; }
+          if (!online && opp.state === 'ko') { endRound(side); break; }
+          if (++clockT >= 60) { clockT = 0; clock--; }
+          if (clock <= 0) {
+            const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
+            if (!online) endRound(w); else if (side === 0) { Net.send({ t: 'time', rd: round, w }); endRound(w); }
+            else if (clock < -3) endRound(w);
+          }
+          break;
+        }
+        case 'finish': {
+          if (hitstop > 0) { hitstop--; break; }
+          const myInp = me.state === 'dizzy' ? {} : readInput();
+          // Tombol khusus ULTIMATE FINISHING [G] / tombol FINISH: langsung aktifkan Ultimate Finishing dari jarak manapun!
+          if (myInp.fin && finishWinner === side) {
+            onFatality(me, opp);
+            break;
+          }
+          fUpdate(me, myInp, opp);
+          fUpdate(opp, opp.state === 'dizzy' ? {} : aiInput(opp, me), me);
+          separate(me, opp); updateProjs(); updateFX();
+          if (pt >= 240) {
+            const loser = FS[1 - finishWinner];
+            loser.hp = 0; loser.state = 'ko'; loser.st = 0; sfx('ko');
+            endRound(finishWinner);
+          }
+          break;
+        }
+        case 'fatality': {
+          if (hitstop > 0) { hitstop--; break; }
+          updateFinisherCinematic();
+          updateFX(); updateProjs();
+          fUpdate(me, {}, opp); fUpdate(opp, {}, me);
+          if (pt >= 170) {
+            if (oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5) finishMatch();
+            else { round++; startRound(); }
+          }
+          break;
+        }
+        case 'ko':
+          if (hitstop > 0) { hitstop--; break; }
+          updateFX(); updateProjs();
+          if (!online) { fUpdate(me, {}, opp); fUpdate(opp, {}, me); } else { fUpdate(me, {}, opp); sendState(); opp.x += (opp.tx - opp.x) * .45; opp.y += (opp.ty - opp.y) * .45; opp.st++; lagUpdate(opp); }
+          lagUpdate(me);
+          if (pt >= 150) {
+            if (oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5) finishMatch();
+            else { round++; startRound(); }
+          }
+          break;
+        case 'end': {
+          const items = getEndItems();
+          if (pt >= 14) {
+            if (hit('up') || hit('left')) { endSel = (endSel + items.length - 1) % items.length; sfx('select'); }
+            if (hit('down') || hit('right')) { endSel = (endSel + 1) % items.length; sfx('select'); }
+          }
+          if (mouse.click) {
+            for (let i = 0; i < items.length; i++) {
+              const by = 138 + i * 30;
+              if (mouse.x >= 188 && mouse.x <= 434 && mouse.y >= by && mouse.y <= by + 24) {
+                endSel = i; items[i].fn(); break;
+              }
+            }
+          }
+          if (hit('ok')) items[endSel].fn();
+          break;
+        }
+      }
+    },
+    draw() {
+      const sx = shake ? rnd(-shake, shake) : 0, sy = shake ? rnd(-shake, shake) : 0;
+      const mood = superFreeze > 0 || phase === 'finish' ? 'finish' : phase === 'fatality' ? 'fatality' : 'normal';
+      const centerW = ((me.x + opp.x) / 2 - 240) * 0.0255;
+      // Render latar 3D murni tanpa model NPC 3D lama — seluruh penonton kini memakai sprite KOF 2D pixel art!
+      drawBG(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy, mood, fighters: [], projs: [] });
+
+      ctx.save();
+      if (shake) ctx.translate(Math.round(sx), Math.round(sy));
+      if (superFreeze > 0) {
+        // KOF Super Cut-in Dramatis (Garis Kecepatan + Potret Besar + Lingkaran Energi!)
+        R('rgba(10,6,34,.72)', 0, 0, W, H);
+        G.strokeStyle = 'rgba(255,255,255,0.22)'; G.lineWidth = 1.5;
+        for (let i = 0; i < 12; i++) {
+          const ly = ((i * 23 + tick * 9) % H);
+          G.beginPath(); G.moveTo(0, ly); G.lineTo(W, ly); G.stroke();
+        }
+        if (superActor) {
+          const sig = getSignatureLoadout(superActor.id);
+          G.strokeStyle = sig.superCols[2] || '#ff68ff'; G.lineWidth = 3.5;
+          G.beginPath(); G.arc(superActor.x, superActor.y - 38, 18 + (26 - superFreeze) * 3.8, 0, Math.PI * 2); G.stroke();
+          drawPortrait(superActor.id, superActor === FS[0] ? 18 : W - 78, 86, 60, '#ffe45a');
+        }
+      } else if (phase === 'finish') R('rgba(16,4,22,.32)', 0, 0, W, H);
+      else if (phase === 'fatality') {
+        const bgC = (finData && finData.info && finData.info.bg) || 'rgba(40,6,14,0.72)';
+        R(bgC, 0, 0, W, H);
+        // Garis kecepatan sinematik selama Ultimate Finishing (f=0..90)
+        if (pt < 92) {
+          G.strokeStyle = 'rgba(255,255,255,0.18)'; G.lineWidth = 1.4;
+          for (let i = 0; i < 10; i++) {
+            const ly = ((i * 27 + tick * 10) % H);
+            G.beginPath(); G.moveTo(0, ly); G.lineTo(W, ly); G.stroke();
+          }
+        }
+        if (finData && finData.flashA > 0.02) {
+          R('rgba(255,250,230,' + finData.flashA.toFixed(2) + ')', 0, 0, W, H);
+        }
+      } else if (summonMoodT > 0) {
+        // Atmosfer dramatis WAH! saat Summon Hewan / Bencana Nusantara aktif (langit berubah + speedlines + kilat!)
+        R(summonMoodCol || 'rgba(18,10,36,0.38)', 0, 0, W, H);
+        if (summonMoodT > 46) {
+          G.strokeStyle = 'rgba(255,255,255,0.16)'; G.lineWidth = 1.4;
+          for (let i = 0; i < 8; i++) {
+            const ly = ((i * 34 + tick * 12) % H);
+            G.beginPath(); G.moveTo(0, ly); G.lineTo(W, ly); G.stroke();
+          }
+        }
+        if (summonFlash > 0.02) {
+          R('rgba(255,252,232,' + summonFlash.toFixed(2) + ')', 0, 0, W, H);
+        }
+      }
+
+      // Gambar NPC Warlok Indonesia 32-bit terkunci pada posisi stage (stay saat layar bergeser!)
+      const stagePanPx = typeof getStagePanPx === 'function' ? getStagePanPx(camX3d) : 0;
+      warlok.draw({ panPx: stagePanPx, zoom: camZoom });
+      if (typeof drawStageForeground === 'function') drawStageForeground(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy });
+
+      // Gambar petarung 2D Pixel Art KOF + proyektil Bola Caos + efek benturan tajam!
+      const order = [FS[0], FS[1]].sort((a, b) => (a.state === 'ko' || a.state === 'knockdown' ? -1 : 0) - (b.state === 'ko' || b.state === 'knockdown' ? -1 : 0));
+      order.forEach(drawFighter);
+      projs.forEach(drawProj); remoteProjs.forEach(drawProj);
+      drawFX();
+      ctx.restore();
+      drawHUD();
+      overlays();
+    }
+  };
+
+  // ---- HUD ARCADE KOF / NEO GEO SOLID ----
+  function sideHUD(f, right) {
+    const px = right ? W - 38 : 8, py = 12, ps = 30;
+    const supReady = f.en >= 100;
+    drawPortrait(f.id, px, py, ps, supReady ? '#ffe048' : '#ffffff');
+    // Nama Karakter / Username PvP Online Outlined + Bintang Kemenangan (★★)
+    const tagP = f === me ? (online && cfg.myName ? cfg.myName : '1P') : (online ? (cfg.oppName || '2P') : 'CPU');
+    outlined(tagP, right ? W - 8 : 8, 2.5, online ? 6.2 : 7.5, '#ffffff', right ? 'right' : 'left', '#1634a8');
+
+    // Bar Nyawa Beveled Emas-Putih Tajam + Kilau Atas!
+    const bx = right ? 268 : 42, bw = 170, by = 13, bh = 12;
+    RR('#080c18', bx - 2.5, by - 2.5, bw + 5, bh + 5, 6);
+    RR(supReady ? '#ffd84a' : '#eef4ff', bx - 1.2, by - 1.2, bw + 2.4, bh + 2.4, 5);
+    RR('#261a24', bx, by, bw, bh, 4);
+    const pct = clamp(f.hp / f.maxhp, 0, 1), lpct = clamp(f.lag / f.maxhp, 0, 1);
+    const fw = Math.round(bw * pct), lw = Math.round(bw * lpct);
+    const hg = right ? hGrad(bx, by, bw, '#e82424', '#ffd020', '#24d63a') : hGrad(bx, by, bw, '#24d63a', '#ffd020', '#e82424');
+    if (!right) {
+      if (lw > 0) RR('#ff9494', bx, by, lw, bh, 4);
+      if (fw > 0) RR(hg, bx, by, fw, bh, 4);
+    } else {
+      if (lw > 0) RR('#ff9494', bx + bw - lw, by, lw, bh, 4);
+      if (fw > 0) RR(hg, bx + bw - fw, by, fw, bh, 4);
+    }
+    RR('rgba(255,255,255,0.28)', bx + 2, by + 1, bw - 4, 3.5, 2);
+
+    // Nama Karakter Retro Outlined + Bintang Kemenangan (★★)
+    outlined(f.ch.name, right ? bx + bw : bx, by + 14.5, 7.5, '#ffffff', right ? 'right' : 'left', '#1634a8');
+    const starStr = (f.wins >= 1 ? '★' : '☆') + (f.wins >= 2 ? '★' : '☆');
+    TU(starStr, right ? bx : bx + bw, by + 13.5, 9.5, '#ffe44a', right ? 'left' : 'right');
+
+    // Bar Energi Super (0..200)
+    const ex = right ? 358 : 42, ew = 80, ey = by + 26.5;
+    RR('#080c18', ex - 1.2, ey - 1.2, ew + 2.4, 6.4, 3); RR('#182442', ex, ey, ew, 4, 2);
+    const ef = Math.round(ew * clamp(f.en / MAX_EN, 0, 1));
+    if (ef > 0) RR(supReady ? '#ffe038' : '#3ca8ff', right ? ex + ew - ef : ex, ey, ef, 4, 2);
+    R('#000', ex + ew / 2, ey, 1.5, 4);
+    outlined(String(Math.floor(f.en)), right ? ex - 4 : ex + ew + 4, ey - 1.5, 6.5, supReady ? '#ffe44a' : '#ffffff', right ? 'right' : 'left', '#1634a8');
+    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? ex + ew : ex, ey + 6.5, 5.5, '#ffe860', right ? 'right' : 'left');
+    if (f === me && !online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && tick % 20 < 14) {
+      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? ex + ew : ex, ey + 14.5, 5.8, '#ff7848', right ? 'right' : 'left');
+    }
+
+    // Combo Counter kuning retro besar
+    if (f.combo >= 2) {
+      outlined(f.combo + ' HITS!', right ? W - 44 : 44, 56, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
+    }
+  }
+  function drawHUD() {
+    sideHUD(FS[0], false); sideHUD(FS[1], true);
+    // Timer Retro Biru-Putih + tombol II, CHAT & ♪ (Ganti BGM Random)!
+    outlined(String(Math.max(0, clock)), 240, 7, 17, clock <= 10 ? '#ff4a4a' : '#ffffff', 'center', '#1634a8');
+    RR('#162044', 211, 30, 20, 13, 4, '#dfeaff', 1); TU('II', 221, 32.5, 6.8, '#fff', 'center', null);
+    RR('#1c7c94', 234, 30, 28, 13, 4, '#dfeaff', 1); TU('CHAT', 248, 32.5, 6.2, '#fff', 'center', null);
+    RR('#4c247c', 265, 30, 18, 13, 4, '#ffe066', 1); TU('♪', 274, 32.0, 7.2, '#ffe878', 'center', null);
+
+    if (superBannerT > 0) {
+      RR('rgba(28,8,56,.9)', 32, 46, 416, 15, 5, '#e85aff', 1.4);
+      outlined(superBanner, 240, 49.5, 6.2, '#ffffff', 'center', '#6a0eb0');
+    } else if (summonBannerT > 0) {
+      RR('rgba(10,18,40,.92)', 48, 46, 384, 15, 5, summonBannerCol || '#ffd848', 1.5);
+      outlined(summonBanner, 240, 49.5, 6.4, '#fff8c8', 'center', '#221004');
+    } else if (typeof bgmBannerT !== 'undefined' && bgmBannerT > 0 && typeof getCurrentBGM === 'function') {
+      const tr = getCurrentBGM();
+      G.save(); G.globalAlpha = Math.min(1, bgmBannerT / 30);
+      RR('rgba(10,18,40,.90)', 120, 46, 240, 15, 5, '#58e0ff', 1.2);
+      TU('♪ BGM: ' + tr.name + '  •  ' + tr.sub, 240, 49.8, 5.6, '#96f4ff', 'center', null);
+      G.restore();
+    }
+  }
+  function overlays() {
+    if (phase === 'vs') {
+      // LAYAR VS SCREEN DRAMATIS MERAH VS BIRU + API VS (PERSIS REFERENSI #2!)
+      drawSplitRedBlue(true);
+      const slide = Math.max(0, 1 - pt / 14);
+      const s0 = getSignatureLoadout(FS[0].id), s1 = getSignatureLoadout(FS[1].id);
+      drawFighterBust(FS[0].id, 110 - slide * 70, 212, 168, 1);
+      drawFighterBust(FS[1].id, 370 + slide * 70, 212, 168, -1);
+
+      // Emblem VS Raksasa Berapi di Tengah!
+      const vsPulse = 1 + Math.sin(tick * 0.25) * 0.04;
+      G.save(); G.translate(240, 110); G.scale(vsPulse, vsPulse);
+      // Lidah api merah-oranye di belakang huruf VS
+      for (let i = -3; i <= 3; i++) {
+        const fh = 16 + Math.sin(tick * 0.35 + i * 1.5) * 6;
+        G.fillStyle = i % 2 ? '#ff4a18' : '#ffb820';
+        G.beginPath(); G.moveTo(i * 11 - 8, -10); G.lineTo(i * 11, -24 - fh); G.lineTo(i * 11 + 8, -10); G.closePath(); G.fill();
+      }
+      outlined('VS', 0, -20, 34, '#ffe038', 'center', '#9a1408');
+      outlined('VS', 0, -23, 34, '#fff4a8', 'center', null);
+      G.restore();
+
+      // Pita Nama Miring Merah (1P) & Biru (CPU/2P) + Nama Jurus Pamungkas
+      const drawVSPlate = (x, y, w, c1, c2, name, sub, skills) => {
+        G.fillStyle = '#080c18'; G.fillRect(x - 1, y - 1, w + 2, 22);
+        G.fillStyle = hGrad(x, y, w, c1, c2); G.fillRect(x, y, w, 20);
+        G.fillStyle = 'rgba(255,255,255,0.28)'; G.fillRect(x, y, w, 3);
+        outlined(name, x + w / 2, y + 4.5, 9.5, '#ffffff', 'center', '#080c18');
+        TU(sub, x + w / 2, y + 24, 6.2, '#ffe888', 'center');
+        TU(skills, x + w / 2, y + 34, 5.4, '#b8e8ff', 'center');
+      };
+      const mobVS = isMobileUI();
+      const n0 = online ? ((FS[0] === me ? cfg.myName : cfg.oppName) || FS[0].ch.name) + ' (' + FS[0].ch.name + ')' : FS[0].ch.name;
+      const n1 = online ? ((FS[1] === me ? cfg.myName : cfg.oppName) || FS[1].ch.name) + ' (' + FS[1].ch.name + ')' : FS[1].ch.name;
+      drawVSPlate(20, 206, 186, '#e8222a', '#9c0c14', n0, s0.superName, (mobVS ? '' : '[U] ') + FS[0].powers[0].name + (mobVS ? ' • ' : ' • [I] ') + FS[0].powers[1].name);
+      drawVSPlate(274, 206, 186, '#1868e8', '#0c2c9c', n1, s1.superName, (mobVS ? '' : '[U] ') + FS[1].powers[0].name + (mobVS ? ' • ' : ' • [I] ') + FS[1].powers[1].name);
+
+      RR('rgba(8,14,30,.85)', 120, 251, 240, 14, 6, 'rgba(255,212,100,.45)', 1);
+      TU((STAGE_NAMES[stageName] || 'ARENA NUSANTARA') + (mobVS ? '  •  SENTUH LAYAR LANJUT' : '  •  ENTER / KLIK LANJUT'), 240, 254.5, 5.4, '#ffe890', 'center', null);
+    } else if (phase === 'intro') {
+      if (pt < 60) outlined('RONDE ' + round, 240, 100, 20, '#fff', 'center', '#1634a8');
+      else { const s = 26 + Math.max(0, 12 - (pt - 60)); outlined('LAGA!', 240, 96, s, '#ff4232', 'center', '#fff'); }
+    } else if (phase === 'finish') {
+      const fName = getFinisherInfo(FS[finishWinner].id).name;
+      if (tick % 24 < 18) outlined('HABISI DIA!', 240, 74, 20, '#ff2a2a', 'center', '#ffe45a');
+      RR('rgba(14,8,28,.88)', 58, 104, 364, 26, 6, '#ffd848', 1.4);
+      TU('ULTIMATE FINISHING: ' + fName, 240, 108, 6.8, '#ffe868', 'center');
+      TU(isMobileUI() ? 'TEKAN TOMBOL [FINISH] YANG BERKOBAR!' : 'TEKAN TOMBOL [FINISH / G] (ATAU P / K / U / I / O / F)!', 240, 119, 5.6, '#ffffff', 'center');
+    } else if (phase === 'fatality') {
+      const fin = finData && finData.info ? finData.info : getFinisherInfo(FS[finishWinner].id);
+      if (pt < 32) {
+        // Cut-in potret sinematik Ultimate Finishing!
+        const sl = Math.max(0, 1 - pt / 10);
+        RR('rgba(8,10,24,.94)', 0, 78, W, 62, 0, fin.cols[0], 2);
+        drawPortrait(FS[finishWinner].id, Math.round(18 - sl * 60), 84, 50, fin.cols[1]);
+        outlined('ULTIMATE FINISHING!', 262, 86, 13, fin.cols[1], 'center', '#120618');
+        outlined(fin.name, 262, 108, 10, '#ffffff', 'center', '#120618');
+      } else if (pt > 72) {
+        outlined('PAMUNGKAS!', 240, 72, 22, '#ffe45a', 'center', '#a81018');
+        TU(fin.name + '  •  ' + FS[finishWinner].ch.name + ' MENANG TELAK!', 240, 104, 7.6, '#ffffff', 'center');
+      }
+    } else if (phase === 'ko') {
+      if (pt > 10) {
+        const txt = roundW < 0 ? 'SERI!' : (oppLeft ? 'LAWAN KABUR!' : 'K.O.');
+        outlined(txt, 240, 86, oppLeft ? 16 : 30, '#ff4232', 'center', '#fff');
+        if (roundW >= 0 && !oppLeft) {
+          TU(FS[roundW].ch.name + ' MENANG RONDE!', 240, 128, 9.5, '#ffe45a', 'center');
+          if (FS[roundW].hp >= FS[roundW].maxhp) TU('KEMENANGAN SEMPURNA!', 240, 144, 8.5, '#7affd0', 'center');
+        }
+      }
+    } else if (phase === 'end') {
+      const isDraw = !resultWin && me.wins === opp.wins;
+      const winF = resultWin ? me : opp;
+      const borderCol = resultWin ? '#ffd84a' : (isDraw ? '#68c8ff' : '#ff5a5a');
+      const items = getEndItems();
+
+      dim(.76);
+      // Kartu Hasil Pertandingan Lebar & Terstruktur (Kiri: Showcase Pemenang 32-bit | Kanan: Skor & 3 Menu)
+      box(32, 22, 416, 226, borderCol);
+
+      // Pita Header Atas
+      RR(vGrad(36, 26, 36, resultWin ? '#e88a12' : (isDraw ? '#2058a8' : '#a81c24'), resultWin ? '#8a3404' : (isDraw ? '#0c2458' : '#580a10')), 36, 26, 408, 36, 6, borderCol, 1.2);
+      RR('rgba(255,255,255,.16)', 38, 28, 404, 12, 4);
+      const headTxt = resultWin ? '★  KEMENANGAN!  ★' : (isDraw ? 'PERTANDINGAN SERI' : 'KALAH!');
+      outlined(headTxt, 240, 30, 14.5, resultWin ? '#fff088' : (isDraw ? '#c8ecff' : '#ffd0d0'), 'center', '#1c0804');
+      const subTxt = fatalityDone
+        ? 'PAMUNGKAS: ' + getFinisherInfo(FS[finishWinner].id).name
+        : (oppLeft ? 'LAWAN MENINGGALKAN ARENA' : (resultWin ? 'HEBAT! KEMENANGAN GEMILANG DI ' + (STAGE_SHORT[stageName] || 'ARENA') + '!' : 'JANGAN MENYERAH! BALAS KEKALAHANMU!'));
+      TU(subTxt, 240, 50, 5.8, '#ffffff', 'center');
+
+      // Panel Kiri: Showcase Karakter Pemenang (Sprite 32-bit pose WIN + Spotlight)
+      RR('rgba(10,18,38,.92)', 44, 70, 134, 166, 6, resultWin ? 'rgba(255,212,84,.65)' : 'rgba(130,175,240,.45)', 1.2);
+      // Spotlight lantai emas di bawah kaki pemenang
+      G.fillStyle = resultWin ? 'rgba(255,216,84,0.22)' : 'rgba(100,185,255,0.18)';
+      G.beginPath(); G.ellipse(111, 198, 42, 8, 0, 0, Math.PI * 2); G.fill();
+      G.fillStyle = 'rgba(0,0,0,0.5)';
+      G.beginPath(); G.ellipse(111, 198, 28, 5, 0, 0, Math.PI * 2); G.fill();
+      drawKofSprite(winF.id, 111, 196, 1, 'win', pt, { h: 98, seed: 0 });
+      RR(hGrad(50, 204, 122, resultWin ? '#e8222a' : '#1868e8', resultWin ? '#980c14' : '#0c2c9c'), 50, 204, 122, 16, 3, '#fff4b8', 0.9);
+      outlined(winF.ch.name, 111, 207.5, 7.2, '#ffffff', 'center', '#080c18');
+      TU(isDraw ? 'HASIL IMBANG' : (resultWin ? '★ PEMENANG ★' : '★ JUARA MATCH ★'), 111, 223, 5.4, '#ffe468', 'center');
+
+      // Panel Kanan Atas: Papan Skor 1P vs CPU/2P
+      RR('rgba(10,18,38,.92)', 188, 70, 246, 58, 6, 'rgba(160,200,255,.42)', 1.2);
+      drawPortrait(me.id, 196, 78, 34, '#ff5858');
+      TU('1P', 213, 114, 5.2, '#ff9898', 'center', null);
+      drawPortrait(opp.id, 392, 78, 34, '#4cc8ff');
+      TU(online ? '2P' : 'CPU', 409, 114, 5.2, '#88d8ff', 'center', null);
+
+      TU(me.ch.name, 266, 77, 6.2, '#ffe898', 'center', null);
+      TU(opp.ch.name, 356, 77, 6.2, '#b8e4ff', 'center', null);
+      outlined(me.wins + ' - ' + opp.wins, 311, 88, 16, '#ffffff', 'center', '#1634a8');
+      TU('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA'), 311, 112, 5.3, '#9ad4ff', 'center', null);
+
+      // Panel Kanan Bawah: 3 Tombol Aksi Interaktif (termasuk KEMBALI KE PILIHAN CHAR!)
+      items.forEach((it, i) => {
+        gBtn(188, 138 + i * 30, 246, 24, endSel === i, it.label, it.ic, it.acc);
+      });
+      TU(isMobileUI() ? 'SENTUH SALAH SATU TOMBOL DI ATAS' : 'W/S : PILIH MENU   •   ENTER / KLIK : KONFIRMASI   •   ESC : KELUAR', 311, 232, 4.9, '#bcd4f4', 'center', null);
+    }
+    if (confirm) {
+      const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK', sub: '' };
+      dim(.68); box(106, 78, 268, 110, '#ffd454');
+      TU('JEDA PERTANDINGAN', 240, 88, 9.5, '#ffe45a', 'center');
+      gBtn(120, 108, 114, 24, true, 'LANJUT', '▶');
+      gBtn(246, 108, 114, 24, false, 'KELUAR', '✕', 'red');
+      gBtn(120, 138, 114, 24, false, 'ATUR HUD', '⚙', 'purple');
+      gBtn(246, 138, 114, 24, false, 'GANTI BGM', '♪');
+      TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 170, 5.4, '#8ee8ff', 'center');
+    }
+  }
+}
+
+// ================= LOBBY ONLINE (QUICK MATCH + CREATE ROOM CODE + JOIN ROOM CODE) =================
+function LobbyScene(hero, opts) {
+  opts = opts || {};
+  const action = opts.action || 'quick'; // 'quick' | 'create' | 'join'
+  const stageChoices = [
+    { idx: -1, label: 'ACAK' },
+    { idx: 0, label: 'MONAS' },
+    { idx: 1, label: 'IKN' },
+    { idx: 2, label: 'BROMO' },
+    { idx: 3, label: 'BALI' },
+    { idx: 4, label: 'CANDI' }
+  ];
+  let st = 'connect', msg = '', found = false;
+  let roomCode = '', stagePick = -1, copyToast = '', copyT = 0, joinErr = '';
+  let initJoinCode = String(opts.initCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+
+  function goBack() {
+    if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+    Net.send({ t: 'cancel' });
+    Net.close();
+    sfx('select');
+    go(OnlineSelectScene());
+  }
+
+  function onServerMsg(m) {
+    if (m.t === 'room_created') {
+      roomCode = m.code || '';
+      st = 'room_wait';
+      sfx('ok');
+      return;
+    }
+    if (m.t === 'room_err') {
+      joinErr = m.msg || 'Kode room tidak valid.';
+      st = 'join_form';
+      sfx('hurt');
+      if (typeof setRoomInputUI === 'function') setRoomInputUI(true, null, submitJoin);
+      return;
+    }
+    if (m.t === 'match' && !found) {
+      found = true; st = 'found';
+      if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+      sfx('lock');
+      go(FightScene({
+        mode: 'online', me: hero, opp: m.opp, side: m.side, seed: m.seed,
+        stage: STAGE_LIST[m.stage % STAGE_LIST.length], bonus: 0, room: m.room || '',
+        myName: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER',
+        oppName: m.oppName || 'PENANTANG'
+      }));
+    }
+  }
+
+  function submitJoin(codeVal) {
+    const raw = codeVal != null ? codeVal : (typeof getRoomInputVal === 'function' ? getRoomInputVal() : '');
+    const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (code.length < 4) {
+      joinErr = 'Masukkan kode room 5 huruf/angka dari temanmu!';
+      sfx('hurt');
+      return;
+    }
+    joinErr = '';
+    st = 'joining';
+    if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+    sfx('ok');
+    Net.send({ t: 'join_room', code, ch: hero, name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+  }
+
+  function requestCreateRoom() {
+    roomCode = '';
+    st = 'creating';
+    sfx('ok');
+    Net.send({ t: 'create_room', ch: hero, stage: stagePick, name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+  }
+
+  function copyText(txt, label) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => { copyToast = label; copyT = 120; }).catch(() => { copyToast = label; copyT = 120; });
+      } else { copyToast = label; copyT = 120; }
+    } catch (e) { copyToast = label; copyT = 120; }
+    sfx('ok');
+  }
+
+  function connect() {
+    st = 'connect'; msg = ''; joinErr = ''; roomCode = '';
+    if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+    const onReady = () => {
+      Net.onmsg = onServerMsg;
+      Net.onclose = () => { if (!found) { st = 'fail'; msg = 'Koneksi ke server terputus.'; if (typeof setRoomInputUI === 'function') setRoomInputUI(false); } };
+      if (action === 'quick') {
+        st = 'search';
+        Net.send({ t: 'find', ch: hero, name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+      } else if (action === 'create') {
+        st = 'create_setup';
+      } else {
+        st = 'join_form';
+        if (typeof setRoomInputUI === 'function') setRoomInputUI(true, initJoinCode, submitJoin);
+      }
+    };
+    if (Net.isOpen()) onReady();
+    else Net.connect(onReady, err => { st = 'fail'; msg = err; if (typeof setRoomInputUI === 'function') setRoomInputUI(false); });
+  }
+
+  return {
+    enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; connect(); },
+    update() {
+      if (copyT > 0) copyT--;
+      if (hit('back')) { goBack(); return; }
+      if (st === 'fail' && hit('ok')) { connect(); return; }
+      if (st === 'create_setup') {
+        if (hit('left')) { const i = stageChoices.findIndex(s => s.idx === stagePick); stagePick = stageChoices[(i + stageChoices.length - 1) % stageChoices.length].idx; sfx('select'); }
+        if (hit('right')) { const i = stageChoices.findIndex(s => s.idx === stagePick); stagePick = stageChoices[(i + 1) % stageChoices.length].idx; sfx('select'); }
+        if (hit('ok')) { requestCreateRoom(); return; }
+      }
+      if (mouse.click) {
+        if (mouse.x >= 10 && mouse.x <= 78 && mouse.y >= 8 && mouse.y <= 28) { goBack(); return; }
+        if (st === 'fail') {
+          if (mouse.x >= 170 && mouse.x <= 310 && mouse.y >= 198 && mouse.y <= 222) { connect(); return; }
+          if (mouse.x >= 170 && mouse.x <= 310 && mouse.y >= 228 && mouse.y <= 252) { goBack(); return; }
+        } else if (st === 'search' || st === 'creating' || st === 'joining') {
+          if (mouse.x >= 170 && mouse.x <= 310 && mouse.y >= 224 && mouse.y <= 248) { goBack(); return; }
+        } else if (st === 'create_setup') {
+          stageChoices.forEach((sc, i) => {
+            const bx = 54 + i * 62;
+            if (mouse.x >= bx && mouse.x <= bx + 58 && mouse.y >= 138 && mouse.y <= 164) {
+              stagePick = sc.idx; sfx('select');
+            }
+          });
+          if (mouse.x >= 132 && mouse.x <= 348 && mouse.y >= 182 && mouse.y <= 208) { requestCreateRoom(); return; }
+          if (mouse.x >= 170 && mouse.x <= 310 && mouse.y >= 218 && mouse.y <= 242) { goBack(); return; }
+        } else if (st === 'room_wait') {
+          if (mouse.x >= 112 && mouse.x <= 234 && mouse.y >= 174 && mouse.y <= 198) {
+            copyText(roomCode, 'KODE ROOM ' + roomCode + ' DISALIN!'); return;
+          }
+          if (mouse.x >= 246 && mouse.x <= 368 && mouse.y >= 174 && mouse.y <= 198) {
+            const link = location.origin + location.pathname + '?room=' + roomCode;
+            copyText(link, 'LINK UNDANGAN DISALIN! KIRIM KE WA TEMAN'); return;
+          }
+          if (mouse.x >= 165 && mouse.x <= 315 && mouse.y >= 222 && mouse.y <= 246) { goBack(); return; }
+        } else if (st === 'join_form') {
+          if (mouse.x >= 130 && mouse.x <= 278 && mouse.y >= 194 && mouse.y <= 218) { submitJoin(); return; }
+          if (mouse.x >= 286 && mouse.x <= 350 && mouse.y >= 194 && mouse.y <= 218) {
+            try {
+              if (navigator.clipboard && navigator.clipboard.readText) {
+                navigator.clipboard.readText().then(t => {
+                  const cleaned = String(t || '').replace(/.*[?&]room=/i, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+                  if (cleaned) { if (typeof setRoomInputUI === 'function') setRoomInputUI(true, cleaned, submitJoin); sfx('ok'); }
+                }).catch(() => { });
+              }
+            } catch (e) { }
+            return;
+          }
+          if (mouse.x >= 170 && mouse.x <= 310 && mouse.y >= 226 && mouse.y <= 250) { goBack(); return; }
+        }
+      }
+    },
+    draw() {
+      drawBG('ikn', { camX: Math.sin(tick * 0.008) * 0.6, zoom: 1.0, fighters: [] });
+      G.fillStyle = vGrad(0, 0, H, 'rgba(4,12,30,.86)', 'rgba(8,18,46,.93)');
+      G.fillRect(0, 0, W, H);
+      G.strokeStyle = 'rgba(44,232,255,0.08)'; G.lineWidth = 1;
+      for (let x = (tick * 0.35) % 24; x < W; x += 24) { G.beginPath(); G.moveTo(x, 0); G.lineTo(x, H); G.stroke(); }
+
+      R('rgba(4,10,26,.94)', 0, 0, W, 34);
+      R('#2ce8ff', 0, 33, W, 1.5);
+      RR(vGrad(10, 8, 20, '#3a4a6e', '#1c243a'), 10, 8, 68, 20, 5, '#8ad8ff', 1.2);
+      TU('◀ KEMBALI', 44, 13.5, 6.4, '#fff', 'center');
+      const titleTxt = action === 'create' ? 'BUAT ROOM ONLINE' : action === 'join' ? 'GABUNG ROOM ONLINE' : 'CARI LAWAN ACAK';
+      outlined(titleTxt, 240, 8, 11.5, action === 'create' ? '#ffe066' : action === 'join' ? '#e890ff' : '#48f0ff', 'center', '#081e48');
+
+      const accent = action === 'create' ? '#ffe066' : action === 'join' ? '#d888ff' : '#48f0ff';
+      RR('rgba(8,18,42,.92)', 36, 44, 408, 214, 10, accent, 1.6);
+
+      drawPortrait(hero, 54, 54, 44, accent);
+      const myU = (typeof getPlayerName === 'function' && getPlayerName()) || 'PENANTANG';
+      TU('PEMAIN: ' + myU.toUpperCase(), 108, 58, 5.8, '#ffe066');
+      TU(CH[hero].name + '  •  ' + CH[hero].title.toUpperCase(), 108, 69, 8.2, '#ffffff');
+      TU('PEMAIN ONLINE: ' + (Net.online || 1) + '   •   ROOM AKTIF: ' + (Net.rooms || 0), 108, 84, 6.0, '#78ffb8');
+      R('rgba(255,255,255,.12)', 48, 106, 384, 1);
+
+      const dots = '.'.repeat((tick >> 4) % 4);
+
+      if (st === 'connect' || st === 'creating' || st === 'joining') {
+        const lbl = st === 'creating' ? 'MEMBUAT KODE ROOM' : st === 'joining' ? 'MASUK KE ROOM' : 'MENGHUBUNGKAN KE SERVER';
+        TU(lbl + dots, 240, 152, 9.5, '#7ceeff', 'center');
+        gBtn(170, 224, 140, 24, true, '◀ BATAL', '');
+      } else if (st === 'search') {
+        TU('MENCARI LAWAN ACAK' + dots, 240, 134, 10.5, '#78ffb8', 'center');
+        TU('Menunggu pemain lain yang juga menekan Cari Acak.', 240, 158, 7.2, '#d8eaff', 'center');
+        TU('Ingin main bareng teman? Gunakan menu BUAT ROOM / GABUNG ROOM!', 240, 174, 6.5, '#ffe066', 'center');
+        const rad = 10 + ((tick * 0.6) % 24);
+        G.strokeStyle = `rgba(72,240,255,${1 - (rad - 10) / 24})`; G.lineWidth = 1.6;
+        G.beginPath(); G.arc(240, 202, rad * 0.55, 0, Math.PI * 2); G.stroke();
+        gBtn(170, 224, 140, 24, true, '◀ BATAL CARI', '');
+      } else if (st === 'create_setup') {
+        TU('PILIH ARENA PERTANDINGAN UNTUK ROOM INI:', 240, 118, 7.2, '#ffe45a', 'center');
+        stageChoices.forEach((sc, i) => {
+          const bx = 54 + i * 62, active = stagePick === sc.idx;
+          RR(active ? vGrad(bx, 138, 26, '#f2a820', '#b85c08') : 'rgba(20,34,68,.92)',
+            bx, 138, 58, 26, 5, active ? '#ffffff' : 'rgba(120,170,220,.45)', active ? 1.8 : 1);
+          TU(sc.label, bx + 29, 147, 6.4, active ? '#181008' : '#e6f4ff', 'center', active ? null : 'rgba(0,0,0,.7)');
+        });
+        gBtn(132, 182, 216, 26, true, 'BUAT ROOM & DAPATKAN KODE ▶', '🏠');
+        gBtn(170, 218, 140, 24, false, '◀ KEMBALI', '');
+      } else if (st === 'room_wait') {
+        TU('BAGIKAN KODE ROOM INI KE TEMANMU:', 240, 114, 6.8, '#ffe45a', 'center');
+        RR(vGrad(128, 128, 38, '#081d42', '#040e24'), 128, 128, 224, 38, 8, '#ffe066', 2);
+        outlined(roomCode.split('').join(' '), 240, 138, 15, '#68f8ff', 'center', '#081838');
+        RR(vGrad(112, 174, 24, '#1888e8', '#0c428a'), 112, 174, 122, 24, 6, '#7ceeff', 1.2);
+        TU('📋 SALIN KODE', 173, 182, 6.4, '#fff', 'center');
+        RR(vGrad(246, 174, 24, '#24a862', '#105c34'), 246, 174, 122, 24, 6, '#88ffb8', 1.2);
+        TU('🔗 SALIN LINK', 307, 182, 6.4, '#fff', 'center');
+        const stgLbl = (stageChoices.find(s => s.idx === stagePick) || stageChoices[0]).label;
+        if (copyT > 0) TU(copyToast, 240, 204, 6.4, '#78ffb8', 'center');
+        else TU('MENUNGGU LAWAN MASUK ROOM' + dots + '  (ARENA: ' + stgLbl + ')', 240, 204, 6.4, '#b8e8ff', 'center');
+        gBtn(165, 222, 150, 24, false, '◀ TUTUP ROOM', '');
+      } else if (st === 'join_form') {
+        TU('KETIK ATAU TEMPEL KODE ROOM DARI TEMANMU:', 240, 118, 7.2, '#e890ff', 'center');
+        if (joinErr) TU(joinErr, 240, 179, 6.2, '#ff7878', 'center');
+        else TU('Contoh: K7M9P (5 huruf/angka, bebas huruf besar/kecil)', 240, 179, 6.0, '#9ac8e8', 'center');
+        gBtn(130, 194, 148, 24, true, 'MASUK ROOM ▶', '🔑');
+        RR(vGrad(286, 194, 24, '#3a4a78', '#1c2646'), 286, 194, 64, 24, 6, '#9ac8ff', 1.2);
+        TU('📋 TEMPEL', 318, 202, 6.0, '#fff', 'center');
+        gBtn(170, 226, 140, 24, false, '◀ KEMBALI', '');
+      } else if (st === 'found') {
+        TU('LAWAN DITEMUKAN! MEMASUKI ARENA' + dots, 240, 156, 10, '#ffe45a', 'center');
+      } else {
+        wrapUI(msg, 7.6, 360).forEach((l, i) => TU(l, 240, 142 + i * 13, 7.6, '#ff8a8a', 'center'));
+        gBtn(170, 198, 140, 24, true, 'COBA LAGI', '↻');
+        gBtn(170, 228, 140, 24, false, '◀ KEMBALI', '');
+      }
+    }
+  };
+}
+
+// ================= LOOP (60 FPS STABIL, ANTI SPIRAL LAG DI HP & PC) =================
+let lastT = 0, acc = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!lastT) { lastT = ts; }
+  const dt = Math.min(50, Math.max(0, ts - lastT));
+  lastT = ts;
+  acc += dt;
+  let n = 0;
+  while (acc >= 1000 / 60 && n < 2) {
+    acc -= 1000 / 60; n++; tick++;
+    if (typeof bgmBannerT !== 'undefined' && bgmBannerT > 0) bgmBannerT--;
+    if (hit('mute')) { muted = !muted; }
+    if (hit('nextbgm') && typeof nextBGM === 'function') { nextBGM(); }
+    if (typeof _hudEditing !== 'undefined' && _hudEditing) { clearPressed(); continue; }
+    if (fade.dir === 1) { fade.a += .09; if (fade.a >= 1) { fade.a = 1; setNow(fade.next); fade.dir = -1; } }
+    else { if (fade.dir === -1) { fade.a -= .09; if (fade.a <= 0) { fade.a = 0; fade.dir = 0; } } scene.update(); }
+    clearPressed();
+  }
+  if (n >= 2 && acc > 34) acc = 0;
+  if (ctx.setTransform) ctx.setTransform(UI_SCALE, 0, 0, UI_SCALE, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  scene.draw();
+  if (muted) TU('MUTE', 8, 254, 7.5, '#ff8a8a');
+  if (fade.a > 0) { ctx.globalAlpha = fade.a; R('#000', 0, 0, W, H); ctx.globalAlpha = 1; }
+}
+let _initRoom = '';
+try { _initRoom = (new URLSearchParams(location.search).get('room') || '').replace(/[^A-Za-z0-9]/g, ''); } catch (e) { }
+setNow(_initRoom.length >= 4 ? OnlineSelectScene() : MenuScene());
+requestAnimationFrame(frame);

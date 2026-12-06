@@ -1,0 +1,15 @@
+{
+  "name": "nusantara-multiverse",
+  "version": "2.0.0",
+  "description": "Game fighting arcade crossover 20 petarung lintas semesta dengan PVP online",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
