@@ -1,4 +1,4 @@
-name: Build Android Base APK & Play Store AAB
+name: Build Android APK & Play Store AAB
 
 on:
   workflow_dispatch:
@@ -58,7 +58,7 @@ jobs:
             echo "HAS_KEYSTORE=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Base APK (installable) & Play Store AAB
+      - name: Build Android APK & Play Store AAB
         working-directory: android
         env:
           KEYSTORE_FILE: ${{ env.HAS_KEYSTORE == 'true' && 'release.keystore' || '' }}
@@ -72,15 +72,15 @@ jobs:
       - name: Rename build outputs cleanly
         run: |
           mkdir -p dist-android
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist-android/NusantaraMultiverse-base.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-android/NusantaraMultiverse.apk
           AAB_FILE=$(find android/app/build/outputs/bundle/release -name "*.aab" | head -n 1)
           cp "$AAB_FILE" dist-android/NusantaraMultiverse-playstore.aab
 
-      - name: Upload Base APK Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v5
         with:
-          name: NusantaraMultiverse-Base-APK
-          path: dist-android/NusantaraMultiverse-base.apk
+          name: NusantaraMultiverse-APK
+          path: dist-android/NusantaraMultiverse.apk
           retention-days: 30
 
       - name: Upload Play Store AAB Artifact
