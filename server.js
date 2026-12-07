@@ -121,7 +121,7 @@ wss.on('connection', ws => {
       if (queue.length) {
         const other = queue.shift();
         const seed = (Math.random() * 1e9) | 0;
-        const stage = (Math.random() * 10) | 0;
+        const stage = (Math.random() * 12) | 0;
         ws.peer = other; other.peer = ws;
         send(other, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname });
         send(ws, { t: 'match', side: 1, seed, stage, opp: other.ch, oppName: other.uname || 'PENANTANG' });
@@ -135,7 +135,7 @@ wss.on('connection', ws => {
       leavePeer(ws);
       ws.ch = String(m.ch || 'ayu').slice(0, 12);
       ws.uname = cleanName(m.name);
-      const stg = Number.isInteger(m.stage) && m.stage >= 0 && m.stage < 10 ? m.stage : -1;
+      const stg = Number.isInteger(m.stage) && m.stage >= 0 && m.stage < 12 ? m.stage : -1;
       const code = genRoomCode();
       ws.roomCode = code;
       rooms.set(code, { host: ws, ch: ws.ch, uname: ws.uname, stage: stg, createdAt: Date.now() });
@@ -166,7 +166,7 @@ wss.on('connection', ws => {
       rooms.delete(code);
       host.roomCode = null;
       const seed = (Math.random() * 1e9) | 0;
-      const stage = (rm.stage >= 0 && rm.stage < 10) ? rm.stage : ((Math.random() * 10) | 0);
+      const stage = (rm.stage >= 0 && rm.stage < 12) ? rm.stage : ((Math.random() * 12) | 0);
       ws.peer = host; host.peer = ws;
       send(host, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname, room: code });
       send(ws, { t: 'match', side: 1, seed, stage, opp: rm.ch, oppName: rm.uname || 'PENANTANG', room: code });

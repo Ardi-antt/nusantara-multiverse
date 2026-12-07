@@ -5,19 +5,21 @@ const fade = { a: 0, dir: 0, next: null };
 function go(s) { if (fade.dir) return; fade.next = s; fade.dir = 1; fade.a = 0; }
 function setNow(s) { scene = s; if (s.enter) s.enter(); }
 const Prog = { defeated: {}, jamu: false, x: 90, storyDone: {}, karma: { ksatria: 0, garang: 0, cerdik: 0 } };
-const STAGE_BY_FOE = { ayu: 'alun', raka: 'bali', bayu: 'bromo', dimas: 'bromo', arga: 'ikn', jawara: 'candi', bima: 'alun', pakbos: 'ikn', reza: 'bali', fajar: 'candi', rebirth: 'skywall', decade: 'skywall', bimax: 'satria_city', torga: 'satria_city', naruto6: 'konoha', baryon: 'konoha', sasuke: 'konoha', itachi: 'konoha', amba_psht: 'alun', amba_jas: 'ikn', kratos_old: 'bromo', kratos_yng: 'candi', uzero: 'nebula_m78' };
-const STAGE_LIST = ['alun', 'ikn', 'bromo', 'bali', 'candi', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78'];
+const STAGE_BY_FOE = { ayu: 'alun', raka: 'bali', bayu: 'bromo', dimas: 'bromo', arga: 'ikn', jawara: 'candi', bima: 'alun', pakbos: 'ikn', reza: 'bali', fajar: 'candi', rebirth: 'skywall', decade: 'skywall', bimax: 'satria_city', torga: 'satria_city', naruto6: 'konoha', baryon: 'konoha', sasuke: 'konoha', itachi: 'konoha', amba_psht: 'padepokan', amba_jas: 'padepokan', kratos_old: 'midgard', kratos_yng: 'midgard', uzero: 'nebula_m78' };
+const STAGE_LIST = ['alun', 'ikn', 'bromo', 'bali', 'candi', 'padepokan', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78', 'midgard'];
 const STAGE_NAMES = {
   alun: 'ALUN-ALUN MONAS JAKARTA',
   ikn: 'ISTANA GARUDA IKN',
   bromo: 'PUNCAK KAWAH BROMO',
   bali: 'PURA & GAPURA BALI',
   candi: 'CANDI BOROBUDUR SENJA',
+  padepokan: 'PADEPOKAN SILAT NUSANTARA',
   konoha: 'DESA KONOHAGAKURE',
   marvel_war: 'MEDAN ENDGAME & LATVERIA',
   skywall: 'MENARA SKYWALL DIMENSI',
   satria_city: 'KOTA SATRIA & PORTAL VUDO',
-  nebula_m78: 'LAND OF LIGHT (NEBULA M78)'
+  nebula_m78: 'LAND OF LIGHT (NEBULA M78)',
+  midgard: 'MIDGARD & KUIL OLYMPUS'
 };
 const STAGE_SHORT = {
   alun: 'MONAS JKT',
@@ -25,11 +27,13 @@ const STAGE_SHORT = {
   bromo: 'BROMO',
   bali: 'PURA BALI',
   candi: 'BOROBUDUR',
+  padepokan: 'PADEPOKAN',
   konoha: 'KONOHA',
   marvel_war: 'ENDGAME',
   skywall: 'SKYWALL',
   satria_city: 'SATRIA',
-  nebula_m78: 'NEBULA M78'
+  nebula_m78: 'NEBULA M78',
+  midgard: 'MIDGARD'
 };
 const STAGE_REGIONS = {
   alun: 'DKI JAKARTA',
@@ -37,11 +41,13 @@ const STAGE_REGIONS = {
   bromo: 'JAWA TIMUR',
   bali: 'PULAU BALI',
   candi: 'JAWA TENGAH',
+  padepokan: 'SILAT PSHT',
   konoha: 'NARUTO',
   marvel_war: 'MARVEL',
   skywall: 'KAMEN RIDER',
   satria_city: 'SATRIA BIMA-X',
-  nebula_m78: 'ULTRAMAN'
+  nebula_m78: 'ULTRAMAN',
+  midgard: 'GOD OF WAR'
 };
 const STAGE_DESCS = {
   alun: 'Tugu Monas emas, warung kopi, & jalan raya ramai ojol serta gerobak bakso!',
@@ -49,11 +55,13 @@ const STAGE_DESCS = {
   bromo: 'Kaldera Tengger berkabut, pagar merah Bromo, & wisatawan lokal!',
   bali: 'Candi Bentar megah, Pura Meru, kain Poleng, penjor, & warga Bali!',
   candi: 'Stupa Borobudur senja keemasan, obor batu menyala, & wisatawan lokal!',
+  padepokan: 'Pendopo Joglo ukir, pilar teratai putih, gong, samsak, & siswa silat PSHT!',
   konoha: 'Tebing Patung Hokage, kedai ramen Ichiraku, & sorakan Shinobi Konoha!',
   marvel_war: 'Reruntuhan Menara Avengers, Kastil Latveria & portal emas Endgame!',
   skywall: 'Menara raksasa Skywall futuristik, tirai dimensi & Ilmuwan Touto!',
   satria_city: 'Jembatan Jakarta senja & kristal Power Stone Merah Satria Garuda!',
-  nebula_m78: 'Menara Plasma Spark zamrud Nebula M78 & Pasukan Pertahanan Ultra!'
+  nebula_m78: 'Menara Plasma Spark zamrud Nebula M78 & Pasukan Pertahanan Ultra!',
+  midgard: 'Tempaan Nordik bersalju, aurora, Ular Dunia & pilar Kuil Olympus!'
 };
 const STAGE_ACCENT = {
   alun: '#ff9c30',
@@ -61,11 +69,13 @@ const STAGE_ACCENT = {
   bromo: '#92a8e8',
   bali: '#e85a38',
   candi: '#ff6e9c',
+  padepokan: '#f0b840',
   konoha: '#58e878',
   marvel_war: '#c068ff',
   skywall: '#ff52b8',
   satria_city: '#ff4828',
-  nebula_m78: '#38f4c8'
+  nebula_m78: '#38f4c8',
+  midgard: '#48dcff'
 };
 const ROLE_TAG = {
   ayu: 'GESIT', raka: 'KUAT', bayu: 'SEIMBANG', dimas: 'CEPAT', arga: 'BERAT',
@@ -262,7 +272,7 @@ function MenuScene() {
       R('#e8242a', 136, 75 + by, 104, 2.5); R('#ffffff', 240, 75 + by, 104, 2.5);
       outlined('NUSANTARA', 240, 32 + by, 16, '#ff4834', 'center', '#ffffff');
       outlined('MULTIVERSE', 240, 54 + by, 12.5, '#ffd84a', 'center', '#421a00');
-      TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 10 ARENA', 240, 82 + by, 5.4, '#e6f4ff', 'center');
+      TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 12 ARENA', 240, 82 + by, 5.4, '#e6f4ff', 'center');
 
       // Bingkai dek menu tengah lega & seimbang (4 menu utama berjarak rapi!)
       RR(vGrad(136, 102, 134, 'rgba(10,16,34,.85)', 'rgba(8,12,26,.92)'), 136, 102, 208, 134, 10, 'rgba(255,210,100,.48)', 1.4);
@@ -1397,7 +1407,7 @@ function SelectScene(mode, opts) {
 function StageSelectScene(p1, opp) {
   let sel = Math.max(0, STAGE_LIST.indexOf(STAGE_BY_FOE[opp] || 'alun'));
   let previewWarlok = createArenaWarlok(STAGE_LIST[sel], [p1, opp]);
-  const cols = 5, cardW = 87, cardH = 31, gapX = 5, gapY = 4;
+  const cols = 6, cardW = 73, cardH = 31, gapX = 4, gapY = 4;
   const startX = Math.round((W - (cols * cardW + (cols - 1) * gapX)) / 2);
   const startY = 194;
   const cardRect = i => ({
@@ -1452,7 +1462,7 @@ function StageSelectScene(p1, opp) {
       R('#ffd258', 0, 25, W, 1.4);
       RR('rgba(255,255,255,.16)', 8, 5, 62, 16, 6, 'rgba(255,255,255,.45)', 1);
       TU('◀ BACK', 39, 8.5, 7.4, '#fff', 'center');
-      TU('P1 VS COM (3/3)  •  PILIH ARENA MULTIVERSE (10 MAP)', 260, 7.5, 8.4, '#ffd85a', 'center');
+      TU('P1 VS COM (3/3)  •  PILIH ARENA MULTIVERSE (12 MAP)', 260, 7.5, 8.4, '#ffd85a', 'center');
 
       // Mini-matchup banner kiri atas + tombol MULAI LAGA tepat di bawahnya (tengah arena 100% bersih!)
       RR('rgba(12,20,38,.9)', 10, 32, 134, 34, 7, '#6ec8ff', 1.2);
@@ -1473,28 +1483,30 @@ function StageSelectScene(p1, opp) {
         bromo:       'WARLOK BROMO: WARGA TENGGER & PENDAKI SUNRISE',
         bali:        'WARLOK BALI: WARGA PURA & WISATAWAN SOPAN',
         candi:       'WARLOK BOROBUDUR: WARGA JAWA & WISATAWAN SENJA',
+        padepokan:   'NPC PADEPOKAN: SISWA SILAT PSHT & SESEPUH',
         konoha:      'NPC KONOHA: SHINOBI JONIN & KOKI RAMEN ICHIRAKU',
-        marvel_war:  'NPC MARVEL: AGEN S.H.I.E.L.D. & TIM EVAKUASI',
+        marvel_war:  'NPC MARVEL: AGEN S.H.I.E.L.D. & PENJAGA LATVERIA',
         skywall:     'NPC SKYWALL: ILMUWAN LAB TOUTO & WARGA KOTA',
         satria_city: 'NPC SATRIA: FANS SATRIA GARUDA & WARGA JAKARTA',
-        nebula_m78:  'NPC M78: PETUGAS ULTRA DEFENSE & PENJAGA PLASMA'
+        nebula_m78:  'NPC M78: PETUGAS ULTRA DEFENSE & PENJAGA PLASMA',
+        midgard:     'NPC MIDGARD: PANDAI BESI NORDIK & PRAJURIT SPARTA'
       };
       TU(warlokBadges[stg] || 'WARLOK MULTIVERSE', 255, 41, 5.4, '#96f0ff');
       TU(STAGE_NAMES[stg], 162, 55, 9.8, '#ffe868');
       TU(STAGE_DESCS[stg], 162, 70, 6.4, '#eaf4ff');
       TU(isMobileUI() ? 'SENTUH NPC UNTUK MENYAPA  •  TAP KARTU GANTI ARENA' : 'KLIK NPC DI ARENA UNTUK MENYAPA!  •  WASD GANTI ARENA', 162, 82, 5.7, '#9ad4ff');
 
-      // 10 Kartu Pilihan Arena (Grid 5x2: Baris 1 Nusantara, Baris 2 Multiverse!)
+      // 12 Kartu Pilihan Arena (Grid 6x2 Simetris: Baris 1 Nusantara, Baris 2 Multiverse!)
       RR('rgba(8,12,24,.78)', 8, 190, W - 16, 74, 8, 'rgba(255,210,100,.34)', 1);
-      const icons = { alun: '🏛', ikn: '🦅', bromo: '🌋', bali: '⛩', candi: '🛕', konoha: '🍃', marvel_war: '🌀', skywall: '🗼', satria_city: '💎', nebula_m78: '✦' };
+      const icons = { alun: '🏛', ikn: '🦅', bromo: '🌋', bali: '⛩', candi: '🛕', padepokan: '🥋', konoha: '🍃', marvel_war: '🌀', skywall: '🗼', satria_city: '💎', nebula_m78: '✦', midgard: '❄' };
       STAGE_LIST.forEach((s, i) => {
         const r = cardRect(i), on = i === sel;
         const acc = STAGE_ACCENT[s] || '#ffaa3a';
         RR(on ? vGrad(r.x, r.y, r.h, '#ffc23a', '#d85c0a') : vGrad(r.x, r.y, r.h, 'rgba(18,28,50,.94)', 'rgba(10,16,32,.96)'),
           r.x, r.y, r.w, r.h, 5, on ? '#fff6b8' : 'rgba(255,255,255,.32)', on ? 1.8 : 1);
-        RR(acc, r.x + 3, r.y + 3, r.w - 6, 10, 3);
-        TU(STAGE_REGIONS[s], r.x + r.w / 2, r.y + 5.0, 4.7, '#140c00', 'center', null);
-        TU((icons[s] || '★') + ' ' + STAGE_SHORT[s], r.x + r.w / 2, r.y + 17.5, 5.8, on ? '#1a0c00' : '#f2f7ff', 'center', on ? null : 'rgba(0,0,0,.85)');
+        RR(acc, r.x + 2.5, r.y + 3, r.w - 5, 10, 3);
+        TU(STAGE_REGIONS[s], r.x + r.w / 2, r.y + 5.2, 4.3, '#140c00', 'center', null);
+        TU((icons[s] || '★') + ' ' + STAGE_SHORT[s], r.x + r.w / 2, r.y + 17.5, 5.1, on ? '#1a0c00' : '#f2f7ff', 'center', on ? null : 'rgba(0,0,0,.85)');
       });
     }
   };

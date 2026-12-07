@@ -68,7 +68,7 @@ for (const cid of ALL_IDS) {
   if (b.hp >= startHp) throw new Error('Summon did not deal damage for ' + cid);
 }
 console.log('23 unique summon skills ok ->', [...sumIds].join(','));
-for (const [me, foe, stg] of [['kratos_old', 'kratos_yng', 'bromo'], ['uzero', 'naruto6', 'ikn'], ['amba_psht', 'amba_jas', 'alun'], ['baryon', 'itachi', 'candi'], ['bimax', 'torga', 'bali']]) {
+for (const [me, foe, stg] of [['kratos_old', 'kratos_yng', 'midgard'], ['uzero', 'naruto6', 'nebula_m78'], ['amba_psht', 'amba_jas', 'padepokan'], ['baryon', 'itachi', 'konoha'], ['bimax', 'torga', 'satria_city']]) {
   let ended = null;
   T.go(T.FightScene({ mode: 'story', me, opp: foe, stage: stg, bonus: 20, onEnd: w => { ended = w; } }));
   run(40);

@@ -28,7 +28,8 @@ const WarlokWalkStrips = {};
 (function preloadWarlokAssets() {
   const npcIds = [
     'pak_rt', 'pak_haji', 'bu_sari', 'teh_rina', 'mbak_dewi', 'mas_budi', 'mas_andi', 'bang_udin', 'bli_made', 'mas_bromo',
-    'shinobi_konoha', 'koki_ramen', 'agen_shield', 'ilmuwan_touto', 'warga_satria', 'petugas_m78', 'penjaga_m78', 'pandai_nordik'
+    'shinobi_konoha', 'koki_ramen', 'agen_shield', 'ilmuwan_touto', 'warga_satria', 'petugas_m78', 'penjaga_m78', 'pandai_nordik',
+    'warga_sparta', 'siswa_psht', 'pelatih_silat', 'warga_latveria'
   ];
   const allKeys = [];
   for (const id of npcIds) {
@@ -38,18 +39,18 @@ const WarlokWalkStrips = {};
     wimg.onload = () => {
       if (wimg.width > 0) WarlokWalkStrips[id] = { img: wimg, fw: Math.round(wimg.width / 6), fh: wimg.height };
     };
-    wimg.src = 'assets/sprites/warlok/' + id + '_walk.png?v=25';
+    wimg.src = 'assets/sprites/warlok/' + id + '_walk.png?v=32';
   }
   allKeys.push('motor', 'gerobak', 'sepeda');
   for (const key of allKeys) {
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => { if (img.width > 0) WarlokAssets[key] = img; };
-    img.src = 'assets/sprites/warlok/' + key + '.png?v=25';
+    img.src = 'assets/sprites/warlok/' + key + '.png?v=32';
   }
 })();
 
-// 17 Profil NPC Warlok resmi (10 Indonesia + 7 Multiverse Tematik!)
+// 22 Profil NPC Warlok resmi (10 Indonesia + 12 Multiverse & Padepokan Tematik!)
 const WARLOK_ARCHETYPES = [
   { id: 'pak_rt',         name: 'Pak RT' },
   { id: 'pak_haji',       name: 'Pak Haji' },
@@ -68,7 +69,11 @@ const WARLOK_ARCHETYPES = [
   { id: 'warga_satria',   name: 'Fans Satria' },
   { id: 'petugas_m78',    name: 'Petugas M78' },
   { id: 'penjaga_m78',    name: 'Penjaga Plasma' },
-  { id: 'pandai_nordik',  name: 'Pandai Besi Nordik' }
+  { id: 'pandai_nordik',  name: 'Pandai Besi Nordik' },
+  { id: 'warga_sparta',   name: 'Prajurit Sparta' },
+  { id: 'siswa_psht',     name: 'Siswa Silat PSHT' },
+  { id: 'pelatih_silat',  name: 'Sesepuh Padepokan' },
+  { id: 'warga_latveria', name: 'Penjaga Latveria' }
 ];
 
 function drawNpcWarlok(arch, x, y, face, opts) {
@@ -254,7 +259,15 @@ const STAGE_WARLOK_CONFIG = {
     maxPassers: 2,
     walkLines: ['MAGIS BANGET!', 'SENJA BOROBUDUR!', 'LUAR BIASA!', 'MANTAP KANG!']
   },
-  // 6. Desa Konohagakure (Naruto): Shinobi rompi Jonin & Koki Ramen Ichiraku!
+  // 6. Padepokan Silat Nusantara (PSHT & Pendekar): Siswa PSHT bersabuk Mori & Sesepuh Padepokan!
+  padepokan: {
+    crowd: ['siswa_psht', 'pelatih_silat', 'siswa_psht', 'pelatih_silat', 'siswa_psht', 'pelatih_silat'],
+    passers: ['jalan'],
+    maxPassers: 2,
+    walkLines: ['SALAM PERSAUDARAAN!', 'MANTAP JURUSNYA!', 'KUATKAN KUDA-KUDA!', 'TERATE JAYA!'],
+    cheers: ['SALAM PERSAUDARAAN!', 'KELUAR TENAGA DALAM!', 'SABETAN MORI!', 'HEBAT PENDEKAR!', 'JAYA NUSANTARA!']
+  },
+  // 7. Desa Konohagakure (Naruto): Shinobi rompi Jonin & Koki Ramen Ichiraku!
   konoha: {
     crowd: ['shinobi_konoha', 'koki_ramen', 'shinobi_konoha', 'koki_ramen', 'shinobi_konoha', 'koki_ramen'],
     passers: ['jalan'],
@@ -262,15 +275,15 @@ const STAGE_WARLOK_CONFIG = {
     walkLines: ['DATTEBAYO!!', 'RAMEN ICHIRAKU!', 'HEBAT CHAKRANYA!', 'SHINOBI SEJATI!'],
     cheers: ['DATTEBAYO!!', 'KELUAR CHAKRANYA!', 'RASENGAN!!', 'RAMEN GRATIS KALAU MENANG!', 'SHINOBI KONOHA!']
   },
-  // 7. Medan Endgame & Kastil Latveria (Marvel): Agen S.H.I.E.L.D. & warga evakuasi!
+  // 8. Medan Endgame & Kastil Latveria (Marvel): Agen S.H.I.E.L.D. & Penjaga Latveria!
   marvel_war: {
-    crowd: ['agen_shield', 'agen_shield', 'mas_andi', 'agen_shield', 'mbak_dewi', 'agen_shield'],
+    crowd: ['agen_shield', 'warga_latveria', 'agen_shield', 'warga_latveria', 'agen_shield', 'warga_latveria'],
     passers: ['jalan'],
     maxPassers: 2,
-    walkLines: ['PORTAL TERBUKA!', 'SIAGA MULTIVERSE!', 'AWAS SERANGAN!', 'BERTAHAN!!'],
-    cheers: ['AVENGERS BERKUMPUL!', 'PORTAL MENYALA!', 'DAHSYAT BANGET!', 'TAHAN BENTENGNYA!', 'EPIC MULTIVERSE!']
+    walkLines: ['PORTAL TERBUKA!', 'SIAGA MULTIVERSE!', 'DEMI LATVERIA!', 'BERTAHAN!!'],
+    cheers: ['AVENGERS BERKUMPUL!', 'PORTAL MENYALA!', 'DAHSYAT BANGET!', 'SIHIR LATVERIA!', 'EPIC MULTIVERSE!']
   },
-  // 8. Menara Skywall Dimensi (Kamen Rider): Ilmuwan Lab Touto & warga kota futuristik!
+  // 9. Menara Skywall Dimensi (Kamen Rider): Ilmuwan Lab Touto & warga kota futuristik!
   skywall: {
     crowd: ['ilmuwan_touto', 'agen_shield', 'ilmuwan_touto', 'mas_andi', 'ilmuwan_touto', 'teh_rina'],
     passers: ['jalan'],
@@ -278,7 +291,7 @@ const STAGE_WARLOK_CONFIG = {
     walkLines: ['BEST MATCH!!', 'TIRAI DIMENSI!', 'EKSPERIMEN DIMULAI!', 'HENSHIN KEREN!'],
     cheers: ['BEST MATCH!!', 'ARE YOU READY?!', 'FINAL ATTACK RIDE!', 'EKSPERIMEN SUKSES!', 'HENSHIN!!']
   },
-  // 9. Kota Satria & Portal Vudo (Satria Bima-X): Fans Satria Garuda & warga Jakarta modern!
+  // 10. Kota Satria & Portal Vudo (Satria Bima-X): Fans Satria Garuda & warga Jakarta modern!
   satria_city: {
     crowd: ['warga_satria', 'mas_andi', 'teh_rina', 'warga_satria', 'mbak_dewi', 'warga_satria'],
     passers: ['jalan', 'jalan', 'sepeda'],
@@ -286,13 +299,21 @@ const STAGE_WARLOK_CONFIG = {
     walkLines: ['BERUBAH BIMA-X!', 'POWER STONE MERAH!', 'SATRIA GARUDA!', 'LINDUNGI JAKARTA!'],
     cheers: ['BERUBAH!!', 'SATRIA GARUDA!!', 'POWER STONE MENYALA!', 'MANTAP SATRIA!', 'LINDUNGI DUNIA!']
   },
-  // 10. Land of Light Nebula M78 (Ultraman): Petugas Ultra Defense & Penjaga Plasma Spark!
+  // 11. Land of Light Nebula M78 (Ultraman): Petugas Ultra Defense & Penjaga Plasma Spark!
   nebula_m78: {
     crowd: ['petugas_m78', 'penjaga_m78', 'petugas_m78', 'penjaga_m78', 'petugas_m78', 'penjaga_m78'],
     passers: ['jalan'],
     maxPassers: 2,
     walkLines: ['SHUWATCH!!', 'PLASMA SPARK!', 'CAHAYA M78!', 'ULTRA BEAM!!'],
     cheers: ['SHUWATCH!!', 'CAHAYA NEBULA M78!', 'WIDE ZERO SHOT!', 'PLASMA SPARK BERSINAR!', 'KSATRIA ULTRA!']
+  },
+  // 12. Puncak Midgard & Kuil Olympus (God of War): Pandai Besi Nordik & Prajurit Sparta!
+  midgard: {
+    crowd: ['pandai_nordik', 'warga_sparta', 'pandai_nordik', 'warga_sparta', 'pandai_nordik', 'warga_sparta'],
+    passers: ['jalan'],
+    maxPassers: 2,
+    walkLines: ['DEMI SPARTA!!', 'KAPAK LEVIATHAN!', 'DINGINNYA MIDGARD!', 'MURKA OLYMPUS!'],
+    cheers: ['SPARTAN RAGE!!', 'DEMI OLYMPUS!!', 'TEMPAAN NORDIK!', 'HANCURKAN DEWA!', 'RAGNAROK!!']
   }
 };
 

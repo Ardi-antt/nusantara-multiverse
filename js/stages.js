@@ -4,7 +4,7 @@
 const StageImages = {};
 
 (function loadStageImages() {
-  for (const id of ['ikn', 'alun', 'bromo', 'bali', 'candi', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78']) {
+  for (const id of ['alun', 'ikn', 'bromo', 'bali', 'candi', 'padepokan', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78', 'midgard']) {
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
@@ -13,7 +13,7 @@ const StageImages = {};
         else StageImages[id] = img;
       }
     };
-    img.src = 'assets/stages/' + id + '.jpg?v=24';
+    img.src = 'assets/stages/' + id + '.jpg?v=32';
   }
 })();
 
@@ -125,6 +125,35 @@ function drawArcadeStage(name, opts) {
         const my = Math.round(196 - ((tick * 0.45 + i * 24) % 165));
         G.fillStyle = i % 2 ? 'rgba(136,255,220,0.82)' : 'rgba(255,255,255,0.78)';
         G.fillRect(mx, my, 2, 2);
+      }
+    } else if (key === 'midgard') {
+      // Salju halus Midgard + kilau aurora biru-zamrud + pendar tungku api Olympus!
+      const ag = 0.18 + Math.sin(tick * 0.08) * 0.08;
+      G.fillStyle = _rGrad(sx + sw * 0.28, 42, 4, 54, [[0, `rgba(72,255,212,${ag})`], [1, 'rgba(32,180,255,0)']]);
+      G.beginPath(); G.arc(sx + sw * 0.28, 42, 54, 0, Math.PI * 2); G.fill();
+      const fg = 0.26 + Math.sin(tick * 0.28) * 0.12;
+      G.fillStyle = _rGrad(sx + sw * 0.92, 140, 3, 28, [[0, `rgba(255,178,56,${fg})`], [1, 'rgba(255,88,18,0)']]);
+      G.beginPath(); G.arc(sx + sw * 0.92, 140, 28, 0, Math.PI * 2); G.fill();
+      G.fillStyle = 'rgba(232,248,255,0.82)';
+      for (let i = 0; i < 10; i++) {
+        const fx = Math.round(((i * 54 + tick * 0.35 + Math.sin(tick * 0.04 + i) * 10) % (W + 16)) - 8);
+        const fy = Math.round(((i * 31 + tick * 0.48) % 218));
+        G.fillRect(fx, fy, 2, 2);
+      }
+    } else if (key === 'padepokan') {
+      // Pendar hangat lampu gantung Pendopo & obor batu Padepokan + kunang-kunang senja!
+      for (const frac of [0.075, 0.245, 0.50]) {
+        const lx = Math.round(sx + sw * frac);
+        const ly = frac === 0.50 ? 132 : 172;
+        const pulse = 0.26 + Math.sin(tick * 0.24 + lx) * 0.11;
+        G.fillStyle = _rGrad(lx, ly, 2, 26, [[0, `rgba(255,210,96,${pulse})`], [1, 'rgba(255,120,24,0)']]);
+        G.beginPath(); G.arc(lx, ly, 26, 0, Math.PI * 2); G.fill();
+      }
+      for (let i = 0; i < 6; i++) {
+        const ex = Math.round(((i * 82 + tick * 0.32 + Math.sin(tick * 0.06 + i) * 12) % W));
+        const ey = Math.round(188 - ((tick * 0.38 + i * 26) % 98));
+        G.fillStyle = i % 2 ? 'rgba(255,232,120,0.84)' : 'rgba(255,164,64,0.78)';
+        G.fillRect(ex, ey, 2.2, 2.2);
       }
     }
   } else {
