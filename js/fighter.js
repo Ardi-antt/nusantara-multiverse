@@ -4,6 +4,7 @@ const STAGE_L = -56, STAGE_R = W + 56, MAX_EN = 200, MAX_GUARD = 100;
 let parts = [], texts = [], projs = [], remoteProjs = [], ghosts = [], rings = [], shake = 0, hitstop = 0, zoomPulse = 0;
 let superFreeze = 0, superBanner = '', superBannerT = 0, superActor = null;
 let summonBanner = '', summonBannerT = 0, summonBannerCol = '#ffd848', summonMoodT = 0, summonMoodCol = 'rgba(20,10,40,0.35)', summonFlash = 0;
+let summonActor = null, summonCutT = 0, slowMoT = 0, impactFlash = 0;
 
 const ATK = {
   punch:    { dur: 14, s: 3, e: 8,  rng: 32, dmg: 5,  hs: 14, kb: 1.8, y0: -58, y1: -26, sfx: 'punch' },
@@ -253,9 +254,10 @@ function smoke(x, y, col, n) {
   const cnt = Math.min(n, room);
   for (let i = 0; i < cnt; i++) parts.push({ x: x + rnd(-8, 8), y: y - rnd(0, 50), vx: rnd(-.4, .4), vy: rnd(-.6, -.1), life: rndi(20, 36), max: 36, col, sz: 5, g: 0 });
 }
-function addGhost(f) {
+function addGhost(f, col) {
   if (ghosts.length >= 8) ghosts.shift();
-  ghosts.push({ id: f.id, x: f.x, y: f.y, face: f.face, state: f.state, st: f.st, life: 10, max: 10 });
+  const aura = col || (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#78dcff';
+  ghosts.push({ id: f.id, x: f.x, y: f.y, face: f.face, state: f.state, st: f.st, life: 11, max: 11, col: aura });
 }
 function hitBurst(x, y, col, kind) {
   const big = kind === 'big' || kind === 'chaos';
@@ -276,11 +278,22 @@ function updateFX() {
   if (superBannerT > 0) superBannerT--;
   if (summonBannerT > 0) summonBannerT--;
   if (summonMoodT > 0) summonMoodT--;
+  if (summonCutT > 0) summonCutT--;
+  if (slowMoT > 0) slowMoT--;
   if (summonFlash > 0) summonFlash = Math.max(0, summonFlash - 0.07);
+  if (impactFlash > 0) impactFlash = Math.max(0, impactFlash - 0.08);
 }
 function drawFX() {
-  for (const g of ghosts) drawKofSprite(g.id, g.x, g.y, g.face, g.state, g.st, { alpha: (g.life / g.max) * 0.42, ghost: true });
-  // KOF Hit-Sparks & Shockwave Rings
+  for (const g of ghosts) {
+    const ga = (g.life / g.max) * 0.44;
+    G.save();
+    G.globalAlpha = ga * 0.65;
+    G.fillStyle = g.col || '#78dcff';
+    G.beginPath(); G.ellipse(Math.round(g.x), Math.round(g.y - 44), 18, 38, 0, 0, Math.PI * 2); G.fill();
+    G.restore();
+    drawKofSprite(g.id, g.x, g.y, g.face, g.state, g.st, { alpha: ga, ghost: true });
+  }
+  // KOF Hit-Sparks, Shockwave Rings & Anime Impact Slash Lines!
   for (const r of rings) {
     const a = r.life / r.max;
     G.save(); G.globalAlpha = a;
@@ -295,9 +308,21 @@ function drawFX() {
       }
       G.closePath(); G.stroke();
     } else {
-      // Cincin kejut mengembang + bintang benturan tajam bergaya KOF!
+      // Cincin kejut mengembang + bintang benturan tajam + garis anime impact!
       G.strokeStyle = r.col; G.lineWidth = r.kind === 'chaos' ? 3.5 : 2.2;
       G.beginPath(); G.arc(r.x, r.y, r.r, 0, Math.PI * 2); G.stroke();
+      if (r.kind === 'big' || r.kind === 'chaos') {
+        G.save(); G.globalCompositeOperation = 'lighter';
+        const rays = r.kind === 'chaos' ? 8 : 5;
+        G.strokeStyle = '#ffffff'; G.lineWidth = 1.6;
+        for (let i = 0; i < rays; i++) {
+          const ang = i * (Math.PI * 2 / rays) + r.max * 0.3;
+          const r0 = r.r * 0.45, r1 = r.r * (r.kind === 'chaos' ? 1.85 : 1.55);
+          G.beginPath(); G.moveTo(r.x + Math.cos(ang) * r0, r.y + Math.sin(ang) * r0);
+          G.lineTo(r.x + Math.cos(ang) * r1, r.y + Math.sin(ang) * r1); G.stroke();
+        }
+        G.restore();
+      }
       if (a > 0.45) {
         const spikes = r.kind === 'chaos' ? 10 : 6;
         G.fillStyle = '#ffffff';
@@ -443,6 +468,7 @@ function receiveHit(d, p) {
   spark(cx, cy, p.chaos ? '#e84aff' : (p.crit || p.big ? '#ffe83a' : '#fff'), p.chaos ? 24 : (p.crit || p.big ? 16 : 9), p.chaos ? 4.8 : 3.4);
   hitBurst(cx, cy, p.chaos ? '#e84aff' : (p.crit || p.big ? '#ffe038' : '#ff9a3a'), p.chaos ? 'chaos' : (p.crit || p.big ? 'big' : 'hit'));
   if (p.chaos) spark(cx, cy, '#48c6ff', 18, 4.4);
+  if (p.chaos || p.isSummon) { impactFlash = Math.max(impactFlash, 0.32); zoomPulse = Math.max(zoomPulse, 0.09); }
   hitstop = Math.max(hitstop, p.chaos ? 12 : (p.crit || p.big ? 9 : 4));
   shake = Math.max(shake, p.chaos ? 11 : (p.crit || p.big ? 7 : 3));
   texts.push({ x: cx, y: d.y - 74, s: (p.crit ? 'CRIT ' : '') + Math.round(dmg), life: 40, col: p.crit || p.big || p.chaos ? '#ffe83a' : '#ff9a6a', big: !!(p.crit || p.big || p.chaos) });
@@ -450,13 +476,13 @@ function receiveHit(d, p) {
     d.hp = 0;
     if (d.opp && d.opp.wins >= 1 && !d.remote && !d.opp.remote) {
       d.hp = 1; d.state = 'dizzy'; d.st = 0; d.vx = p.dir * 2.2; d.vy = 0; d.y = GROUND;
-      sfx('finish'); voiceLine(d.id, 'hurt'); announce('Habisi dia!'); shake = 8; hitstop = 10; zoomPulse = 0.14;
+      sfx('finish'); voiceLine(d.id, 'hurt'); announce('Habisi dia!'); shake = 8; hitstop = 10; zoomPulse = 0.14; impactFlash = 0.42;
       return 'hit';
     }
-    // Fisika K.O. seragam, mulus & konsisten untuk seluruh 14 karakter!
+    // Fisika K.O. sinematik slow-motion + kilat dampak anime!
     d.state = 'ko'; d.st = 0; d.koImpactDone = false;
     d.vy = -3.8; d.vx = p.dir * 2.8;
-    sfx('ko'); voiceLine(d.id, 'ko'); shake = 9; hitstop = 10;
+    sfx('ko'); voiceLine(d.id, 'ko'); shake = 10; hitstop = 10; slowMoT = 22; impactFlash = 0.48; zoomPulse = Math.max(zoomPulse, 0.15);
   }
   return 'hit';
 }
@@ -611,6 +637,25 @@ function drawVfxCentered(id, x, y, w, h, opts) {
 }
 function drawProj(p) {
   const dir = sign(p.vx || p.face || 1), t = p.t;
+  // Jejak energi & speed-ribbon mengalir di belakang proyektil yang melesat (rasa animasi video 60 FPS!)
+  if (p.k !== 'summon' && p.k !== 'bolt' && p.k !== 'palu' && p.k !== 'quake' && p.k !== 'dim_wall' && Math.abs(p.vx) > 0.5) {
+    const pwInfo = typeof POWER_BY_ID !== 'undefined' && POWER_BY_ID[p.k];
+    const tCol = (p.cols && p.cols[0]) || (pwInfo && pwInfo.col) || p.col || '#78dcff';
+    G.save();
+    G.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 3; i++) {
+      const len = 14 + i * 12;
+      G.globalAlpha = 0.34 - i * 0.08;
+      G.strokeStyle = i === 1 ? '#ffffff' : tCol;
+      G.lineWidth = Math.max(1.2, 4.4 - i * 1.1);
+      const oy = Math.sin(t * 0.55 + i * 2.1) * (4 + i * 2);
+      G.beginPath();
+      G.moveTo(p.x - dir * (i * 5), p.y + oy);
+      G.lineTo(p.x - dir * (i * 5 + len), p.y + oy * 0.4);
+      G.stroke();
+    }
+    G.restore();
+  }
   switch (p.k) {
     case 'chaos': {
       // JURUS PAMUNGKAS SPESIAL KHAS KARAKTER (Emblem VFX 32-bit + Cincin Plasma + Petir!)
@@ -1075,11 +1120,19 @@ function drawSummonEntity(p) {
     G.stroke();
     G.restore();
   };
-  // Cincin muncul/ledakan awal saat summon keluar
-  if (intro < 0.85) {
-    G.save(); G.globalAlpha = (1 - intro) * 0.72;
+  // Cincin portal dimensi & pilar cahaya pembuka sinematik saat Summon masuk arena!
+  if (t < 18) {
+    const gp = clamp(t / 18, 0, 1);
+    const gateA = Math.sin(gp * Math.PI);
+    G.save();
+    G.globalCompositeOperation = 'lighter';
+    G.globalAlpha = gateA * 0.72;
+    G.fillStyle = p.col || '#ffe878';
+    G.fillRect(-16 * (1 - gp * 0.4), -210, 32 * (1 - gp * 0.4), 214);
+    G.strokeStyle = '#ffffff'; G.lineWidth = 2.6;
+    G.beginPath(); G.ellipse(0, -42, 22 + gp * 62, 16 + gp * 48, gp * 0.8, 0, Math.PI * 2); G.stroke();
     G.strokeStyle = p.col || '#ffe878'; G.lineWidth = 3.2;
-    G.beginPath(); G.ellipse(0, -44, 24 + intro * 56, 18 + intro * 42, 0, 0, Math.PI * 2); G.stroke();
+    G.beginPath(); G.ellipse(0, 0, 24 + gp * 58, 7 + gp * 8, 0, 0, Math.PI * 2); G.stroke();
     G.restore();
   }
 
@@ -1729,6 +1782,8 @@ function trySummon(f) {
   sfx('summon', sm.kind);
   // Efek sinematik WAH!: atmosfer langit berubah + kilat flash + zoomPulse + guncangan + banner ringkas!
   const shortSum = sm.name.length > 22 ? sm.name.slice(0, 21) + '…' : sm.name;
+  summonActor = f;
+  summonCutT = 26;
   summonBanner = '⚡ ' + shortSum;
   summonBannerT = 82;
   summonBannerCol = sm.col || '#ffd848';
@@ -2408,6 +2463,40 @@ function drawFighter(f) {
     }
     G.globalAlpha = 0.85; G.strokeStyle = '#8ef4ff'; G.lineWidth = 2;
     G.beginPath(); G.ellipse(f.x, GROUND, 28 + Math.sin(tick * 0.4) * 5, 6, 0, 0, Math.PI * 2); G.stroke();
+    G.restore();
+  }
+
+  // Animasi Antisipasi Jurus (Lingkaran Sihir / Pusaran Energi Mengumpul saat Cast & Super + Garis Kecepatan Dash!)
+  if (f.state === 'cast' && f.pw && f.st < 10) {
+    const pCol = f.pw.col || (f.pw.summon && f.pw.summon.col) || (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#78e8ff';
+    const prog = f.st / 10;
+    const cx = f.x + f.face * 18, cy = f.y - 44;
+    G.save(); G.globalCompositeOperation = 'lighter';
+    G.globalAlpha = (1 - prog * 0.6) * 0.88;
+    G.strokeStyle = pCol; G.lineWidth = 2.2;
+    G.beginPath(); G.arc(cx, cy, 28 - prog * 18, tick * 0.35, tick * 0.35 + Math.PI * 1.6); G.stroke();
+    G.strokeStyle = '#ffffff'; G.lineWidth = 1.5;
+    G.beginPath(); G.arc(cx, cy, 16 - prog * 10, -tick * 0.45, -tick * 0.45 + Math.PI * 1.4); G.stroke();
+    G.restore();
+  } else if (f.state === 'super' && f.st < 14) {
+    const sc0 = (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#ff48e8';
+    const sc1 = (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[1]) || '#ffe848';
+    const prog = f.st / 14;
+    G.save(); G.globalCompositeOperation = 'lighter';
+    G.globalAlpha = (1 - prog * 0.5) * 0.85;
+    G.strokeStyle = sc0; G.lineWidth = 3.0;
+    G.beginPath(); G.arc(f.x, f.y - 44, 46 - prog * 28, 0, Math.PI * 2); G.stroke();
+    G.strokeStyle = sc1; G.lineWidth = 2.0;
+    G.beginPath(); G.ellipse(f.x, GROUND, 34 + prog * 28, 8 + prog * 4, 0, 0, Math.PI * 2); G.stroke();
+    G.restore();
+  } else if (f.state === 'dash' || f.state === 'punch3' || f.state === 'kick2' || f.state === 'uppercut') {
+    const dCol = (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#78e8ff';
+    G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha = 0.52;
+    G.strokeStyle = dCol; G.lineWidth = 1.8;
+    for (let i = 0; i < 3; i++) {
+      const sy = f.y - 22 - i * 18;
+      G.beginPath(); G.moveTo(f.x - f.face * 10, sy); G.lineTo(f.x - f.face * (34 + i * 8), sy); G.stroke();
+    }
     G.restore();
   }
 

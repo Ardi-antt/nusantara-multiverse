@@ -1902,7 +1902,7 @@ function FightScene(cfg) {
 
   function startRound() {
     projs = []; remoteProjs = []; parts = []; texts = []; ghosts = []; rings = []; shake = 0; hitstop = 0; zoomPulse = 0;
-    superFreeze = 0; superBannerT = 0; summonBannerT = 0; summonMoodT = 0; summonFlash = 0;
+    superFreeze = 0; superBannerT = 0; summonBannerT = 0; summonMoodT = 0; summonFlash = 0; summonCutT = 0; summonActor = null; slowMoT = 0; impactFlash = 0;
     // Gunakan Skill Spesial Tetap khas masing-masing karakter (BUKAN acak!)
     assignSignatureLoadout(FS[0]); assignSignatureLoadout(FS[1]);
     applyLoadout(me, round === 1 ? cfg.bonus : 0, round === 1 ? cfg.bonusEN : 0);
@@ -2162,7 +2162,9 @@ function FightScene(cfg) {
         }
         case 'ko':
           if (hitstop > 0) { hitstop--; break; }
-          updateFX(); updateProjs();
+          updateFX();
+          if (slowMoT > 0 && (tick & 1)) break;
+          updateProjs();
           if (!online) { fUpdate(me, {}, opp); fUpdate(opp, {}, me); } else { fUpdate(me, {}, opp); sendState(); opp.x += (opp.tx - opp.x) * .45; opp.y += (opp.ty - opp.y) * .45; opp.st++; lagUpdate(opp); }
           lagUpdate(me);
           if (pt >= 150) {
@@ -2200,18 +2202,34 @@ function FightScene(cfg) {
       if (shake) ctx.translate(Math.round(sx), Math.round(sy));
       const stagePanPx = typeof getStagePanPx === 'function' ? getStagePanPx(camX3d) : 0;
       if (superFreeze > 0) {
-        // KOF Super Cut-in Dramatis (Garis Kecepatan + Potret Besar + Lingkaran Energi!)
-        R('rgba(10,6,34,.72)', 0, 0, W, H);
-        G.strokeStyle = 'rgba(255,255,255,0.22)'; G.lineWidth = 1.5;
-        for (let i = 0; i < 12; i++) {
-          const ly = ((i * 23 + tick * 9) % H);
-          G.beginPath(); G.moveTo(0, ly); G.lineTo(W, ly); G.stroke();
+        // ANIME VIDEO CUT-IN SINEMATIK SUPER (Pita Berwarna Aura + Speedlines + Bust Karakter Besar + Nama Jurus!)
+        const p = clamp(1 - superFreeze / 26, 0, 1);
+        const ease = 1 - Math.pow(1 - Math.min(1, p * 2.4), 3);
+        const sig = superActor ? getSignatureLoadout(superActor.id) : { superCols: ['#ff3888', '#ffd848', '#a838ff'], superName: 'SUPER!' };
+        const c0 = sig.superCols[0] || '#ff3888', c1 = sig.superCols[1] || '#ffd848', c2 = sig.superCols[2] || '#a838ff';
+        const isLeft = !superActor || superActor === FS[0];
+        R('rgba(6,4,22,.78)', 0, 0, W, H);
+        RR(hGrad(0, 68, W, isLeft ? c0 : '#080c24', c2, isLeft ? '#080c24' : c0), 0, 68, W, 86, 0);
+        R(c1, 0, 66, W, 2.5); R(c1, 0, 154, W, 2.5);
+        G.save(); G.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 14; i++) {
+          const ly = 72 + ((i * 19 + tick * 7) % 78);
+          const lx = ((i * 83 + tick * (isLeft ? 22 : -22)) % W + W) % W;
+          G.fillStyle = i % 2 ? 'rgba(255,255,255,0.42)' : 'rgba(255,232,128,0.34)';
+          G.fillRect(lx, ly, 54 + (i % 3) * 24, i % 3 === 0 ? 2.5 : 1.3);
         }
+        G.restore();
         if (superActor) {
-          const sig = getSignatureLoadout(superActor.id);
-          G.strokeStyle = sig.superCols[2] || '#ff68ff'; G.lineWidth = 3.5;
-          G.beginPath(); G.arc(superActor.x + stagePanPx, superActor.y - 38, 18 + (26 - superFreeze) * 3.8, 0, Math.PI * 2); G.stroke();
-          drawPortrait(superActor.id, superActor === FS[0] ? 18 : W - 78, 86, 60, '#ffe45a');
+          G.strokeStyle = c1; G.lineWidth = 3.5;
+          G.beginPath(); G.arc(superActor.x + stagePanPx, superActor.y - 42, 18 + (26 - superFreeze) * 4.2, 0, Math.PI * 2); G.stroke();
+          G.save(); G.beginPath(); G.rect(0, 68, W, 86); G.clip();
+          const bx = isLeft ? lerp(-60, 96, ease) : lerp(W + 60, W - 96, ease);
+          drawFighterBust(superActor.id, bx, 178, 138, isLeft ? 1 : -1);
+          G.restore();
+          const tx = isLeft ? lerp(W + 80, 294, ease) : lerp(-80, 186, ease);
+          TU('★  JURUS PAMUNGKAS  ★', tx, 82, 7.2, '#ffe878', 'center');
+          outlined(sig.superName.slice(0, 22), tx, 98, 11.2, '#ffffff', 'center', '#100422');
+          TU(superActor.ch.name + '  •  ' + superActor.ch.title.toUpperCase(), tx, 126, 6.2, '#d8f4ff', 'center');
         }
       } else if (phase === 'finish') R('rgba(16,4,22,.32)', 0, 0, W, H);
       else if (phase === 'fatality') {
@@ -2219,9 +2237,9 @@ function FightScene(cfg) {
         R(bgC, 0, 0, W, H);
         // Garis kecepatan sinematik selama Ultimate Finishing (f=0..90)
         if (pt < 92) {
-          G.strokeStyle = 'rgba(255,255,255,0.18)'; G.lineWidth = 1.4;
-          for (let i = 0; i < 10; i++) {
-            const ly = ((i * 27 + tick * 10) % H);
+          G.strokeStyle = 'rgba(255,255,255,0.22)'; G.lineWidth = 1.5;
+          for (let i = 0; i < 12; i++) {
+            const ly = ((i * 23 + tick * 12) % H);
             G.beginPath(); G.moveTo(0, ly); G.lineTo(W, ly); G.stroke();
           }
         }
@@ -2229,12 +2247,12 @@ function FightScene(cfg) {
           R('rgba(255,250,230,' + finData.flashA.toFixed(2) + ')', 0, 0, W, H);
         }
       } else if (summonMoodT > 0) {
-        // Atmosfer dramatis WAH! saat Summon Hewan / Bencana Nusantara aktif (langit berubah + speedlines + kilat!)
+        // Atmosfer dramatis WAH! saat Summon aktif + Anime Summon Cut-In Bar!
         R(summonMoodCol || 'rgba(18,10,36,0.38)', 0, 0, W, H);
         if (summonMoodT > 46) {
-          G.strokeStyle = 'rgba(255,255,255,0.16)'; G.lineWidth = 1.4;
+          G.strokeStyle = 'rgba(255,255,255,0.18)'; G.lineWidth = 1.4;
           for (let i = 0; i < 8; i++) {
-            const ly = ((i * 34 + tick * 12) % H);
+            const ly = ((i * 34 + tick * 14) % H);
             G.beginPath(); G.moveTo(0, ly); G.lineTo(W, ly); G.stroke();
           }
         }
@@ -2245,7 +2263,6 @@ function FightScene(cfg) {
 
       // Gambar NPC Warlok Indonesia 32-bit terkunci pada posisi stage (stay saat layar bergeser!)
       warlok.draw({ panPx: stagePanPx, zoom: camZoom });
-      if (typeof drawStageForeground === 'function') drawStageForeground(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy });
 
       // Gambar petarung 2D Pixel Art KOF + proyektil + FX dalam koordinat arena lebar yang ter-scroll halus!
       ctx.save();
@@ -2255,6 +2272,29 @@ function FightScene(cfg) {
       projs.forEach(drawProj); remoteProjs.forEach(drawProj);
       drawFX();
       ctx.restore();
+      if (typeof drawStageForeground === 'function') drawStageForeground(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy });
+      // Anime Cut-In Bar Ringkas saat Summon aktif (meluncur cepat, non-blocking agar PvP tetap sinkron!)
+      if (summonCutT > 0 && summonActor && superFreeze <= 0) {
+        const sp = 1 - summonCutT / 26;
+        const slideIn = 1 - Math.pow(1 - Math.min(1, sp * 3.2), 3);
+        const fadeOut = summonCutT < 7 ? summonCutT / 7 : 1;
+        const isL = summonActor === FS[0];
+        const sCol = summonBannerCol || '#ffd848';
+        G.save(); G.globalAlpha = fadeOut * 0.94;
+        RR('rgba(8,12,28,0.86)', 0, 62, W, 44, 0);
+        R(sCol, 0, 60.5, W, 2); R(sCol, 0, 106, W, 2);
+        G.save(); G.beginPath(); G.rect(0, 62, W, 44); G.clip();
+        const bx = isL ? lerp(-44, 64, slideIn) : lerp(W + 44, W - 64, slideIn);
+        drawFighterBust(summonActor.id, bx, 128, 92, isL ? 1 : -1);
+        G.restore();
+        const tx = isL ? lerp(W + 60, 276, slideIn) : lerp(-60, 204, slideIn);
+        TU('⚡ SUMMON AKTIF!', tx, 68, 6.2, sCol, 'center');
+        outlined((summonBanner || 'SUMMON!').replace(/^⚡\s*/, ''), tx, 81, 8.8, '#ffffff', 'center', '#10081e');
+        G.restore();
+      }
+      if (impactFlash > 0.02) {
+        R('rgba(255,252,240,' + impactFlash.toFixed(2) + ')', 0, 0, W, H);
+      }
       ctx.restore();
       drawHUD();
       overlays();
@@ -2465,13 +2505,17 @@ function FightScene(cfg) {
       TU(isMobileUI() ? 'TEKAN TOMBOL [FINISH] YANG BERKOBAR!' : 'TEKAN TOMBOL [FINISH / G] (ATAU P / K / U / I / O / F)!', 240, 119, 5.6, '#ffffff', 'center');
     } else if (phase === 'fatality') {
       const fin = finData && finData.info ? finData.info : getFinisherInfo(FS[finishWinner].id);
-      if (pt < 32) {
-        // Cut-in potret sinematik Ultimate Finishing!
-        const sl = Math.max(0, 1 - pt / 10);
-        RR('rgba(8,10,24,.94)', 0, 78, W, 62, 0, fin.cols[0], 2);
-        drawPortrait(FS[finishWinner].id, Math.round(18 - sl * 60), 84, 50, fin.cols[1]);
-        outlined('ULTIMATE FINISHING!', 262, 86, 13, fin.cols[1], 'center', '#120618');
-        outlined(fin.name, 262, 108, 10, '#ffffff', 'center', '#120618');
+      if (pt < 34) {
+        // Cut-in Bust Besar Sinematik Ultimate Finishing!
+        const ease = 1 - Math.pow(1 - Math.min(1, pt / 10), 3);
+        RR(hGrad(0, 74, W, fin.cols[0], '#12061c', fin.cols[2] || fin.cols[0]), 0, 74, W, 72, 0);
+        R(fin.cols[1], 0, 72, W, 2.5); R(fin.cols[1], 0, 146, W, 2.5);
+        G.save(); G.beginPath(); G.rect(0, 74, W, 72); G.clip();
+        drawFighterBust(FS[finishWinner].id, Math.round(lerp(-52, 82, ease)), 170, 126, 1);
+        G.restore();
+        outlined('ULTIMATE FINISHING!', Math.round(lerp(W + 60, 286, ease)), 86, 12.5, fin.cols[1], 'center', '#120618');
+        outlined(fin.name, Math.round(lerp(W + 80, 286, ease)), 108, 9.6, '#ffffff', 'center', '#120618');
+        TU(FS[finishWinner].ch.name + '  •  SERANGAN PAMUNGKAS', 286, 128, 5.8, '#ffe898', 'center');
       } else if (pt > 72) {
         outlined('PAMUNGKAS!', 240, 72, 22, '#ffe45a', 'center', '#a81018');
         TU(fin.name + '  •  ' + FS[finishWinner].ch.name + ' MENANG TELAK!', 240, 104, 7.6, '#ffffff', 'center');

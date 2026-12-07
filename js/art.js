@@ -261,11 +261,30 @@ function drawVolumetric3DSprite(img, darkImg, sx, sy, sw, sh, dw, dh, footPad, o
     }
   }
 
-  // 2. Jalur Cepat 60 FPS (98% frame): 1x drawImage utuh super tajam tanpa overhead 16 irisan!
+  // 2. Animasi Gelombang Kain / Jubah / Tubuh Hidup 60 FPS (4 irisan halus saat aksi/gerak cepat -> terasa seperti animasi video!)
   if (!turning) {
+    const mobLow = typeof isMobileUI === 'function' && isMobileUI();
+    const lag = opts.clothLag || 0;
+    const waveAmt = opts.waveAmt || 0;
+    const useWave = !opts.noRim && (waveAmt > 0.05 || Math.abs(lag) > 0.85) && (!mobLow || opts.isAtk || waveAmt > 0.5);
     G.save();
     G.scale(face, 1);
-    G.drawImage(img, sx, sy, sw, sh, dx, dy, rdw, rdh);
+    if (!useWave) {
+      G.drawImage(img, sx, sy, sw, sh, dx, dy, rdw, rdh);
+    } else {
+      const strips = 4;
+      const srcH = sh / strips, dstH = dh / strips;
+      const tt = opts.t || 0;
+      for (let i = 0; i < strips; i++) {
+        // Kaki (i=3) menapak kokoh di lantai (offset=0), bagian bahu/jubah/kepala berayun organik!
+        const bend = (strips - 1 - i) / (strips - 1);
+        const flutter = Math.sin(tt * 2.2 - i * 0.9) * waveAmt * bend;
+        const dragX = lag * 0.42 * bend * face;
+        G.drawImage(img, sx, sy + i * srcH, sw, srcH + 0.6,
+          Math.round(dx + flutter + dragX), Math.round(dy + i * dstH),
+          rdw, Math.round(dstH + 1.0));
+      }
+    }
     G.restore();
     return;
   }
@@ -907,13 +926,15 @@ function drawKofSprite(id, x, y, face, state, st, o) {
     });
     if (!isGhost) drawKO3DFx(id, st || 0, dw, dh, face, true);
   } else {
-    // Render 2.5D/3D Volumetrik Multi-Band + Putar Badan 3D + Bayangan Siluet 3D Perspektif!
+    // Render 2.5D/3D Volumetrik Multi-Band + Putar Badan 3D + Gelombang Kain/Tubuh 60 FPS!
+    const liveWave = (state === 'cast' || state === 'super' || state === 'charge') ? 2.2 : (state === 'win' || state === 'jump' || state === 'dash' ? 1.4 : (state === 'idle' ? 0.55 : 0));
     drawVolumetric3DSprite(fr.img, fr.darkImg, fr.sx, fr.sy, fr.sw, fr.sh, dw, dh, fr.footPad || 0, {
       face,
       oldFace: isGhost ? face : anim.oldFace,
       turnProg: isGhost ? 1 : anim.turnProg,
       t,
       clothLag: isGhost ? 0 : anim.clothLag,
+      waveAmt: isGhost ? 0 : liveWave,
       isAtk: fastAtk,
       castShadow: !isGhost && !o.noShadow,
       shadowDy: liftY,
