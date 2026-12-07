@@ -199,8 +199,11 @@ function gBtn(x, y, w, h, active, label, icon, accent) {
     G.save(); G.beginPath(); G.rect(bx + 2, y + 2, w - 4, h - 4); G.clip();
     R('rgba(255,255,255,.22)', bx + sw, y, 20, h); G.restore();
   }
-  if (icon) TU(icon, bx + 14, y + h * 0.5 - 4.6, 9.0, active ? '#fff8d4' : '#8ad4ff', 'center', active ? 'rgba(80,30,0,.6)' : 'rgba(0,0,0,.7)');
-  TU(label, bx + w / 2 + (icon ? 6 : 0), y + h * 0.5 - 4.3, 8.2, active ? '#1e0c00' : '#f2f7ff', 'center', active ? null : 'rgba(0,0,0,.85)');
+  const icFs = h <= 16 ? 6.4 : (h <= 20 ? 7.6 : 9.0);
+  const lbFs = h <= 16 ? 5.6 : (h <= 20 ? 6.8 : 8.2);
+  const icPad = h <= 16 ? 10 : (h <= 20 ? 12 : 14);
+  if (icon) TU(icon, bx + icPad, y + h * 0.5 - icFs * 0.52, icFs, active ? '#fff8d4' : '#8ad4ff', 'center', active ? 'rgba(80,30,0,.6)' : 'rgba(0,0,0,.7)');
+  TU(label, bx + w / 2 + (icon ? (h <= 16 ? 4 : 6) : 0), y + h * 0.5 - lbFs * 0.52, lbFs, active ? '#1e0c00' : '#f2f7ff', 'center', active ? null : 'rgba(0,0,0,.85)');
 }
 function outlined(s, x, y, size, col, align, oc) {
   oc = oc || '#000';
@@ -3011,19 +3014,19 @@ function FightScene(cfg) {
     go(FightScene({ mode: isPractice ? 'practice' : 'vs', me: cfg.me, opp: cfg.opp, stage: stageName, bonus: 0, diff: cpuDiff }));
   }
   function endBtnLayout(n) {
-    return n >= 4 ? { x: 196, w: 180, y0: 132, step: 20, h: 17 } : { x: 196, w: 180, y0: 133, step: 25, h: 21 };
+    return n >= 4 ? { x: 196, w: 161, y0: 127, step: 17, h: 15 } : { x: 196, w: 161, y0: 128, step: 21, h: 18 };
   }
   function getEndItems() {
     if (isTour) {
       return [
-        { label: resultWin ? 'LANJUT BAGAN TURNAMEN ▶' : 'LIHAT HASIL TURNAMEN ▶', ic: '🏆', acc: 'gold', fn: leave },
+        { label: resultWin ? 'LANJUT BAGAN ▶' : 'HASIL TURNAMEN ▶', ic: '🏆', acc: 'gold', fn: leave },
         { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
       ];
     }
     if (vsCom) {
       return [
         { label: 'MAIN LAGI', ic: '⚔', acc: 'gold', fn: rematch },
-        { label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect },
+        { label: 'GANTI KARAKTER', ic: '★', acc: 'purple', fn: goCharSelect },
         { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
       ];
     }
@@ -3031,19 +3034,19 @@ function FightScene(cfg) {
       const arr = [{ label: 'CARI LAWAN LAGI', ic: '⚡', acc: 'gold', fn: rematch }];
       if (cfg.oppUid) {
         arr.push({
-          label: oppAddedFriend ? '✓ SUDAH BERTEMAN' : ('+ TAMBAH TEMAN (' + cfg.oppUid + ')'),
+          label: oppAddedFriend ? '✓ SUDAH BERTEMAN' : ('+ TEMAN (' + cfg.oppUid + ')'),
           ic: oppAddedFriend ? '✓' : '👥',
           acc: oppAddedFriend ? 'purple' : 'gold',
           fn: () => { if (!oppAddedFriend) addOppAsFriend(); }
         });
       }
-      arr.push({ label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect });
+      arr.push({ label: 'GANTI KARAKTER', ic: '★', acc: 'purple', fn: goCharSelect });
       arr.push({ label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow });
       return arr;
     }
     return [
-      { label: resultWin ? 'LANJUTKAN CERITA' : 'ULANGI BAB INI', ic: '▶', acc: 'gold', fn: leave },
-      { label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect },
+      { label: resultWin ? 'LANJUT CERITA' : 'ULANGI BAB INI', ic: '▶', acc: 'gold', fn: leave },
+      { label: 'GANTI KARAKTER', ic: '★', acc: 'purple', fn: goCharSelect },
       { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
     ];
   }
@@ -4084,49 +4087,49 @@ function FightScene(cfg) {
       const pop = easeOutBack(animP(pt, 0, 14));
       const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; };
 
-      // Menu hasil kompak 288x176 tepat di tengah layar (pusat 240,135) — arena & pemenang tetap terlihat di sekelilingnya
-      dim(.5);
-      withUIAnim(easeOutCubic(animP(pt, 0, 12)), 0, (1 - Math.min(1, pop)) * 14, 0.92 + Math.min(1.03, pop) * 0.08, 240, 135, () => {
-        box(96, 47, 288, 176, borderCol);
+      // Menu hasil ringkas 246x144 tepat di tengah layar (pusat 240,135) — arena & pemenang tetap terlihat lega!
+      dim(.46);
+      withUIAnim(easeOutCubic(animP(pt, 0, 12)), 0, (1 - Math.min(1, pop)) * 12, 0.92 + Math.min(1.03, pop) * 0.08, 240, 135, () => {
+        box(117, 63, 246, 144, borderCol);
 
-        // Pita header: judul + sub-judul
-        RR(vGrad(102, 52, 30, resultWin ? '#e88a12' : (isDraw ? '#2058a8' : '#a81c24'), resultWin ? '#8a3404' : (isDraw ? '#0c2458' : '#580a10')), 102, 52, 276, 30, 6, borderCol, 1.2);
+        // Pita header ramping (238x23)
+        RR(vGrad(121, 67, 23, resultWin ? '#e88a12' : (isDraw ? '#2058a8' : '#a81c24'), resultWin ? '#8a3404' : (isDraw ? '#0c2458' : '#580a10')), 121, 67, 238, 23, 5, borderCol, 1.1);
         const headTxt = resultWin ? '\u2605  KEMENANGAN!  \u2605' : (isDraw ? 'PERTANDINGAN SERI' : 'KALAH!');
-        outlined(headTxt, 240, 55, 10.5, resultWin ? '#fff088' : (isDraw ? '#c8ecff' : '#ffd0d0'), 'center', '#1c0804');
+        outlined(headTxt, 240, 69, 8.8, resultWin ? '#fff088' : (isDraw ? '#c8ecff' : '#ffd0d0'), 'center', '#1c0804');
         const subTxt = surrenderBy === side
           ? 'KAMU MENYERAH (SURRENDER)'
           : surrenderBy === 1 - side
           ? 'LAWAN MENYERAH \u2014 KAMU MENANG!'
           : fatalityDone
           ? 'PAMUNGKAS: ' + getFinisherInfo(FS[finishWinner].id).name
-          : (oppLeft ? 'LAWAN MENINGGALKAN ARENA' : (resultWin ? 'KEMENANGAN GEMILANG DI ' + (STAGE_SHORT[stageName] || 'ARENA') + '!' : 'BALAS KEKALAHANMU DI LAGA BERIKUTNYA!'));
-        TU(cut(subTxt, 52), 240, 70.5, 4.8, '#ffffff', 'center', null);
+          : (oppLeft ? 'LAWAN MENINGGALKAN ARENA' : (resultWin ? 'MENANG DI ' + (STAGE_SHORT[stageName] || 'ARENA') + '!' : 'BALAS KEKALAHANMU!'));
+        TU(cut(subTxt, 42), 240, 81.2, 4.1, '#ffffff', 'center', null);
 
-        // Panel kiri: showcase pemenang (84x124)
-        RR('rgba(10,18,38,.92)', 104, 88, 84, 124, 6, resultWin ? 'rgba(255,212,84,.65)' : 'rgba(130,175,240,.45)', 1.2);
+        // Panel kiri mini: showcase pemenang (68x102)
+        RR('rgba(10,18,38,.92)', 123, 93, 68, 102, 5, resultWin ? 'rgba(255,212,84,.65)' : 'rgba(130,175,240,.45)', 1.1);
         G.fillStyle = 'rgba(0,0,0,0.46)';
-        G.beginPath(); G.ellipse(146, 178, 20, 3.6, 0, 0, Math.PI * 2); G.fill();
-        drawKofSprite(winF.id, 146, 176, 1, 'win', pt, { h: 70, seed: 0 });
-        RR(hGrad(108, 181, 76, resultWin ? '#e8222a' : '#1868e8', resultWin ? '#980c14' : '#0c2c9c'), 108, 181, 76, 13, 3, '#fff4b8', 0.9);
-        outlined(cut(winF.ch.name, 11), 146, 183.5, 5.8, '#ffffff', 'center', '#080c18');
-        TU(isDraw ? 'HASIL IMBANG' : (resultWin ? '\u2605 PEMENANG \u2605' : '\u2605 JUARA MATCH \u2605'), 146, 199, 4.4, '#ffe468', 'center', null);
+        G.beginPath(); G.ellipse(157, 165, 17, 3.2, 0, 0, Math.PI * 2); G.fill();
+        drawKofSprite(winF.id, 157, 163, 1, 'win', pt, { h: 58, seed: 0 });
+        RR(hGrad(126, 168, 62, resultWin ? '#e8222a' : '#1868e8', resultWin ? '#980c14' : '#0c2c9c'), 126, 168, 62, 12, 3, '#fff4b8', 0.8);
+        outlined(cut(winF.ch.name, 9), 157, 170.5, 5.0, '#ffffff', 'center', '#080c18');
+        TU(isDraw ? 'SERI' : (resultWin ? '\u2605 PEMENANG \u2605' : '\u2605 JUARA \u2605'), 157, 184, 4.0, '#ffe468', 'center', null);
 
-        // Panel kanan atas: papan skor (180x38)
-        RR('rgba(10,18,38,.92)', 196, 88, 180, 38, 6, 'rgba(160,200,255,.42)', 1.2);
-        drawPortrait(me.id, 201, 92, 22, '#ff5858');
-        TU('1P', 212, 116.5, 4.2, '#ff9898', 'center', null);
-        drawPortrait(opp.id, 351, 92, 22, '#4cc8ff');
-        TU(online ? '2P' : 'CPU', 362, 116.5, 4.2, '#88d8ff', 'center', null);
-        TU(cut(me.ch.name, 10), 252, 93, 4.6, '#ffe898', 'center', null);
-        TU(cut(online && cfg.oppName ? cfg.oppName : opp.ch.name, 10), 322, 93, 4.6, '#b8e4ff', 'center', null);
-        outlined(me.wins + ' - ' + opp.wins, 287, 103, 12, '#ffffff', 'center', '#1634a8');
-        TU(online && cfg.oppUid ? ('LAWAN ID: ' + cfg.oppUid + ' \u2022 ' + (STAGE_SHORT[stageName] || 'ARENA')) : ('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA')), 287, 118.5, 4.2, '#9ad4ff', 'center', null);
+        // Panel kanan atas mini: papan skor (161x31)
+        RR('rgba(10,18,38,.92)', 196, 93, 161, 31, 5, 'rgba(160,200,255,.42)', 1.1);
+        drawPortrait(me.id, 200, 96.5, 18, '#ff5858');
+        TU('1P', 209, 116, 3.8, '#ff9898', 'center', null);
+        drawPortrait(opp.id, 335, 96.5, 18, '#4cc8ff');
+        TU(online ? '2P' : 'CPU', 344, 116, 3.8, '#88d8ff', 'center', null);
+        TU(cut(me.ch.name, 9), 245, 96.5, 4.1, '#ffe898', 'center', null);
+        TU(cut(online && cfg.oppName ? cfg.oppName : opp.ch.name, 9), 308, 96.5, 4.1, '#b8e4ff', 'center', null);
+        outlined(me.wins + ' - ' + opp.wins, 276.5, 103.5, 10.2, '#ffffff', 'center', '#1634a8');
+        TU(online && cfg.oppUid ? ('ID: ' + cfg.oppUid + ' \u2022 ' + (STAGE_SHORT[stageName] || 'ARENA')) : ('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA')), 276.5, 116.5, 3.8, '#9ad4ff', 'center', null);
 
-        // Tombol aksi rapi (2-4 tombol, anti tumpang tindih)
+        // Tombol aksi rapi (2-4 tombol, proporsional anti-dempet)
         items.forEach((it, i) => {
           gBtn(lay.x, lay.y0 + i * lay.step, lay.w, lay.h, endSel === i, it.label, it.ic, it.acc);
         });
-        TU(isMobileUI() ? 'TAP TOMBOL UNTUK LANJUT' : 'W/S : PILIH  \u2022  ENTER / KLIK : OK  \u2022  ESC : KELUAR', 240, 216, 4.2, '#bcd4f4', 'center', null);
+        TU(isMobileUI() ? 'TAP TOMBOL UNTUK LANJUT' : 'W/S: PILIH  \u2022  ENTER/KLIK: OK  \u2022  ESC: KELUAR', 240, 198.5, 3.9, '#bcd4f4', 'center', null);
       });
     }
 
