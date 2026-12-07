@@ -285,13 +285,7 @@ function updateFX() {
 }
 function drawFX() {
   for (const g of ghosts) {
-    const ga = (g.life / g.max) * 0.44;
-    G.save();
-    G.globalAlpha = ga * 0.65;
-    G.fillStyle = g.col || '#78dcff';
-    G.beginPath(); G.ellipse(Math.round(g.x), Math.round(g.y - 44), 18, 38, 0, 0, Math.PI * 2); G.fill();
-    G.restore();
-    drawKofSprite(g.id, g.x, g.y, g.face, g.state, g.st, { alpha: ga, ghost: true });
+    drawKofSprite(g.id, g.x, g.y, g.face, g.state, g.st, { alpha: (g.life / g.max) * 0.42, ghost: true });
   }
   // KOF Hit-Sparks, Shockwave Rings & Anime Impact Slash Lines!
   for (const r of rings) {
@@ -2437,15 +2431,7 @@ function aiInput(f, opp) {
 function drawFighter(f) {
   const lift = Math.max(0, GROUND - f.y);
   const sw = Math.max(12, 24 - lift * 0.14);
-  // Cincin aura siap SUPER di bawah kaki saat energi >= 100!
-  if (f.en >= 100 && f.state !== 'ko') {
-    const sig = getSignatureLoadout(f.id);
-    G.save(); G.globalAlpha = 0.45 + Math.sin(tick * 0.2) * 0.2;
-    G.strokeStyle = sig.superCols[1] || '#ffe038'; G.lineWidth = 2;
-    G.beginPath(); G.ellipse(Math.round(f.x), GROUND + 1, 27 + Math.sin(tick * 0.25) * 3, 6.2, 0, 0, Math.PI * 2); G.stroke();
-    G.restore();
-  }
-  // Bayangan elips lantai 3D (melebar mengikuti panjang tubuh saat K.O. 3D agar menapak mantap di lantai!)
+  // Bayangan elips lantai 3D (melebar mengikuti panjang tubuh saat K.O. 3D — bersih tanpa cincin bulatan!)
   const isKOState = f.state === 'ko' || f.state === 'knockdown';
   const koGroundFactor = isKOState ? clamp((f.st - 8) / 14, 0, 1) * Math.max(0, 1 - lift / 28) : 0;
   const shadowRx = lerp(sw, 52, koGroundFactor);
@@ -2453,43 +2439,19 @@ function drawFighter(f) {
   G.fillStyle = 'rgba(0,0,0,' + Math.max(0.18, (0.44 - koGroundFactor * 0.08) - lift * 0.004) + ')';
   G.beginPath(); G.ellipse(Math.round(f.x), GROUND + 2, shadowRx, shadowRy, 0, 0, Math.PI * 2); G.fill();
 
-  // Aura CHARGE KI menyala di belakang tubuh!
+  // Aura CHARGE KI partikel vertikal menyala di belakang tubuh (tanpa bulatan/cincin!)
   if (f.state === 'charge') {
     G.save();
     for (let i = 0; i < 4; i++) {
       const h = 44 + Math.sin(tick * 0.45 + i * 1.7) * 14;
       G.globalAlpha = 0.34; G.fillStyle = i % 2 ? '#58e2ff' : '#ffe048';
-      G.beginPath(); G.ellipse(f.x + (i - 1.5) * 9, f.y - h * 0.5, 8, h * 0.55, 0, 0, Math.PI * 2); G.fill();
+      G.fillRect(Math.round(f.x + (i - 1.5) * 9 - 3), Math.round(f.y - h), 6, Math.round(h));
     }
-    G.globalAlpha = 0.85; G.strokeStyle = '#8ef4ff'; G.lineWidth = 2;
-    G.beginPath(); G.ellipse(f.x, GROUND, 28 + Math.sin(tick * 0.4) * 5, 6, 0, 0, Math.PI * 2); G.stroke();
     G.restore();
   }
 
-  // Animasi Antisipasi Jurus (Lingkaran Sihir / Pusaran Energi Mengumpul saat Cast & Super + Garis Kecepatan Dash!)
-  if (f.state === 'cast' && f.pw && f.st < 10) {
-    const pCol = f.pw.col || (f.pw.summon && f.pw.summon.col) || (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#78e8ff';
-    const prog = f.st / 10;
-    const cx = f.x + f.face * 18, cy = f.y - 44;
-    G.save(); G.globalCompositeOperation = 'lighter';
-    G.globalAlpha = (1 - prog * 0.6) * 0.88;
-    G.strokeStyle = pCol; G.lineWidth = 2.2;
-    G.beginPath(); G.arc(cx, cy, 28 - prog * 18, tick * 0.35, tick * 0.35 + Math.PI * 1.6); G.stroke();
-    G.strokeStyle = '#ffffff'; G.lineWidth = 1.5;
-    G.beginPath(); G.arc(cx, cy, 16 - prog * 10, -tick * 0.45, -tick * 0.45 + Math.PI * 1.4); G.stroke();
-    G.restore();
-  } else if (f.state === 'super' && f.st < 14) {
-    const sc0 = (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#ff48e8';
-    const sc1 = (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[1]) || '#ffe848';
-    const prog = f.st / 14;
-    G.save(); G.globalCompositeOperation = 'lighter';
-    G.globalAlpha = (1 - prog * 0.5) * 0.85;
-    G.strokeStyle = sc0; G.lineWidth = 3.0;
-    G.beginPath(); G.arc(f.x, f.y - 44, 46 - prog * 28, 0, Math.PI * 2); G.stroke();
-    G.strokeStyle = sc1; G.lineWidth = 2.0;
-    G.beginPath(); G.ellipse(f.x, GROUND, 34 + prog * 28, 8 + prog * 4, 0, 0, Math.PI * 2); G.stroke();
-    G.restore();
-  } else if (f.state === 'dash' || f.state === 'punch3' || f.state === 'kick2' || f.state === 'uppercut') {
+  // Garis Kecepatan Dash & Serangan Berat (tanpa bulatan atau garis bulat!)
+  if (f.state === 'dash' || f.state === 'punch3' || f.state === 'kick2' || f.state === 'uppercut') {
     const dCol = (CH[f.id] && CH[f.id].superCols && CH[f.id].superCols[0]) || '#78e8ff';
     G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha = 0.52;
     G.strokeStyle = dCol; G.lineWidth = 1.8;

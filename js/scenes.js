@@ -1091,12 +1091,8 @@ function OnlineSelectScene() {
       TU('PETARUNG KAMU', 18, 49, 5.8, '#ffe066');
 
       const hx = 84, hy = 144;
-      G.save();
-      G.strokeStyle = 'rgba(44,232,255,.55)'; G.lineWidth = 1.5;
-      G.beginPath(); G.ellipse(hx, hy + 2, 42 + Math.sin(tick * 0.08) * 2, 7.5, 0, 0, Math.PI * 2); G.stroke();
-      G.fillStyle = 'rgba(44,232,255,.14)';
-      G.beginPath(); G.ellipse(hx, hy + 2, 38, 6.5, 0, 0, Math.PI * 2); G.fill();
-      G.restore();
+      G.fillStyle = 'rgba(0,0,0,0.44)';
+      G.beginPath(); G.ellipse(hx, hy + 2, 26, 4.5, 0, 0, Math.PI * 2); G.fill();
       drawKofSprite(cid, hx, hy, 1, 'idle', tick, { h: 80, seed: sel * 3 });
 
       RR(vGrad(16, 150, 22, '#0c3068', '#081c42'), 16, 150, 136, 22, 5, '#48f0ff', 1);
@@ -2220,8 +2216,6 @@ function FightScene(cfg) {
         }
         G.restore();
         if (superActor) {
-          G.strokeStyle = c1; G.lineWidth = 3.5;
-          G.beginPath(); G.arc(superActor.x + stagePanPx, superActor.y - 42, 18 + (26 - superFreeze) * 4.2, 0, Math.PI * 2); G.stroke();
           G.save(); G.beginPath(); G.rect(0, 68, W, 86); G.clip();
           const bx = isLeft ? lerp(-60, 96, ease) : lerp(W + 60, W - 96, ease);
           drawFighterBust(superActor.id, bx, 178, 138, isLeft ? 1 : -1);
@@ -2549,12 +2543,9 @@ function FightScene(cfg) {
         : (oppLeft ? 'LAWAN MENINGGALKAN ARENA' : (resultWin ? 'HEBAT! KEMENANGAN GEMILANG DI ' + (STAGE_SHORT[stageName] || 'ARENA') + '!' : 'JANGAN MENYERAH! BALAS KEKALAHANMU!'));
       TU(subTxt, 240, 50, 5.8, '#ffffff', 'center');
 
-      // Panel Kiri: Showcase Karakter Pemenang (Sprite 32-bit pose WIN + Spotlight)
+      // Panel Kiri: Showcase Karakter Pemenang (Sprite 32-bit pose WIN bersih tanpa cincin bulatan!)
       RR('rgba(10,18,38,.92)', 44, 70, 134, 166, 6, resultWin ? 'rgba(255,212,84,.65)' : 'rgba(130,175,240,.45)', 1.2);
-      // Spotlight lantai emas di bawah kaki pemenang
-      G.fillStyle = resultWin ? 'rgba(255,216,84,0.22)' : 'rgba(100,185,255,0.18)';
-      G.beginPath(); G.ellipse(111, 198, 42, 8, 0, 0, Math.PI * 2); G.fill();
-      G.fillStyle = 'rgba(0,0,0,0.5)';
+      G.fillStyle = 'rgba(0,0,0,0.48)';
       G.beginPath(); G.ellipse(111, 198, 28, 5, 0, 0, Math.PI * 2); G.fill();
       drawKofSprite(winF.id, 111, 196, 1, 'win', pt, { h: 98, seed: 0 });
       RR(hGrad(50, 204, 122, resultWin ? '#e8222a' : '#1868e8', resultWin ? '#980c14' : '#0c2c9c'), 50, 204, 122, 16, 3, '#fff4b8', 0.9);

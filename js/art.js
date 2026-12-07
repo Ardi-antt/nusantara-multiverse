@@ -326,19 +326,7 @@ function drawVolumetric3DKO(img, darkImg, whiteImg, sx, sy, sw, sh, dw, dh, opts
   const totalLift = liftY + bounceZ;
   const shadowFade = Math.max(0.28, 1 - totalLift * 0.012);
 
-  // 1. Cincin Hentakan Lantai
-  if (!noRim && st >= 6 && st <= 28 && liftY < 6) {
-    const p = clamp((st - 6) / 22, 0, 1);
-    const rx = 28 + p * (id === 'jawara' ? 54 : 38);
-    G.save();
-    G.globalAlpha = (1 - p) * 0.45;
-    G.strokeStyle = id === 'jawara' ? '#ffd878' : (id === 'decade' ? '#ff68b8' : (id === 'rebirth' ? '#58d8ff' : '#f4e6c8'));
-    G.lineWidth = 2.0;
-    G.beginPath(); G.ellipse(0, 2, rx, rx * 0.24, 0, 0, Math.PI * 2); G.stroke();
-    G.restore();
-  }
-
-  // 2. Bayangan Kontak Lantai Ringan (tepat di bawah tubuh rebah)
+  // 1. Bayangan Kontak Lantai Ringan (tepat di bawah tubuh rebah — bersih tanpa garis cincin!)
   if (!noRim) {
     G.save();
     G.globalAlpha = 0.36 * shadowFade;
@@ -943,7 +931,7 @@ function drawKofSprite(id, x, y, face, state, st, o) {
     });
   }
 
-  // Efek Charge Ki, Guard, & Selebrasi Kemenangan KHAS tiap karakter!
+  // Efek partikel halus saja (bersih 100% tanpa bulatan atau garis melengkung pada semua karakter!)
   if (!isGhost) {
     G.scale(face, 1);
     if (state === 'win') {
@@ -953,15 +941,6 @@ function drawKofSprite(id, x, y, face, state, st, o) {
           const px = Math.cos(a) * 28, py = -dh * 0.65 + Math.sin(a * 1.5) * 14;
           G.fillStyle = i % 2 ? '#ffe458' : '#ff82c8';
           G.fillRect(px - 2.5, py - 0.8, 5, 1.6); G.fillRect(px - 0.8, py - 2.5, 1.6, 5);
-        }
-      } else if (id === 'raka') {
-        G.strokeStyle = 'rgba(120,210,255,0.62)'; G.lineWidth = 2;
-        G.beginPath(); G.arc(0, -dh * 0.55, 34 + Math.sin(tick * 0.12) * 3, -2.3, -0.8); G.stroke();
-      } else if (id === 'bayu') {
-        G.strokeStyle = 'rgba(130,238,255,0.68)'; G.lineWidth = 1.8;
-        for (let i = 0; i < 2; i++) {
-          const wy = -dh * (0.35 + i * 0.28) + Math.sin(tick * 0.15 + i) * 5;
-          G.beginPath(); G.moveTo(-26, wy); G.quadraticCurveTo(0, wy - 8, 28, wy); G.stroke();
         }
       } else if (id === 'dimas') {
         G.fillStyle = 'rgba(82,255,168,0.65)';
@@ -977,24 +956,13 @@ function drawKofSprite(id, x, y, face, state, st, o) {
           G.fillStyle = '#ffffff';
           G.fillRect(gx - gl, gy - 0.9, gl * 2, 1.8); G.fillRect(gx - 0.9, gy - gl, 1.8, gl * 2);
         }
-      } else if (id === 'jawara') {
-        G.strokeStyle = 'rgba(255,192,48,0.72)'; G.lineWidth = 2.4;
-        G.beginPath(); G.ellipse(0, -4, 30 + Math.sin(tick * 0.18) * 4, 6.5, 0, 0, Math.PI * 2); G.stroke();
-      } else if (id === 'amba_psht') {
-        G.strokeStyle = 'rgba(255,232,140,0.78)'; G.lineWidth = 2.2;
-        G.beginPath(); G.ellipse(0, -4, 32 + Math.sin(tick * 0.16) * 4, 7.0, 0, 0, Math.PI * 2); G.stroke();
-        G.strokeStyle = 'rgba(255,255,255,0.68)'; G.lineWidth = 1.4;
-        G.beginPath(); G.arc(0, -dh * 0.56, 26 + Math.sin(tick * 0.14) * 3, -2.4, -0.7); G.stroke();
       } else if (id === 'amba_jas') {
         for (let i = 0; i < 4; i++) {
           const py = -((tick * 1.2 + i * 22) % Math.round(dh));
           const px = Math.sin(tick * 0.11 + i * 1.8) * 24;
           G.fillStyle = i % 2 ? '#ff2448' : '#ffd858';
-          G.beginPath(); G.ellipse(px, py, 3.2, 1.8, tick * 0.08 + i, 0, Math.PI * 2); G.fill();
+          G.fillRect(px - 2.2, py - 1.2, 4.4, 2.4);
         }
-      } else if (id === 'kratos_old') {
-        G.strokeStyle = 'rgba(104,232,255,0.78)'; G.lineWidth = 2.0;
-        G.beginPath(); G.ellipse(0, -4, 34 + Math.sin(tick * 0.16) * 4, 7.0, 0, 0, Math.PI * 2); G.stroke();
       } else if (id === 'kratos_yng') {
         for (let i = 0; i < 5; i++) {
           const py = -((tick * 1.6 + i * 19) % Math.round(dh));
@@ -1002,9 +970,6 @@ function drawKofSprite(id, x, y, face, state, st, o) {
           G.fillStyle = i % 2 ? '#ff4818' : '#ffe458';
           G.fillRect(px - 2, py - 2, 4, 4);
         }
-      } else if (id === 'uzero') {
-        G.strokeStyle = 'rgba(88,224,255,0.85)'; G.lineWidth = 2.2;
-        G.beginPath(); G.arc(0, -dh * 0.56, 30 + Math.sin(tick * 0.18) * 4, -2.5, -0.6); G.stroke();
       } else if (id === 'thanos') {
         const sCols = ['#b838ff', '#2888ff', '#ff2838', '#ff8818', '#28e868', '#ffe438'];
         for (let i = 0; i < 6; i++) {
@@ -1013,20 +978,13 @@ function drawKofSprite(id, x, y, face, state, st, o) {
           G.fillStyle = sCols[i];
           G.fillRect(gx - 2, gy - 2, 4, 4);
         }
-        G.strokeStyle = 'rgba(184,56,255,0.78)'; G.lineWidth = 2.2;
-        G.beginPath(); G.ellipse(0, -4, 34 + Math.sin(tick * 0.16) * 4, 7.0, 0, 0, Math.PI * 2); G.stroke();
       }
-    } else if (state === 'block' || state === 'cblock') {
-      G.strokeStyle = 'rgba(110,224,255,.68)'; G.lineWidth = 2.2;
-      G.beginPath(); G.arc(dw * 0.32, -dh * 0.52, 20, -1.0, 1.0); G.stroke();
     } else if (state === 'charge') {
       for (let i = 0; i < 6; i++) {
         const ax = Math.sin(tick * 0.6 + i * 1.1) * (dw * 0.42);
         const ay = -((tick * 3 + i * 14) % Math.round(dh));
         R(i % 2 ? 'rgba(90,220,255,.78)' : 'rgba(255,220,70,.82)', ax - 3, ay, 6, 12);
       }
-      G.strokeStyle = 'rgba(110,230,255,.55)'; G.lineWidth = 2;
-      G.beginPath(); G.ellipse(0, -dh * 0.48, dw * 0.52, dh * 0.52, 0, 0, Math.PI * 2); G.stroke();
     }
   }
   G.restore();
