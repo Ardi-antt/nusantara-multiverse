@@ -82,7 +82,30 @@ server.on('connection', sock => { try { sock.setNoDelay(true); } catch (e) { } }
 const wss = new WebSocketServer({ server, maxPayload: 4096, perMessageDeflate: false });
 let queue = [];
 const rooms = new Map(); // code -> { host: ws, ch: string, stage: number }
+const onlineByUid = new Map(); // uid -> ws
+const userDir = new Map(); // uid -> { uid, name, ch, lastSeen }
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function cleanUid(s) {
+  const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  return c.length >= 4 ? c : '';
+}
+function registerUser(ws, uidRaw, nameRaw, chRaw) {
+  const uid = cleanUid(uidRaw) || ws.uid || ('NM' + String(10000 + Math.floor(Math.random() * 89999)));
+  if (ws.uid && ws.uid !== uid && onlineByUid.get(ws.uid) === ws) onlineByUid.delete(ws.uid);
+  ws.uid = uid;
+  if (nameRaw != null) ws.uname = cleanName(nameRaw);
+  else if (!ws.uname) ws.uname = 'PENANTANG';
+  if (chRaw != null) ws.ch = String(chRaw || 'ayu').slice(0, 14);
+  else if (!ws.ch) ws.ch = 'ayu';
+  onlineByUid.set(uid, ws);
+  userDir.set(uid, { uid, name: ws.uname, ch: ws.ch, lastSeen: Date.now() });
+  if (userDir.size > 600) {
+    const oldest = [...userDir.entries()].sort((a, b) => a[1].lastSeen - b[1].lastSeen)[0];
+    if (oldest && !onlineByUid.has(oldest[0])) userDir.delete(oldest[0]);
+  }
+  return uid;
+}
 
 function genRoomCode() {
   for (let tries = 0; tries < 50; tries++) {
@@ -181,11 +204,98 @@ wss.on('connection', ws => {
     let m;
     try { m = JSON.parse(text); } catch (e) { return; }
 
+    if (m.t === 'reg') {
+      const uid = registerUser(ws, m.uid, m.name, m.ch);
+      send(ws, { t: 'reg_ok', uid, name: ws.uname });
+      return;
+    }
+    if (m.t === 'search_user') {
+      const q = String(m.q || '').trim().toLowerCase().slice(0, 24);
+      const qUp = q.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const res = [];
+      for (const [uid, info] of userDir.entries()) {
+        if (uid === ws.uid) continue;
+        const live = onlineByUid.get(uid);
+        const isOnline = !!(live && live.readyState === 1 && live.isAlive !== false);
+        const nm = (isOnline && live.uname) ? live.uname : info.name;
+        const ch = (isOnline && live.ch) ? live.ch : info.ch;
+        if (!q || nm.toLowerCase().includes(q) || (qUp && uid.includes(qUp))) {
+          res.push({ uid, name: nm, ch, online: isOnline, inMatch: !!(isOnline && live.peer) });
+        }
+      }
+      res.sort((a, b) => (b.online - a.online) || (a.inMatch - b.inMatch) || a.name.localeCompare(b.name));
+      send(ws, { t: 'search_res', q: m.q || '', list: res.slice(0, 14) });
+      return;
+    }
+    if (m.t === 'friends_status') {
+      const uids = Array.isArray(m.uids) ? m.uids.slice(0, 50) : [];
+      const map = {};
+      for (const rawId of uids) {
+        const uid = cleanUid(rawId);
+        if (!uid) continue;
+        const live = onlineByUid.get(uid);
+        const info = userDir.get(uid);
+        const isOnline = !!(live && live.readyState === 1 && live.isAlive !== false);
+        map[uid] = {
+          uid,
+          name: (isOnline && live.uname) ? live.uname : (info ? info.name : ''),
+          ch: (isOnline && live.ch) ? live.ch : (info ? info.ch : ''),
+          online: isOnline,
+          inMatch: !!(isOnline && live.peer)
+        };
+      }
+      send(ws, { t: 'friends_res', map });
+      return;
+    }
+    if (m.t === 'friend_add') {
+      const toUid = cleanUid(m.toUid);
+      registerUser(ws, m.uid || ws.uid, m.name || ws.uname, m.ch || ws.ch);
+      const target = toUid ? onlineByUid.get(toUid) : null;
+      if (target && target !== ws && target.readyState === 1) {
+        send(target, { t: 'friend_added', from: { uid: ws.uid, name: ws.uname, ch: ws.ch } });
+      }
+      return;
+    }
+    if (m.t === 'mabar_invite') {
+      const toUid = cleanUid(m.toUid);
+      registerUser(ws, m.uid || ws.uid, m.name || ws.uname, m.ch || ws.ch);
+      const target = toUid ? onlineByUid.get(toUid) : null;
+      if (!target || target.readyState !== 1) {
+        send(ws, { t: 'mabar_err', msg: 'Teman sedang offline.' });
+        return;
+      }
+      if (target === ws) {
+        send(ws, { t: 'mabar_err', msg: 'Tidak bisa mengajak diri sendiri.' });
+        return;
+      }
+      if (target.peer) {
+        send(ws, { t: 'mabar_err', msg: (target.uname || 'Teman') + ' sedang bertarung.' });
+        return;
+      }
+      cleanupWaiting(ws);
+      leavePeer(ws);
+      const stg = Number.isInteger(m.stage) && m.stage >= 0 && m.stage < 12 ? m.stage : -1;
+      const code = genRoomCode();
+      ws.roomCode = code;
+      rooms.set(code, { host: ws, ch: ws.ch, uname: ws.uname, uid: ws.uid, stage: stg, invitedUid: target.uid, createdAt: Date.now() });
+      send(ws, { t: 'room_created', code, stage: stg, invitedName: target.uname, invitedUid: target.uid });
+      send(target, { t: 'mabar_invite', code, fromUid: ws.uid, fromName: ws.uname, fromCh: ws.ch, stage: stg });
+      broadcastOnline();
+      return;
+    }
+    if (m.t === 'mabar_decline') {
+      const code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      const rm = code ? rooms.get(code) : null;
+      if (rm && rm.host && rm.host.readyState === 1) {
+        send(rm.host, { t: 'mabar_declined', byName: ws.uname || 'Teman', code });
+      }
+      return;
+    }
+
     if (m.t === 'find') {
       cleanupWaiting(ws);
       leavePeer(ws);
-      ws.ch = String(m.ch || 'ayu').slice(0, 12);
-      ws.uname = cleanName(m.name);
+      registerUser(ws, m.uid || ws.uid, m.name, m.ch);
       const now = Date.now();
       let other = null;
       while (queue.length) {
@@ -200,8 +310,8 @@ wss.on('connection', ws => {
         const stage = (Math.random() * 12) | 0;
         ws.peer = other; other.peer = ws;
         createMatch(other, ws);
-        send(other, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname });
-        send(ws, { t: 'match', side: 1, seed, stage, opp: other.ch, oppName: other.uname || 'PENANTANG' });
+        send(other, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname, oppUid: ws.uid || '' });
+        send(ws, { t: 'match', side: 1, seed, stage, opp: other.ch, oppName: other.uname || 'PENANTANG', oppUid: other.uid || '' });
       } else {
         queue.push(ws);
         send(ws, { t: 'wait' });
@@ -210,12 +320,11 @@ wss.on('connection', ws => {
     } else if (m.t === 'create_room') {
       cleanupWaiting(ws);
       leavePeer(ws);
-      ws.ch = String(m.ch || 'ayu').slice(0, 12);
-      ws.uname = cleanName(m.name);
+      registerUser(ws, m.uid || ws.uid, m.name, m.ch);
       const stg = Number.isInteger(m.stage) && m.stage >= 0 && m.stage < 12 ? m.stage : -1;
       const code = genRoomCode();
       ws.roomCode = code;
-      rooms.set(code, { host: ws, ch: ws.ch, uname: ws.uname, stage: stg, createdAt: Date.now() });
+      rooms.set(code, { host: ws, ch: ws.ch, uname: ws.uname, uid: ws.uid, stage: stg, createdAt: Date.now() });
       send(ws, { t: 'room_created', code, stage: stg });
       broadcastOnline();
     } else if (m.t === 'join_room') {
@@ -237,8 +346,7 @@ wss.on('connection', ws => {
         send(ws, { t: 'room_err', msg: 'Tidak bisa masuk ke room buatan sendiri.' });
         return;
       }
-      ws.ch = String(m.ch || 'ayu').slice(0, 12);
-      ws.uname = cleanName(m.name);
+      registerUser(ws, m.uid || ws.uid, m.name, m.ch);
       const host = rm.host;
       rooms.delete(code);
       host.roomCode = null;
@@ -246,8 +354,8 @@ wss.on('connection', ws => {
       const stage = (rm.stage >= 0 && rm.stage < 12) ? rm.stage : ((Math.random() * 12) | 0);
       ws.peer = host; host.peer = ws;
       createMatch(host, ws);
-      send(host, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname, room: code });
-      send(ws, { t: 'match', side: 1, seed, stage, opp: rm.ch, oppName: rm.uname || 'PENANTANG', room: code });
+      send(host, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname, oppUid: ws.uid || '', room: code });
+      send(ws, { t: 'match', side: 1, seed, stage, opp: rm.ch, oppName: rm.uname || 'PENANTANG', oppUid: rm.uid || '', room: code });
       broadcastOnline();
     } else if (m.t === 'cancel') {
       if (!ws.peer) cleanupWaiting(ws);
@@ -292,6 +400,7 @@ wss.on('connection', ws => {
   });
 
   ws.on('close', () => {
+    if (ws.uid && onlineByUid.get(ws.uid) === ws) onlineByUid.delete(ws.uid);
     cleanupWaiting(ws);
     leavePeer(ws);
     broadcastOnline();

@@ -294,6 +294,95 @@
   }
   #room-code-input:focus, #pvp-name-input:focus { border-color:#ffe45a; box-shadow:0 0 18px rgba(255,228,90,.75); }
   #room-code-input::placeholder, #pvp-name-input::placeholder { color:rgba(160,215,245,.48); letter-spacing:1px; font-size:clamp(9px, 2.2vh, 12px); }
+
+  /* ===== MODAL TEMAN & MABAR PVP ONLINE (RESPONSIF, RAPI, ZERO OVERLAP!) ===== */
+  #friends-ui {
+    position:fixed; inset:0; z-index:37; display:none;
+    background:rgba(4, 9, 24, 0.86); backdrop-filter:blur(3px);
+    align-items:center; justify-content:center; padding:10px; box-sizing:border-box;
+    pointer-events:auto; touch-action:manipulation;
+  }
+  #friends-ui.show { display:flex; }
+  #friends-card {
+    width:min(95vw, 490px); max-height:92vh; display:flex; flex-direction:column; gap:8px;
+    padding:12px 14px; box-sizing:border-box;
+    background:linear-gradient(180deg, rgba(12,24,52,0.98), rgba(6,12,28,0.99));
+    border:2px solid #38e8ff; border-radius:13px;
+    box-shadow:0 12px 38px rgba(0,0,0,0.88), 0 0 22px rgba(44,232,255,0.28);
+    color:#eef6ff; font-family:'Segoe UI',system-ui,sans-serif;
+  }
+  .fr-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .fr-title { font-weight:900; font-size:clamp(12px, 3vh, 15px); color:#ffe45a; letter-spacing:.5px; }
+  .fr-close {
+    border:1.5px solid #ff8890; background:#5a1420; color:#ffe6e8; border-radius:7px;
+    padding:5px 10px; font-weight:900; font-size:11px; cursor:pointer;
+  }
+  .fr-me {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    background:rgba(8,16,38,0.88); border:1px solid rgba(255,224,102,0.45); border-radius:8px;
+    padding:6px 10px; font-size:11.5px;
+  }
+  .fr-me b { color:#ffe868; }
+  .fr-me .fr-id { color:#58f0ff; font-family:monospace; font-weight:900; letter-spacing:1px; }
+  .fr-copy {
+    border:1px solid #58e8ff; background:#143868; color:#dff8ff; border-radius:6px;
+    padding:4px 9px; font-size:11px; font-weight:800; cursor:pointer;
+  }
+  .fr-search { display:flex; gap:6px; }
+  .fr-search input {
+    flex:1; min-width:0; padding:7px 10px; border-radius:8px; font-size:12.5px; font-weight:700;
+    color:#fff; background:rgba(5,12,28,0.96); border:1.5px solid #48b8ff; outline:none;
+    user-select:text; -webkit-user-select:text;
+  }
+  .fr-search input:focus { border-color:#ffe45a; }
+  .fr-search button {
+    border:1.5px solid #78f0ff; background:linear-gradient(180deg,#1c7ce0,#0e428c); color:#fff;
+    border-radius:8px; padding:7px 12px; font-weight:900; font-size:12px; cursor:pointer; white-space:nowrap;
+  }
+  .fr-msg { font-size:11.5px; font-weight:800; color:#78ffb8; min-height:15px; }
+  .fr-msg.err { color:#ff8288; }
+  .fr-body { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:2px; min-height:90px; }
+  .fr-sec-lbl { font-size:10.5px; font-weight:900; color:#8ad8ff; letter-spacing:.6px; margin-top:2px; }
+  .fr-list { display:flex; flex-direction:column; gap:6px; }
+  .fr-row {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:rgba(14,26,56,0.92); border:1px solid rgba(110,175,245,0.34); border-radius:8px;
+    padding:7px 10px;
+  }
+  .fr-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .fr-name { font-size:12.5px; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fr-sub { font-size:10.5px; font-weight:700; color:#9cc8ec; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .fr-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#6c7c98; }
+  .fr-dot.on { background:#34ff9a; box-shadow:0 0 6px #34ff9a; }
+  .fr-dot.busy { background:#ffb838; }
+  .fr-acts { display:flex; gap:5px; flex-shrink:0; }
+  .fr-btn {
+    border-radius:6px; padding:5px 9px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap;
+    border:1.2px solid #88d8ff; background:#163868; color:#fff;
+  }
+  .fr-btn.mabar { border-color:#ffe468; background:linear-gradient(180deg,#e89214,#9e4608); color:#fff; }
+  .fr-btn.mabar:disabled { opacity:.42; cursor:not-allowed; }
+  .fr-btn.add { border-color:#78ffb8; background:linear-gradient(180deg,#1c9c56,#0e5830); color:#fff; }
+  .fr-btn.del { border-color:#ff7888; background:#581824; color:#ffd6dc; padding:5px 7px; }
+  .fr-empty { font-size:11.5px; color:#8ca8cc; text-align:center; padding:12px 6px; background:rgba(6,12,28,0.55); border-radius:8px; }
+
+  /* ===== NOTIFIKASI UNDANGAN MABAR MASUK ===== */
+  #invite-ui {
+    position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:42; display:none;
+    width:min(94vw, 390px); padding:10px 12px; box-sizing:border-box;
+    background:linear-gradient(180deg, rgba(20,34,72,0.98), rgba(10,18,42,0.99));
+    border:2px solid #ffe066; border-radius:11px;
+    box-shadow:0 8px 28px rgba(0,0,0,0.85), 0 0 18px rgba(255,212,84,0.38);
+    color:#fff; font-family:'Segoe UI',system-ui,sans-serif;
+    pointer-events:auto; touch-action:manipulation;
+  }
+  #invite-ui.show { display:block; }
+  .inv-top { font-size:12px; font-weight:900; color:#ffe860; margin-bottom:3px; }
+  .inv-desc { font-size:11.5px; font-weight:700; color:#dcf2ff; margin-bottom:8px; }
+  .inv-btns { display:flex; gap:8px; }
+  .inv-btns button { flex:1; padding:7px 10px; border-radius:7px; font-weight:900; font-size:11.5px; cursor:pointer; }
+  #inv-accept { border:1.5px solid #a8ffbe; background:linear-gradient(180deg,#28c858,#147c34); color:#fff; }
+  #inv-decline { border:1.5px solid #ff8890; background:#5c1824; color:#ffe0e4; }
 </style>
 </head>
 <body>
@@ -319,6 +408,39 @@
     </div>
   </div>
 </div>
+<div id="friends-ui" role="dialog" aria-modal="true" aria-label="Teman dan Mabar PvP">
+  <div id="friends-card">
+    <div class="fr-head">
+      <div class="fr-title">&#128101; TEMAN &amp; MABAR ONLINE</div>
+      <button type="button" class="fr-close" id="fr-close-btn">&#10005; TUTUP</button>
+    </div>
+    <div class="fr-me">
+      <div>Kamu: <b id="fr-my-name">PLAYER</b> &bull; ID: <span class="fr-id" id="fr-my-id">NM00000</span></div>
+      <button type="button" class="fr-copy" id="fr-copy-id">&#128203; SALIN ID</button>
+    </div>
+    <div class="fr-search">
+      <input id="fr-search-input" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Cari Username atau ID Player (cth: NM48291)...">
+      <button type="button" id="fr-search-btn">&#128269; CARI</button>
+    </div>
+    <div class="fr-msg" id="fr-msg"></div>
+    <div class="fr-body">
+      <div id="fr-res-wrap" style="display:none">
+        <div class="fr-sec-lbl">HASIL PENCARIAN PEMAIN</div>
+        <div class="fr-list" id="fr-res-list"></div>
+      </div>
+      <div class="fr-sec-lbl">DAFTAR TEMAN (<span id="fr-count">0</span>)</div>
+      <div class="fr-list" id="fr-list"></div>
+    </div>
+  </div>
+</div>
+<div id="invite-ui" role="alertdialog" aria-label="Undangan Mabar">
+  <div class="inv-top">&#9876; UNDANGAN MABAR MASUK!</div>
+  <div class="inv-desc" id="inv-desc">Teman mengajakmu bertarung!</div>
+  <div class="inv-btns">
+    <button type="button" id="inv-accept">&#10004; TERIMA &amp; MABAR</button>
+    <button type="button" id="inv-decline">&#10005; TOLAK</button>
+  </div>
+</div>
 <div id="intro-overlay" aria-label="Intro Nusantara Multiverse">
   <div id="intro-bezel-l" class="intro-bezel" aria-hidden="true"><img src="assets/ui/bezel_left.jpg?v=3" alt=""></div>
   <div id="intro-stage">
@@ -329,7 +451,7 @@
 </div>
 <div id="start">
   <h1>NUSANTARA MULTIVERSE</h1>
-  <h2>ARCADE FIGHTER CROSSOVER • 23 PETARUNG</h2>
+  <h2>ARCADE FIGHTER CROSSOVER • 27 PETARUNG</h2>
   <div class="btn">&#9654; SENTUH UNTUK MAIN FULL LAYAR</div>
   <div class="hint">Game otomatis memenuhi layar HP kamu dalam mode <b>landscape</b>. Sentuh layar untuk mengaktifkan <b>full layar &amp; suara</b>.</div>
 </div>
@@ -414,14 +536,14 @@
       <button type="button" id="hud-save-btn">&#10004; SIMPAN</button>
     </div>
   </div>
-<script src="js/core.js?v=44"></script>
+<script src="js/core.js?v=45"></script>
 <script src="js/art.js?v=46"></script>
 <script src="js/stages.js?v=37"></script>
 <script src="js/fighter.js?v=50"></script>
 <script src="js/warlok.js?v=38"></script>
 <script src="js/story.js?v=41"></script>
-<script src="js/net.js?v=46"></script>
-<script src="js/scenes.js?v=59"></script>
+<script src="js/net.js?v=47"></script>
+<script src="js/scenes.js?v=60"></script>
 <script src="js/mobile.js?v=28"></script>
 </body>
 </html>

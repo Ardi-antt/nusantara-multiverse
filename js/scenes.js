@@ -1061,9 +1061,10 @@ function OnlineSelectScene() {
   const cellRect = i => ({ x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch });
 
   const modeBtns = [
-    { id: 'quick', x: 174, y: 186, w: 92, h: 46, title: 'CARI ACAK', sub: 'QUICK MATCH', c1: '#1888e8', c2: '#0c3c8a', bd: '#6ce8ff', ic: '⚡' },
-    { id: 'create', x: 272, y: 186, w: 92, h: 46, title: 'BUAT ROOM', sub: 'KODE ROOM', c1: '#e88e18', c2: '#8a3c0c', bd: '#ffe066', ic: '🏠' },
-    { id: 'join', x: 370, y: 186, w: 92, h: 46, title: 'GABUNG ROOM', sub: inviteCode ? ('KODE: ' + inviteCode) : 'MASUK KODE', c1: '#a028e0', c2: '#4c107c', bd: '#e890ff', ic: '🔑' }
+    { id: 'quick',   x: 172, y: 185, w: 69, h: 47, title: 'CARI ACAK', sub: 'QUICK MATCH', c1: '#1888e8', c2: '#0c3c8a', bd: '#6ce8ff', ic: '⚡' },
+    { id: 'friends', x: 246, y: 185, w: 69, h: 47, title: 'MABAR',     sub: 'TEMAN & ID',  c1: '#18a868', c2: '#0a5232', bd: '#78ffb8', ic: '👥' },
+    { id: 'create',  x: 320, y: 185, w: 69, h: 47, title: 'BUAT ROOM', sub: 'KODE ROOM',   c1: '#e88e18', c2: '#8a3c0c', bd: '#ffe066', ic: '🏠' },
+    { id: 'join',    x: 394, y: 185, w: 69, h: 47, title: 'GABUNG',    sub: inviteCode ? ('KODE:' + inviteCode.slice(0, 5)) : 'MASUK KODE', c1: '#a028e0', c2: '#4c107c', bd: '#e890ff', ic: '🔑' }
   ];
 
   function submitUsername(rawVal) {
@@ -1099,13 +1100,26 @@ function OnlineSelectScene() {
     sel = (idx + ids.length) % ids.length;
     sfx('select');
     voiceLine(ids[sel], 'atk');
+    if (Net.isOpen() && Net.registerSelf) Net.registerSelf(ids[sel]);
   }
-  function launchOnline(action) {
+  function launchOnline(action, extra) {
     if (!uname || uname.length < 3) { openNamePrompt(); sfx('hurt'); return; }
     if (typeof setNameInputUI === 'function') setNameInputUI(false);
+    if (action === 'friends') {
+      sfx('ok');
+      if (typeof openFriendsUI === 'function') {
+        openFriendsUI(ids[sel], (toUid, toName) => {
+          launchOnline('mabar_invite', { toUid, toName });
+        });
+      }
+      return;
+    }
+    if (typeof closeFriendsUI === 'function') closeFriendsUI();
+    if (typeof hideIncomingInvite === 'function') hideIncomingInvite();
     sfx('lock');
     voiceLine(ids[sel], 'win');
-    go(LobbyScene(ids[sel], { action, initCode: action === 'join' ? inviteCode : '' }));
+    const opts = Object.assign({ action, initCode: action === 'join' ? inviteCode : '' }, extra || {});
+    go(LobbyScene(ids[sel], opts));
   }
 
   return {
@@ -1113,14 +1127,26 @@ function OnlineSelectScene() {
       enterT = 0; swapT = 0;
       musicMode = 'calm'; setTouchMode('none');
       if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+      if (typeof closeFriendsUI === 'function') closeFriendsUI();
       window.onFightEvent = null;
       uname = typeof getPlayerName === 'function' ? getPlayerName() : '';
       editName = uname.length < 3;
       if (typeof setNameInputUI === 'function') setNameInputUI(editName, uname, submitUsername, cancelUsername);
-      if (!Net.isOpen()) Net.connect(() => { }, () => { });
+      if (typeof handleSocialMessage === 'function') Net.onsocial = handleSocialMessage;
+      if (typeof setInviteAcceptHandler === 'function') {
+        setInviteAcceptHandler(inv => {
+          if (inv && inv.code) launchOnline('join_direct', { initCode: inv.code });
+        });
+      }
+      if (!Net.isOpen()) Net.connect(() => { if (Net.registerSelf) Net.registerSelf(ids[sel]); }, () => { });
+      else if (Net.registerSelf) Net.registerSelf(ids[sel]);
     },
     update() {
       enterT++; swapT++;
+      if (typeof isFriendsUIOpen === 'function' && isFriendsUIOpen()) {
+        if (hit('back')) { closeFriendsUI(); sfx('select'); }
+        return;
+      }
       if (editName) {
         if (hit('back')) { cancelUsername(); return; }
         return;
@@ -1134,9 +1160,10 @@ function OnlineSelectScene() {
       if (hit('up')) pickSel(sel >= 7 ? sel - 7 : Math.min(ids.length - 1, sel + 21));
       if (hit('down')) pickSel(sel + 7 < ids.length ? sel + 7 : sel % 7);
       if (pressed['Digit1']) { launchOnline('quick'); return; }
-      if (pressed['Digit2']) { launchOnline('create'); return; }
-      if (pressed['Digit3']) { launchOnline('join'); return; }
-      if (hit('back')) { if (typeof setNameInputUI === 'function') setNameInputUI(false); Net.close(); go(MenuScene()); return; }
+      if (pressed['Digit2']) { launchOnline('friends'); return; }
+      if (pressed['Digit3']) { launchOnline('create'); return; }
+      if (pressed['Digit4']) { launchOnline('join'); return; }
+      if (hit('back')) { if (typeof setNameInputUI === 'function') setNameInputUI(false); if (typeof closeFriendsUI === 'function') closeFriendsUI(); Net.close(); go(MenuScene()); return; }
       if (hit('ok')) { launchOnline(inviteCode ? 'join' : 'quick'); return; }
 
       modeHover = -1;
@@ -1145,9 +1172,9 @@ function OnlineSelectScene() {
         if (mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h) modeHover = i;
       }
       if (mouse.click) {
-        if (mouse.x >= 10 && mouse.x <= 68 && mouse.y >= 8 && mouse.y <= 28) { if (typeof setNameInputUI === 'function') setNameInputUI(false); sfx('select'); Net.close(); go(MenuScene()); return; }
-        // Pill Username di header kiri (x:74..166, y:8..28) -> Ganti Username
-        if (mouse.x >= 74 && mouse.x <= 168 && mouse.y >= 8 && mouse.y <= 28) { openNamePrompt(); sfx('select'); return; }
+        if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 7 && mouse.y <= 27) { if (typeof setNameInputUI === 'function') setNameInputUI(false); if (typeof closeFriendsUI === 'function') closeFriendsUI(); sfx('select'); Net.close(); go(MenuScene()); return; }
+        // Pill Username + ID di header kiri (x:63..184, y:7..27) -> Ganti Username
+        if (mouse.x >= 63 && mouse.x <= 184 && mouse.y >= 7 && mouse.y <= 27) { openNamePrompt(); sfx('select'); return; }
         if (mouse.x >= 406 && mouse.x <= 466 && mouse.y >= 42 && mouse.y <= 57) { pickSel(rndi(0, ids.length - 1)); return; }
         if (mouse.x >= 18 && mouse.x <= 150 && mouse.y >= 237 && mouse.y <= 254) { showMoves = true; sfx('ok'); return; }
         for (let i = 0; i < ids.length; i++) {
@@ -1175,25 +1202,27 @@ function OnlineSelectScene() {
       for (let x = (tick * 0.35) % 24; x < W; x += 24) { G.beginPath(); G.moveTo(x, 0); G.lineTo(x, H); G.stroke(); }
       for (let y = 0; y < H; y += 20) { G.beginPath(); G.moveTo(0, y); G.lineTo(W, y); G.stroke(); }
 
-      // Header Esports Cyber Bar + Pill Username Pemain — meluncur turun mulus
+      // Header Esports Cyber Bar + Pill Username & ID Player — rapi tanpa tumpang tindih!
       const hdP = easeOutCubic(animP(enterT, 0, 16));
+      const myUid = typeof getPlayerId === 'function' ? getPlayerId() : 'NM00000';
       withUIAnim(hdP, 0, -(1 - hdP) * 28, 1, 240, 17, () => {
         R('rgba(4,10,26,.94)', 0, 0, W, 34);
         R('#2ce8ff', 0, 33, W, 1.5);
-        RR(vGrad(10, 8, 20, '#3a4a6e', '#1c243a'), 10, 8, 58, 20, 5, '#8ad8ff', 1.2);
-        TU('◀ MENU', 39, 13.5, 6.4, '#fff', 'center');
-        // Pill Username (klik untuk ganti)
-        RR('rgba(28,22,52,.92)', 74, 8, 94, 20, 5, '#ffe066', 1.1);
-        TU('✎ ' + (uname || 'BUAT NAMA'), 121, 13.5, 5.6, '#ffe878', 'center');
-        outlined('PVP ONLINE', 248, 4, 12.0, '#48f0ff', 'center', '#082458');
-        TU('ARENA ESPORTS • QUICK MATCH & ROOM', 248, 22, 5.0, '#b8e8ff', 'center');
+        RR(vGrad(6, 7, 20, '#3a4a6e', '#1c243a'), 6, 7, 52, 20, 5, '#8ad8ff', 1.2);
+        TU('◀ MENU', 32, 13.5, 5.6, '#fff', 'center');
+        // Pill Username + ID Player (klik untuk ganti nama)
+        RR('rgba(28,22,52,.94)', 63, 6, 121, 22, 5, '#ffe066', 1.1);
+        TU('✎ ' + (uname || 'BUAT NAMA').slice(0, 12), 123.5, 8.5, 5.1, '#ffe878', 'center', null);
+        TU('ID: ' + myUid, 123.5, 18.2, 4.5, '#68f0ff', 'center', null);
+        outlinedUI('PVP ONLINE', 255, 4.5, 10.2, '#48f0ff', 'center', '#082458');
+        TU('TEMAN • MABAR • ROOM', 255, 20.5, 4.6, '#b8e8ff', 'center', null);
         drawPingBadge(326, 7, 56, 21);
         const onlineCnt = Net.online || 1;
-        RR('rgba(8,36,42,.92)', 386, 7, 84, 21, 6, '#34ff9a', 1.2);
+        RR('rgba(8,36,42,.92)', 386, 7, 88, 21, 6, '#34ff9a', 1.2);
         G.fillStyle = (tick >> 4) & 1 ? '#34ff9a' : '#9cffcc';
         G.beginPath(); G.arc(395, 17.5, 3, 0, Math.PI * 2); G.fill();
-        TU(onlineCnt + ' ONLINE', 402, 10, 6.0, '#88ffc8');
-        TU((Net.rooms || 0) + ' ROOM AKTIF', 402, 18.5, 5.2, '#78d8ff');
+        TU(onlineCnt + ' ONLINE', 402, 10, 5.8, '#88ffc8');
+        TU((Net.rooms || 0) + ' ROOM AKTIF', 402, 18.5, 4.9, '#78d8ff');
       });
 
       // ===== PANEL KIRI: SHOWCASE FULL-BODY PETARUNG PILIHANMU (meluncur dari kiri) =====
@@ -1277,23 +1306,23 @@ function OnlineSelectScene() {
         }
 
         modeBtns.forEach((b, i) => {
-          const mp = animP(enterT, 14 + i * 4, 16);
+          const mp = animP(enterT, 14 + i * 3, 16);
           const hi = modeHover === i || (inviteCode && b.id === 'join');
           const lift = (1 - easeOutBack(mp)) * 22 + (hi ? -2.2 : 0);
           withUIAnim(easeOutCubic(mp), 0, lift, hi ? 1.03 : 1, b.x + b.w / 2, b.y + b.h / 2, () => {
-            RR(vGrad(b.x, b.y, b.h, b.c1, b.c2), b.x, b.y, b.w, b.h, 7, hi ? '#ffffff' : b.bd, hi ? 2.2 : 1.4);
-            RR('rgba(255,255,255,.16)', b.x + 3, b.y + 2, b.w - 6, 11, 4);
-            TU(b.ic, b.x + b.w / 2, b.y + 5, 10, '#ffffff', 'center');
-            TU(b.title, b.x + b.w / 2, b.y + 21, 6.2, '#ffffff', 'center');
-            TU(b.sub, b.x + b.w / 2, b.y + 33, 5.0, '#e8f8ff', 'center');
+            RR(vGrad(b.x, b.y, b.h, b.c1, b.c2), b.x, b.y, b.w, b.h, 6, hi ? '#ffffff' : b.bd, hi ? 2.0 : 1.3);
+            RR('rgba(255,255,255,.15)', b.x + 3, b.y + 2, b.w - 6, 10, 3);
+            TU(b.ic, b.x + b.w / 2, b.y + 5, 9.5, '#ffffff', 'center');
+            TU(b.title, b.x + b.w / 2, b.y + 21, 5.5, '#ffffff', 'center', null);
+            TU(b.sub, b.x + b.w / 2, b.y + 32.5, 4.4, '#e8f8ff', 'center', null);
           });
         });
 
         const mob = isMobileUI();
         TU(mob
-          ? 'SENTUH PETARUNG, LALU PILIH CARI ACAK / BUAT ROOM / GABUNG ROOM'
-          : 'WASD / KLIK: PILIH PETARUNG   •   [1] CARI ACAK  •  [2] BUAT ROOM  •  [3] GABUNG',
-          318, 241, 5.3, '#a8d8ff', 'center');
+          ? 'PILIH PETARUNG, LALU TAP CARI ACAK / MABAR / BUAT ROOM / GABUNG'
+          : '[1] CARI ACAK   •   [2] MABAR TEMAN   •   [3] BUAT ROOM   •   [4] GABUNG',
+          318, 241, 4.5, '#a8d8ff', 'center', null);
       });
       const mob = isMobileUI();
 
@@ -2042,6 +2071,14 @@ function FightScene(cfg) {
   let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundStartMs = 0, fightElapsedMs = 0, lastClockTs = 0;
   let readySentRd = 0, sendSeq = 0, lastOppSeq = 0, oppLastPktAt = 0, lastSentVxSign = 0, finQueued = 0;
   let roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
+  let oppAddedFriend = !!(online && cfg.oppUid && typeof isFriend === 'function' && isFriend(cfg.oppUid));
+  function addOppAsFriend() {
+    if (!online || !cfg.oppUid || oppAddedFriend) return;
+    if (typeof addFriendLocal === 'function' && addFriendLocal({ uid: cfg.oppUid, name: cfg.oppName || 'PENANTANG', ch: cfg.opp })) {
+      oppAddedFriend = true;
+      sfx('ok');
+    }
+  }
   let camX3d = 0, camZoom = 1.0, fatalityDone = false, finishWinner = -1, finishX = 240, crowdCool = 0;
   let finData = null;
 
@@ -2960,11 +2997,18 @@ function FightScene(cfg) {
       ];
     }
     if (online) {
-      return [
-        { label: 'CARI LAWAN LAGI', ic: '⚡', acc: 'gold', fn: rematch },
-        { label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect },
-        { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
-      ];
+      const arr = [{ label: 'CARI LAWAN LAGI', ic: '⚡', acc: 'gold', fn: rematch }];
+      if (cfg.oppUid) {
+        arr.push({
+          label: oppAddedFriend ? '✓ SUDAH BERTEMAN' : ('+ TAMBAH TEMAN (' + cfg.oppUid + ')'),
+          ic: oppAddedFriend ? '✓' : '👥',
+          acc: oppAddedFriend ? 'purple' : 'gold',
+          fn: () => { if (!oppAddedFriend) addOppAsFriend(); }
+        });
+      }
+      arr.push({ label: 'KEMBALI KE PILIHAN CHAR', ic: '★', acc: 'purple', fn: goCharSelect });
+      arr.push({ label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow });
+      return arr;
     }
     return [
       { label: resultWin ? 'LANJUTKAN CERITA' : 'ULANGI BAB INI', ic: '▶', acc: 'gold', fn: leave },
@@ -3176,6 +3220,8 @@ function FightScene(cfg) {
           if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 124 && mouse.y <= 148) { if (typeof nextBGM === 'function') nextBGM(); return; }
           // Row 3: SILENT / NYALAKAN MUSIK BGM (110..370) di y: 154..176
           if (mouse.x >= 110 && mouse.x <= 370 && mouse.y >= 154 && mouse.y <= 176) { if (typeof toggleBGM === 'function') toggleBGM(); return; }
+          // Row 4 (khusus PVP Online): TAMBAH LAWAN SEBAGAI TEMAN (110..370) di y: 180..200
+          if (online && cfg.oppUid && mouse.x >= 110 && mouse.x <= 370 && mouse.y >= 180 && mouse.y <= 200) { addOppAsFriend(); return; }
         }
         if (hit('ok')) { confirm = false; leave(); return; }
         if (!online) return;
@@ -3367,9 +3413,12 @@ function FightScene(cfg) {
             if (hit('down') || hit('right')) { endSel = (endSel + 1) % items.length; sfx('select'); }
           }
           if (mouse.click) {
+            const stepY = items.length >= 4 ? 23 : 30;
+            const startY = items.length >= 4 ? 134 : 138;
+            const btnH = items.length >= 4 ? 20 : 24;
             for (let i = 0; i < items.length; i++) {
-              const by = 138 + i * 30;
-              if (mouse.x >= 188 && mouse.x <= 434 && mouse.y >= by && mouse.y <= by + 24) {
+              const by = startY + i * stepY;
+              if (mouse.x >= 188 && mouse.x <= 434 && mouse.y >= by && mouse.y <= by + btnH) {
                 endSel = i; items[i].fn(); break;
               }
             }
@@ -3756,28 +3805,37 @@ function FightScene(cfg) {
       drawPortrait(opp.id, 392, 78, 34, '#4cc8ff');
       TU(online ? '2P' : 'CPU', 409, 114, 5.2, '#88d8ff', 'center', null);
 
-      TU(me.ch.name, 266, 77, 6.2, '#ffe898', 'center', null);
-      TU(opp.ch.name, 356, 77, 6.2, '#b8e4ff', 'center', null);
+      TU(me.ch.name, 266, 77, 6.0, '#ffe898', 'center', null);
+      TU(online && cfg.oppName ? cfg.oppName : opp.ch.name, 356, 77, 6.0, '#b8e4ff', 'center', null);
       outlined(me.wins + ' - ' + opp.wins, 311, 88, 16, '#ffffff', 'center', '#1634a8');
-      TU('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA'), 311, 112, 5.3, '#9ad4ff', 'center', null);
+      TU(online && cfg.oppUid ? ('LAWAN ID: ' + cfg.oppUid + '  •  ' + (STAGE_SHORT[stageName] || 'ARENA')) : ('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA')), 311, 112, 4.9, '#9ad4ff', 'center', null);
 
-      // Panel Kanan Bawah: 3 Tombol Aksi Interaktif (termasuk KEMBALI KE PILIHAN CHAR!)
+      // Panel Kanan Bawah: 3–4 Tombol Aksi Interaktif (rapi anti-tumpang tindih!)
+      const stepY = items.length >= 4 ? 23 : 30;
+      const startY = items.length >= 4 ? 134 : 138;
+      const btnH = items.length >= 4 ? 20 : 24;
       items.forEach((it, i) => {
-        gBtn(188, 138 + i * 30, 246, 24, endSel === i, it.label, it.ic, it.acc);
+        gBtn(188, startY + i * stepY, 246, btnH, endSel === i, it.label, it.ic, it.acc);
       });
       TU(isMobileUI() ? 'SENTUH SALAH SATU TOMBOL DI ATAS' : 'W/S : PILIH MENU   •   ENTER / KLIK : KONFIRMASI   •   ESC : KELUAR', 311, 232, 4.9, '#bcd4f4', 'center', null);
     }
     if (confirm) {
       const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK', sub: '' };
       const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
-      dim(.68); box(96, 66, 288, 138, '#ffd454');
-      TU('JEDA PERTANDINGAN', 240, 75, 9.5, '#ffe45a', 'center');
+      const hasOppAdd = !!(online && cfg.oppUid);
+      dim(.68); box(96, 62, 288, hasOppAdd ? 162 : 142, '#ffd454');
+      TU('JEDA PERTANDINGAN', 240, 72, 9.5, '#ffe45a', 'center');
       gBtn(110, 94, 124, 24, true, 'LANJUT', '▶');
       gBtn(246, 94, 124, 24, false, 'KELUAR', '✕', 'red');
       gBtn(110, 124, 124, 24, false, 'ATUR HUD', '⚙', 'purple');
       gBtn(246, 124, 124, 24, false, 'GANTI BGM', '♪');
       gBtn(110, 154, 260, 22, bgmOff, bgmOff ? 'MUSIK: BISU  (KLIK NYALAKAN)' : 'MUSIK: AKTIF  (KLIK BISUKAN)', bgmOff ? '🔇' : '🔊', bgmOff ? 'red' : 'purple');
-      TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 184, 5.4, '#8ee8ff', 'center');
+      if (hasOppAdd) {
+        gBtn(110, 180, 260, 20, !oppAddedFriend, oppAddedFriend ? ('✓ SUDAH TEMAN (' + cfg.oppUid + ')') : ('+ TAMBAH TEMAN: ' + (cfg.oppName || 'LAWAN') + ' (' + cfg.oppUid + ')'), oppAddedFriend ? '✓' : '👥', oppAddedFriend ? 'purple' : 'gold');
+        TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 206, 5.2, '#8ee8ff', 'center');
+      } else {
+        TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 184, 5.4, '#8ee8ff', 'center');
+      }
     }
   }
 }
@@ -3785,7 +3843,7 @@ function FightScene(cfg) {
 // ================= LOBBY ONLINE (QUICK MATCH + CREATE ROOM CODE + JOIN ROOM CODE) =================
 function LobbyScene(hero, opts) {
   opts = opts || {};
-  const action = opts.action || 'quick'; // 'quick' | 'create' | 'join'
+  const action = opts.action || 'quick'; // 'quick' | 'create' | 'join' | 'mabar_invite' | 'join_direct'
   const stageChoices = [
     { idx: -1, label: 'ACAK' },
     { idx: 0, label: 'MONAS' },
@@ -3795,14 +3853,13 @@ function LobbyScene(hero, opts) {
     { idx: 4, label: 'CANDI' }
   ];
   let st = 'connect', msg = '', found = false;
-  let roomCode = '', stagePick = -1, copyToast = '', copyT = 0, joinErr = '';
+  let roomCode = '', stagePick = -1, copyToast = '', copyT = 0, joinErr = '', invitedName = opts.toName || '';
   let initJoinCode = String(opts.initCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 
   function goBack() {
     if (found) return;
     if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
     Net.send({ t: 'cancel' });
-    Net.close();
     sfx('select');
     go(OnlineSelectScene());
   }
@@ -3810,8 +3867,15 @@ function LobbyScene(hero, opts) {
   function onServerMsg(m) {
     if (m.t === 'room_created') {
       roomCode = m.code || '';
+      if (m.invitedName) invitedName = m.invitedName;
       st = 'room_wait';
       sfx('ok');
+      return;
+    }
+    if (m.t === 'mabar_declined') {
+      st = 'fail';
+      msg = (m.byName || 'Teman') + ' menolak undangan mabar.';
+      sfx('hurt');
       return;
     }
     if (m.t === 'room_err') {
@@ -3832,7 +3896,8 @@ function LobbyScene(hero, opts) {
         mode: 'online', me: hero, opp: m.opp, side: m.side, seed: m.seed,
         stage: STAGE_LIST[m.stage % STAGE_LIST.length], bonus: 0, room: m.room || '',
         myName: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER',
-        oppName: m.oppName || 'PENANTANG'
+        oppName: m.oppName || 'PENANTANG',
+        oppUid: m.oppUid || ''
       }), true);
     }
   }
@@ -3849,14 +3914,14 @@ function LobbyScene(hero, opts) {
     st = 'joining';
     if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
     sfx('ok');
-    Net.send({ t: 'join_room', code, ch: hero, name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+    Net.send({ t: 'join_room', code, ch: hero, uid: typeof getPlayerId === 'function' ? getPlayerId() : '', name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
   }
 
   function requestCreateRoom() {
     roomCode = '';
     st = 'creating';
     sfx('ok');
-    Net.send({ t: 'create_room', ch: hero, stage: stagePick, name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+    Net.send({ t: 'create_room', ch: hero, stage: stagePick, uid: typeof getPlayerId === 'function' ? getPlayerId() : '', name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
   }
 
   function copyText(txt, label) {
@@ -3873,10 +3938,16 @@ function LobbyScene(hero, opts) {
     if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
     const onReady = () => {
       Net.attachHandler(onServerMsg);
+      if (Net.registerSelf) Net.registerSelf(hero);
       Net.onclose = () => { if (!found) { st = 'fail'; msg = 'Koneksi ke server terputus.'; if (typeof setRoomInputUI === 'function') setRoomInputUI(false); } };
       if (action === 'quick') {
         st = 'search';
-        Net.send({ t: 'find', ch: hero, name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+        Net.send({ t: 'find', ch: hero, uid: typeof getPlayerId === 'function' ? getPlayerId() : '', name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+      } else if (action === 'mabar_invite') {
+        st = 'creating';
+        Net.send({ t: 'mabar_invite', toUid: opts.toUid || '', ch: hero, stage: -1, uid: typeof getPlayerId === 'function' ? getPlayerId() : '', name: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER' });
+      } else if (action === 'join_direct' && initJoinCode.length >= 4) {
+        submitJoin(initJoinCode);
       } else if (action === 'create') {
         st = 'create_setup';
       } else {
@@ -3954,16 +4025,17 @@ function LobbyScene(hero, opts) {
       R('#2ce8ff', 0, 33, W, 1.5);
       RR(vGrad(10, 8, 20, '#3a4a6e', '#1c243a'), 10, 8, 68, 20, 5, '#8ad8ff', 1.2);
       TU('◀ KEMBALI', 44, 13.5, 6.4, '#fff', 'center');
-      const titleTxt = action === 'create' ? 'BUAT ROOM ONLINE' : action === 'join' ? 'GABUNG ROOM ONLINE' : 'CARI LAWAN ACAK';
-      outlined(titleTxt, 240, 8, 11.5, action === 'create' ? '#ffe066' : action === 'join' ? '#e890ff' : '#48f0ff', 'center', '#081e48');
+      const titleTxt = action === 'create' ? 'BUAT ROOM ONLINE' : action === 'mabar_invite' ? 'MABAR TEMAN' : (action === 'join' || action === 'join_direct') ? 'GABUNG ROOM ONLINE' : 'CARI LAWAN ACAK';
+      outlinedUI(titleTxt, 240, 10, 10.5, action === 'create' ? '#ffe066' : action === 'mabar_invite' ? '#78ffb8' : (action === 'join' || action === 'join_direct') ? '#e890ff' : '#48f0ff', 'center', '#081e48');
       drawPingBadge(404, 8, 66, 20);
 
-      const accent = action === 'create' ? '#ffe066' : action === 'join' ? '#d888ff' : '#48f0ff';
+      const accent = action === 'create' ? '#ffe066' : action === 'mabar_invite' ? '#58ff9c' : (action === 'join' || action === 'join_direct') ? '#d888ff' : '#48f0ff';
       RR('rgba(8,18,42,.92)', 36, 44, 408, 214, 10, accent, 1.6);
 
       drawPortrait(hero, 54, 54, 44, accent);
       const myU = (typeof getPlayerName === 'function' && getPlayerName()) || 'PENANTANG';
-      TU('PEMAIN: ' + myU.toUpperCase(), 108, 58, 5.8, '#ffe066');
+      const myUidL = (typeof getPlayerId === 'function' && getPlayerId()) || 'NM00000';
+      TU('PEMAIN: ' + myU.toUpperCase() + '   •   ID: ' + myUidL, 108, 58, 5.6, '#ffe066');
       TU(CH[hero].name + '  •  ' + CH[hero].title.toUpperCase(), 108, 69, 8.2, '#ffffff');
       TU('PEMAIN ONLINE: ' + (Net.online || 1) + '   •   ROOM AKTIF: ' + (Net.rooms || 0), 108, 84, 6.0, '#78ffb8');
       R('rgba(255,255,255,.12)', 48, 106, 384, 1);
@@ -3993,7 +4065,7 @@ function LobbyScene(hero, opts) {
         gBtn(132, 182, 216, 26, true, 'BUAT ROOM & DAPATKAN KODE ▶', '🏠');
         gBtn(170, 218, 140, 24, false, '◀ KEMBALI', '');
       } else if (st === 'room_wait') {
-        TU('BAGIKAN KODE ROOM INI KE TEMANMU:', 240, 114, 6.8, '#ffe45a', 'center');
+        TU(invitedName ? ('UNDANGAN MABAR TERKIRIM KE ' + invitedName.toUpperCase() + '!') : 'BAGIKAN KODE ROOM INI KE TEMANMU:', 240, 114, 6.6, invitedName ? '#78ffb8' : '#ffe45a', 'center');
         RR(vGrad(128, 128, 38, '#081d42', '#040e24'), 128, 128, 224, 38, 8, '#ffe066', 2);
         outlined(roomCode.split('').join(' '), 240, 138, 15, '#68f8ff', 'center', '#081838');
         RR(vGrad(112, 174, 24, '#1888e8', '#0c428a'), 112, 174, 122, 24, 6, '#7ceeff', 1.2);

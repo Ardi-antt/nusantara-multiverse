@@ -1,7 +1,7 @@
 'use strict';
 // ===== NET: koneksi WebSocket untuk PVP online + Monitor Ping Sinyal Real-Time =====
 const Net = {
-  ws: null, onmsg: null, onclose: null, _held: false, _buf: [], online: 0, rooms: 0,
+  ws: null, onmsg: null, onclose: null, onsocial: null, _held: false, _buf: [], online: 0, rooms: 0,
   ping: null, pingSrc: 'http', _pingTimer: null, _httpBusy: false, _wsPingSentAt: 0, _samples: [], _probeTick: 0,
   REMOTE_ORIGIN: 'https://nusantara-multiverse.onrender.com',
   REMOTE_WS: 'wss://nusantara-multiverse.onrender.com',
@@ -134,7 +134,12 @@ const Net = {
     let opened = false, ws;
     try { ws = new WebSocket(u); } catch (e) { onfail('Alamat server tidak valid'); return; }
     this.ws = ws;
-    ws.onopen = () => { opened = true; this.probePing(); onopen(); };
+    ws.onopen = () => {
+      opened = true;
+      this.probePing();
+      this.registerSelf();
+      onopen();
+    };
     ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.t === 'pong') {
@@ -143,11 +148,24 @@ const Net = {
         return;
       }
       if (m.t === 'online') { Net.online = m.n || 0; Net.rooms = m.rooms || 0; return; }
+      if (m.t === 'reg_ok') return;
+      if (m.t === 'search_res' || m.t === 'friends_res' || m.t === 'friend_added' || m.t === 'mabar_invite' || m.t === 'mabar_err' || m.t === 'mabar_declined') {
+        if (typeof Net.onsocial === 'function') Net.onsocial(m);
+        if (m.t === 'mabar_declined' && Net.onmsg) Net.onmsg(m);
+        return;
+      }
       if (Net._held) { Net._buf.push(m); if (Net._buf.length > 64) Net._buf.shift(); return; }
       if (Net.onmsg) Net.onmsg(m);
     };
     ws.onerror = () => { if (!opened) onfail('Tidak bisa terhubung ke server online'); };
     ws.onclose = () => { if (!opened) onfail('Server online tidak tersedia'); else if (Net.ws === ws && Net.onclose) Net.onclose(); };
+  },
+  registerSelf(ch) {
+    if (!this.isOpen()) return;
+    const uid = typeof getPlayerId === 'function' ? getPlayerId() : '';
+    const name = typeof getPlayerName === 'function' ? (getPlayerName() || 'PENANTANG') : 'PENANTANG';
+    this.send({ t: 'reg', uid, name, ch: ch || this._lastCh || 'ayu' });
+    if (ch) this._lastCh = ch;
   },
   isOpen() { return !!(this.ws && this.ws.readyState === 1); },
   send(o) {

@@ -188,11 +188,306 @@ function cleanUsername(s) {
 function getPlayerName() {
   try { return cleanUsername(localStorage.getItem('laga_pvp_name') || ''); } catch (e) { return ''; }
 }
+function getPlayerId() {
+  try {
+    let id = String(localStorage.getItem('laga_pvp_uid') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (id.length < 6) {
+      id = 'NM' + String(10000 + Math.floor(Math.random() * 89999));
+      localStorage.setItem('laga_pvp_uid', id);
+    }
+    return id;
+  } catch (e) { return 'NM10001'; }
+}
 function savePlayerName(n) {
   const c = cleanUsername(n);
   if (c.length < 3) return '';
   try { localStorage.setItem('laga_pvp_name', c); } catch (e) { }
+  if (typeof Net !== 'undefined' && Net.isOpen && Net.isOpen() && Net.registerSelf) Net.registerSelf();
   return c;
+}
+function getFriends() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('laga_pvp_friends') || '[]');
+    return Array.isArray(raw) ? raw.filter(f => f && f.uid) : [];
+  } catch (e) { return []; }
+}
+function saveFriends(list) {
+  try { localStorage.setItem('laga_pvp_friends', JSON.stringify((list || []).slice(0, 40))); } catch (e) { }
+}
+function isFriend(uid) {
+  const u = String(uid || '').toUpperCase();
+  if (!u) return false;
+  return getFriends().some(f => f.uid === u);
+}
+function addFriendLocal(info) {
+  if (!info || !info.uid) return false;
+  const uid = String(info.uid).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  if (!uid || uid === getPlayerId()) return false;
+  const list = getFriends();
+  const idx = list.findIndex(f => f.uid === uid);
+  const rec = { uid, name: cleanUsername(info.name || '') || uid, ch: info.ch || 'ayu' };
+  if (idx >= 0) list[idx] = Object.assign({}, list[idx], rec);
+  else list.unshift(rec);
+  saveFriends(list);
+  if (typeof Net !== 'undefined' && Net.isOpen && Net.isOpen()) {
+    Net.send({ t: 'friend_add', toUid: uid, uid: getPlayerId(), name: getPlayerName() || 'PENANTANG' });
+  }
+  return true;
+}
+function removeFriendLocal(uid) {
+  const u = String(uid || '').toUpperCase();
+  saveFriends(getFriends().filter(f => f.uid !== u));
+}
+
+// ===== UI MODAL TEMAN, CARI USERNAME/ID & UNDANGAN MABAR REAL-TIME =====
+const frUiEl = document.getElementById('friends-ui');
+const frCloseEl = document.getElementById('fr-close-btn');
+const frMyNameEl = document.getElementById('fr-my-name');
+const frMyIdEl = document.getElementById('fr-my-id');
+const frCopyIdEl = document.getElementById('fr-copy-id');
+const frSearchInEl = document.getElementById('fr-search-input');
+const frSearchBtnEl = document.getElementById('fr-search-btn');
+const frMsgEl = document.getElementById('fr-msg');
+const frResWrapEl = document.getElementById('fr-res-wrap');
+const frResListEl = document.getElementById('fr-res-list');
+const frListEl = document.getElementById('fr-list');
+const frCountEl = document.getElementById('fr-count');
+const invUiEl = document.getElementById('invite-ui');
+const invDescEl = document.getElementById('inv-desc');
+const invAcceptEl = document.getElementById('inv-accept');
+const invDeclineEl = document.getElementById('inv-decline');
+
+let _frStatusMap = {};
+let _frSearchResults = [];
+let _frHeroId = 'ayu';
+let _frOnInviteMabar = null;
+let _pendingInvite = null;
+let _onAcceptInviteCb = null;
+
+function setFriendsMsg(txt, isErr) {
+  if (!frMsgEl) return;
+  frMsgEl.textContent = txt || '';
+  if (frMsgEl.classList) frMsgEl.classList.toggle('err', !!isErr);
+}
+function _makeFriendRow(u, isSearch) {
+  const row = document.createElement('div');
+  row.className = 'fr-row';
+  const info = document.createElement('div');
+  info.className = 'fr-info';
+  const st = _frStatusMap[u.uid] || u;
+  const isOn = !!st.online;
+  const isBusy = !!st.inMatch;
+  const dispName = (st.name || u.name || u.uid);
+  const nm = document.createElement('div');
+  nm.className = 'fr-name';
+  nm.textContent = dispName;
+  const sub = document.createElement('div');
+  sub.className = 'fr-sub';
+  const dot = document.createElement('span');
+  dot.className = 'fr-dot' + (isBusy ? ' busy' : (isOn ? ' on' : ''));
+  const stTxt = document.createElement('span');
+  stTxt.textContent = 'ID: ' + u.uid + '  •  ' + (isBusy ? 'DALAM LAGA' : (isOn ? 'ONLINE' : 'OFFLINE'));
+  sub.appendChild(dot); sub.appendChild(stTxt);
+  info.appendChild(nm); info.appendChild(sub);
+
+  const acts = document.createElement('div');
+  acts.className = 'fr-acts';
+  if (isSearch) {
+    const already = isFriend(u.uid);
+    const bAdd = document.createElement('button');
+    bAdd.type = 'button'; bAdd.className = 'fr-btn' + (already ? '' : ' add');
+    bAdd.textContent = already ? '✓ TEMAN' : '+ TAMBAH';
+    bAdd.disabled = already;
+    bAdd.onclick = () => {
+      addFriendLocal({ uid: u.uid, name: dispName, ch: st.ch || 'ayu' });
+      setFriendsMsg(dispName + ' (' + u.uid + ') ditambahkan ke Daftar Teman!', false);
+      renderFriendsUI();
+    };
+    acts.appendChild(bAdd);
+  }
+  const bMab = document.createElement('button');
+  bMab.type = 'button'; bMab.className = 'fr-btn mabar';
+  bMab.textContent = '⚔ MABAR';
+  bMab.disabled = !isOn || isBusy;
+  bMab.onclick = () => {
+    if (!isOn || isBusy) return;
+    if (_frOnInviteMabar) {
+      closeFriendsUI();
+      _frOnInviteMabar(u.uid, dispName);
+    }
+  };
+  acts.appendChild(bMab);
+  if (!isSearch) {
+    const bDel = document.createElement('button');
+    bDel.type = 'button'; bDel.className = 'fr-btn del';
+    bDel.textContent = '✕';
+    bDel.title = 'Hapus Teman';
+    bDel.onclick = () => {
+      removeFriendLocal(u.uid);
+      setFriendsMsg(dispName + ' dihapus dari teman.', false);
+      renderFriendsUI();
+    };
+    acts.appendChild(bDel);
+  }
+  row.appendChild(info); row.appendChild(acts);
+  return row;
+}
+function renderFriendsUI() {
+  if (!frListEl) return;
+  if (frMyNameEl) frMyNameEl.textContent = getPlayerName() || 'PENANTANG';
+  if (frMyIdEl) frMyIdEl.textContent = getPlayerId();
+  const friends = getFriends();
+  if (frCountEl) frCountEl.textContent = String(friends.length);
+  frListEl.innerHTML = '';
+  if (!friends.length) {
+    const em = document.createElement('div');
+    em.className = 'fr-empty';
+    em.textContent = 'Belum ada teman. Cari lewat Username / ID Player di atas, atau tambah lawan usai Random Match!';
+    frListEl.appendChild(em);
+  } else {
+    friends.forEach(f => frListEl.appendChild(_makeFriendRow(f, false)));
+  }
+  if (frResWrapEl && frResListEl) {
+    if (_frSearchResults.length) {
+      frResWrapEl.style.display = 'block';
+      frResListEl.innerHTML = '';
+      _frSearchResults.forEach(u => frResListEl.appendChild(_makeFriendRow(u, true)));
+    } else {
+      frResWrapEl.style.display = 'none';
+    }
+  }
+}
+function requestFriendsStatus() {
+  if (typeof Net === 'undefined' || !Net.isOpen || !Net.isOpen()) return;
+  const uids = getFriends().map(f => f.uid);
+  if (uids.length) Net.send({ t: 'friends_status', uids });
+}
+function doFriendSearch() {
+  const q = frSearchInEl ? String(frSearchInEl.value || '').trim() : '';
+  if (typeof Net === 'undefined' || !Net.isOpen || !Net.isOpen()) {
+    setFriendsMsg('Menghubungkan ke server online...', true);
+    if (typeof Net !== 'undefined' && Net.connect) {
+      Net.connect(() => {
+        setFriendsMsg('Terhubung! Mencari pemain...', false);
+        Net.send({ t: 'search_user', q });
+        requestFriendsStatus();
+      }, () => setFriendsMsg('Gagal terhubung ke server online.', true));
+    }
+    return;
+  }
+  setFriendsMsg(q ? ('Mencari "' + q + '"...') : 'Menampilkan pemain online...', false);
+  Net.send({ t: 'search_user', q });
+}
+function openFriendsUI(heroId, onInviteMabar) {
+  _frHeroId = heroId || 'ayu';
+  _frOnInviteMabar = onInviteMabar || null;
+  _frSearchResults = [];
+  setFriendsMsg('', false);
+  if (frSearchInEl) frSearchInEl.value = '';
+  renderFriendsUI();
+  if (frUiEl && frUiEl.classList) frUiEl.classList.add('show');
+  if (typeof Net !== 'undefined') {
+    if (Net.isOpen && Net.isOpen()) {
+      Net.registerSelf(_frHeroId);
+      requestFriendsStatus();
+      Net.send({ t: 'search_user', q: '' });
+    } else if (Net.whenReady) {
+      Net.whenReady(() => {
+        Net.registerSelf(_frHeroId);
+        requestFriendsStatus();
+        Net.send({ t: 'search_user', q: '' });
+      }, () => setFriendsMsg('Server online belum tersambung.', true));
+    }
+  }
+}
+function closeFriendsUI() {
+  if (frUiEl && frUiEl.classList) frUiEl.classList.remove('show');
+  if (frSearchInEl) { try { frSearchInEl.blur(); } catch (e) { } }
+}
+function isFriendsUIOpen() {
+  return !!(frUiEl && frUiEl.classList && frUiEl.classList.contains('show'));
+}
+function showIncomingInvite(inv, onAccept) {
+  _pendingInvite = inv;
+  _onAcceptInviteCb = onAccept || _onAcceptInviteCb;
+  if (!invUiEl) return;
+  if (invDescEl) invDescEl.textContent = (inv.fromName || 'Teman') + ' (ID: ' + (inv.fromUid || '-') + ') mengajakmu MABAR! Kode: ' + inv.code;
+  if (invUiEl.classList) invUiEl.classList.add('show');
+}
+function hideIncomingInvite() {
+  _pendingInvite = null;
+  if (invUiEl && invUiEl.classList) invUiEl.classList.remove('show');
+}
+function setInviteAcceptHandler(fn) { _onAcceptInviteCb = fn || null; }
+
+if (frCloseEl && frCloseEl.addEventListener) frCloseEl.addEventListener('click', e => { e.stopPropagation(); closeFriendsUI(); });
+if (frSearchBtnEl && frSearchBtnEl.addEventListener) frSearchBtnEl.addEventListener('click', e => { e.stopPropagation(); doFriendSearch(); });
+if (frSearchInEl && frSearchInEl.addEventListener) {
+  frSearchInEl.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); doFriendSearch(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeFriendsUI(); }
+  });
+  frSearchInEl.addEventListener('pointerdown', e => e.stopPropagation());
+}
+if (frCopyIdEl && frCopyIdEl.addEventListener) {
+  frCopyIdEl.addEventListener('click', e => {
+    e.stopPropagation();
+    const myId = getPlayerId();
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(myId); } catch (err) { }
+    setFriendsMsg('ID Player ' + myId + ' disalin! Bagikan ke temanmu.', false);
+  });
+}
+if (invAcceptEl && invAcceptEl.addEventListener) {
+  invAcceptEl.addEventListener('click', e => {
+    e.stopPropagation();
+    const inv = _pendingInvite;
+    hideIncomingInvite();
+    closeFriendsUI();
+    if (inv && _onAcceptInviteCb) _onAcceptInviteCb(inv);
+  });
+}
+if (invDeclineEl && invDeclineEl.addEventListener) {
+  invDeclineEl.addEventListener('click', e => {
+    e.stopPropagation();
+    const inv = _pendingInvite;
+    hideIncomingInvite();
+    if (inv && typeof Net !== 'undefined' && Net.isOpen && Net.isOpen()) {
+      Net.send({ t: 'mabar_decline', code: inv.code, toUid: inv.fromUid });
+    }
+  });
+}
+function handleSocialMessage(m) {
+  if (!m) return;
+  if (m.t === 'search_res') {
+    _frSearchResults = Array.isArray(m.list) ? m.list : [];
+    for (const u of _frSearchResults) _frStatusMap[u.uid] = u;
+    if (isFriendsUIOpen()) {
+      setFriendsMsg(_frSearchResults.length ? ('Ditemukan ' + _frSearchResults.length + ' pemain.') : 'Pemain tidak ditemukan. Pastikan ID/Username benar atau pemain sedang online.', !_frSearchResults.length);
+      renderFriendsUI();
+    }
+  } else if (m.t === 'friends_res' && m.map) {
+    Object.assign(_frStatusMap, m.map);
+    const list = getFriends();
+    let changed = false;
+    for (const f of list) {
+      const live = m.map[f.uid];
+      if (live && live.name && live.name !== f.name) { f.name = live.name; changed = true; }
+    }
+    if (changed) saveFriends(list);
+    if (isFriendsUIOpen()) renderFriendsUI();
+  } else if (m.t === 'friend_added' && m.from) {
+    addFriendLocal(m.from);
+    if (isFriendsUIOpen()) {
+      setFriendsMsg(m.from.name + ' (' + m.from.uid + ') menambahkanmu sebagai teman!', false);
+      renderFriendsUI();
+    }
+  } else if (m.t === 'mabar_invite' && m.code) {
+    if (typeof sfx === 'function') sfx('ok');
+    showIncomingInvite(m);
+  } else if (m.t === 'mabar_err') {
+    if (isFriendsUIOpen()) setFriendsMsg(m.msg || 'Gagal mengajak mabar.', true);
+  }
 }
 function setNameInputErr(msg) {
   if (nameErrEl) nameErrEl.textContent = msg || '';
