@@ -539,26 +539,42 @@ function drawPortrait(id, x, y, size, border) {
   R('#16306e', x, y, size, size);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(p, x, y, size, size);
 }
-// Potret besar setengah-badan (bust) transparan beranimasi napas halus untuk layar VS!
-function drawFighterBust(id, cx, botY, h, face) {
-  const set = Sprites[id];
-  const sp = set && set.idle;
-  if (!sp || !sp.width) {
-    drawKofSprite(id, cx, botY + h * 0.45, face || 1, 'idle', tick, { h: h * 1.45 });
-    return;
-  }
-  const cropH = Math.round(sp.height * 0.64);
-  const dw = Math.round(h * (sp.width / cropH));
-  const ph = (typeof tick !== 'undefined' ? tick : 0) * 0.085 + (face < 0 ? 2.1 : 0);
-  const breatheY = 1 + Math.sin(ph) * 0.018;
-  const breatheX = 1 - Math.sin(ph) * 0.009;
-  const bobY = Math.sin(ph) * 1.2;
+// Potret besar setengah-badan (bust) transparan beranimasi hidup (pakai drawKofSprite ter-clip setengah badan!)
+function drawAnimatedBust(id, cx, botY, h, face, pose, st, o) {
+  o = o || {};
+  const clipW = Math.round(o.clipW || h * 1.45);
+  const clipTop = Math.round(botY - h - 18);
+  const fullH = Math.round(h * 1.58);
+  const footY = Math.round(botY - h + 5 + fullH);
+  const ph = (typeof tick !== 'undefined' ? tick : 0) * 0.095 + (face < 0 ? 2.1 : 0);
+  const breath = Math.sin(ph);
+  const swayX = Math.sin(ph * 0.5) * 1.6 * (face < 0 ? -1 : 1);
+
   G.save();
-  G.translate(Math.round(cx), Math.round(botY + bobY));
-  G.scale((face < 0 ? -1 : 1) * breatheX, breatheY);
-  G.imageSmoothingEnabled = false;
-  G.drawImage(sp, 0, 0, sp.width, cropH, Math.round(-dw / 2), -Math.round(h), dw, Math.round(h));
+  G.beginPath();
+  G.rect(Math.round(cx - clipW / 2), clipTop, clipW, Math.round(botY - clipTop));
+  G.clip();
+
+  // Pendar aura dinamis di belakang bahu petarung
+  if (o.auraCol && G.createRadialGradient) {
+    const grd = G.createRadialGradient(cx, botY - h * 0.42, 6, cx, botY - h * 0.42, h * 0.62);
+    if (grd && grd.addColorStop) {
+      grd.addColorStop(0, o.auraCol);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      G.fillStyle = grd;
+      G.fillRect(cx - clipW / 2, clipTop, clipW, botY - clipTop);
+    }
+  }
+
+  G.translate(Math.round(cx + swayX), Math.round(footY + breath * 1.1));
+  G.scale(1 - breath * 0.010, 1 + breath * 0.020);
+  drawKofSprite(id, 0, 0, face || 1, pose || 'idle', st != null ? st : tick, { h: fullH, seed: o.seed || (face < 0 ? 23 : 11) });
   G.restore();
+}
+
+// Potret setengah-badan kompatibel (otomatis beranimasi via drawAnimatedBust!)
+function drawFighterBust(id, cx, botY, h, face, pose, st, o) {
+  drawAnimatedBust(id, cx, botY, h, face, pose || 'idle', st != null ? st : (typeof tick !== 'undefined' ? tick : 0), o);
 }
 
 // Koordinat crop Upper-Body Bust [sx, sy, sw, sh] per karakter (Kepala utuh dari puncak + bahu + dada + tangan, 0% kepala terpotong!)

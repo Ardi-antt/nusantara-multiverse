@@ -1791,48 +1791,28 @@ function SelectScene(mode, opts) {
         TU(sub.toUpperCase(), x + w / 2, y + 18, 5.0, '#ffe898', 'center');
       };
 
-      // Sayap Kiri PLAYER 1 — full-body KOF beranimasi hidup (napas kuda-kuda + aksi siap tempur!)
+      // Sayap Kiri PLAYER 1 — setengah badan (bust) beranimasi hidup (napas kuda-kuda + aksi siap tempur!)
       const p1Pop = !isPickOpp ? (1 - Math.min(1, swP)) * -14 : 0;
       const p1Cycle = tick % 210;
       const p1SwapAct = !isPickOpp && swapT < 18;
-      const p1Pose = p1SwapAct ? 'taunt' : (p1Cycle >= 164 && p1Cycle < 184 ? 'punch' : (p1Cycle >= 184 && p1Cycle < 198 ? 'taunt' : 'idle'));
-      const p1St = p1SwapAct ? swapT : (p1Cycle >= 164 && p1Cycle < 184 ? (p1Cycle - 164) : (p1Cycle >= 184 && p1Cycle < 198 ? (p1Cycle - 184) : tick));
-      const p1Breath = Math.sin(tick * 0.095);
+      const p1Pose = p1SwapAct ? 'taunt' : (p1Cycle >= 162 && p1Cycle < 182 ? 'punch' : (p1Cycle >= 182 && p1Cycle < 198 ? 'taunt' : 'idle'));
+      const p1St = p1SwapAct ? swapT : (p1Cycle >= 162 && p1Cycle < 182 ? (p1Cycle - 162) : (p1Cycle >= 182 && p1Cycle < 198 ? (p1Cycle - 182) : tick));
       withUIAnim(wingP, -(1 - wingP) * 68 + p1Pop, 0, 1, 62, 130, () => {
         outlined('PLAYER 1', 62, 8, 8.5, '#ffffff', 'center', '#520608');
-        // Pendar aura & bayangan lantai dinamis P1
-        G.fillStyle = `rgba(255,96,68,${0.18 + Math.sin(tick * 0.08) * 0.07})`;
-        G.beginPath(); G.ellipse(62, 145, 36 + p1Breath * 2.5, 6.5, 0, 0, Math.PI * 2); G.fill();
-        G.fillStyle = 'rgba(0,0,0,0.48)';
-        G.beginPath(); G.ellipse(62, 145, 25, 4.2, 0, 0, Math.PI * 2); G.fill();
-        G.save();
-        G.translate(62, 144 + p1Breath * 0.9);
-        G.scale(1 - p1Breath * 0.012, 1 + p1Breath * 0.022);
-        drawKofSprite(p1Id, 0, 0, 1, p1Pose, p1St, { h: 102, seed: 11 });
-        G.restore();
+        drawAnimatedBust(p1Id, 62, 149, 114, 1, p1Pose, p1St, { clipW: 118, seed: 11, auraCol: 'rgba(255,96,64,0.28)' });
         drawNameplate(6, 150, 112, '#e8222a', '#9c0c14', CH[p1Id].name, CH[p1Id].title);
         drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
       });
 
-      // Sayap Kanan CPU/DUMMY — full-body KOF beranimasi hidup bergantian dengan P1!
+      // Sayap Kanan CPU/DUMMY — setengah badan (bust) beranimasi hidup bergantian dengan P1!
       const p2Pop = isPickOpp ? (1 - Math.min(1, swP)) * 14 : 0;
       const p2Cycle = (tick + 105) % 210;
       const p2SwapAct = isPickOpp && swapT < 18;
-      const p2Pose = p2SwapAct ? 'taunt' : (p2Cycle >= 164 && p2Cycle < 184 ? 'kick' : (p2Cycle >= 184 && p2Cycle < 198 ? 'taunt' : 'idle'));
-      const p2St = p2SwapAct ? swapT : (p2Cycle >= 164 && p2Cycle < 184 ? (p2Cycle - 164) : (p2Cycle >= 184 && p2Cycle < 198 ? (p2Cycle - 184) : tick));
-      const p2Breath = Math.sin(tick * 0.095 + 2.2);
+      const p2Pose = p2SwapAct ? 'taunt' : (p2Cycle >= 162 && p2Cycle < 182 ? 'punch' : (p2Cycle >= 182 && p2Cycle < 198 ? 'taunt' : 'idle'));
+      const p2St = p2SwapAct ? swapT : (p2Cycle >= 162 && p2Cycle < 182 ? (p2Cycle - 162) : (p2Cycle >= 182 && p2Cycle < 198 ? (p2Cycle - 182) : tick));
       withUIAnim(wingP, (1 - wingP) * 68 + p2Pop, 0, 1, 418, 130, () => {
         outlinedUI(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 8, 8.2, '#ffffff', 'center', '#061a68');
-        // Pendar aura & bayangan lantai dinamis CPU/Rival
-        G.fillStyle = `rgba(72,188,255,${0.18 + Math.sin(tick * 0.08 + 2.2) * 0.07})`;
-        G.beginPath(); G.ellipse(418, 145, 36 + p2Breath * 2.5, 6.5, 0, 0, Math.PI * 2); G.fill();
-        G.fillStyle = 'rgba(0,0,0,0.48)';
-        G.beginPath(); G.ellipse(418, 145, 25, 4.2, 0, 0, Math.PI * 2); G.fill();
-        G.save();
-        G.translate(418, 144 + p2Breath * 0.9);
-        G.scale(1 - p2Breath * 0.012, 1 + p2Breath * 0.022);
-        drawKofSprite(p2Id, 0, 0, -1, p2Pose, p2St, { h: 102, seed: 23 });
-        G.restore();
+        drawAnimatedBust(p2Id, 418, 149, 114, -1, p2Pose, p2St, { clipW: 118, seed: 23, auraCol: 'rgba(68,184,255,0.28)' });
         drawNameplate(362, 150, 112, '#1868e8', '#0c2c9c', CH[p2Id].name, CH[p2Id].title);
         drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
       });
@@ -3263,7 +3243,8 @@ function FightScene(cfg) {
         const targetCamX = clamp((midX - W / 2) / 14, -72 / 14, 72 / 14);
         camX3d = lerp(camX3d, targetCamX, 0.14);
       }
-      const targetZoom = 1.0 + zoomPulse + (phase === 'finish' ? 0.10 : phase === 'fatality' ? 0.16 : 0);
+      const introZoom = phase === 'intro' ? (pt < 60 ? 0.055 * (1 - pt / 60) : (pt < 72 ? 0.035 * (1 - (pt - 60) / 12) : 0)) : 0;
+      const targetZoom = 1.0 + zoomPulse + introZoom + (phase === 'finish' ? 0.10 : phase === 'fatality' ? 0.16 : 0);
       camZoom = lerp(camZoom, targetZoom, 0.12);
       if (Math.abs(camZoom - 1.0) < 0.002 && targetZoom === 1.0) camZoom = 1.0;
 
@@ -3286,9 +3267,20 @@ function FightScene(cfg) {
           if (pt >= 105 || (!online && pt > 20 && (hit('ok') || mouse.click))) { phase = 'intro'; pt = 0; }
           break;
         case 'intro':
-          if (pt === 5) announce(isPractice ? 'Praktik!' : ('Ronde ' + round));
+          FS[0].st++; FS[1].st++;
+          if (pt === 5) {
+            announce(isPractice ? 'Praktik!' : ((round >= 3 || (me.wins === 1 && opp.wins === 1)) ? 'Ronde Final!' : ('Ronde ' + round)));
+            FS[0].state = 'taunt'; FS[0].st = 0;
+            FS[1].state = 'taunt'; FS[1].st = 0;
+          }
+          if (pt === 34) {
+            sfx('select');
+            FS[0].state = 'idle'; FS[0].st = 0;
+            FS[1].state = 'idle'; FS[1].st = 0;
+          }
           if (pt === 60) {
             sfx('go'); announce(isPractice ? 'Latihan!' : 'Laga!');
+            shake = Math.max(shake, 5);
             if (round === 1 && typeof pickRandomBGM === 'function') pickRandomBGM();
             musicMode = 'fight'; crowdReact('idle');
           }
@@ -3737,8 +3729,12 @@ function FightScene(cfg) {
       drawSplitRedBlue(true);
       const slide = Math.max(0, 1 - pt / 14);
       const s0 = getSignatureLoadout(FS[0].id), s1 = getSignatureLoadout(FS[1].id);
-      drawFighterBust(FS[0].id, 110 - slide * 70, 212, 168, 1);
-      drawFighterBust(FS[1].id, 370 + slide * 70, 212, 168, -1);
+      const vsPose0 = pt < 24 ? 'taunt' : (pt >= 34 && pt < 56 ? 'punch' : 'idle');
+      const vsPose1 = pt < 24 ? 'taunt' : (pt >= 46 && pt < 68 ? 'punch' : 'idle');
+      const vsSt0 = pt < 24 ? pt : (pt >= 34 && pt < 56 ? pt - 34 : tick);
+      const vsSt1 = pt < 24 ? pt : (pt >= 46 && pt < 68 ? pt - 46 : tick);
+      drawAnimatedBust(FS[0].id, 110 - slide * 70, 205, 166, 1, vsPose0, vsSt0, { clipW: 210, seed: 31, auraCol: 'rgba(255,84,48,0.34)' });
+      drawAnimatedBust(FS[1].id, 370 + slide * 70, 205, 166, -1, vsPose1, vsSt1, { clipW: 210, seed: 47, auraCol: 'rgba(56,178,255,0.34)' });
 
       // Emblem VS Raksasa Berapi di Tengah!
       const vsPulse = 1 + Math.sin(tick * 0.25) * 0.04;
@@ -3771,8 +3767,148 @@ function FightScene(cfg) {
       RR('rgba(8,14,30,.85)', 120, 251, 240, 14, 6, 'rgba(255,212,100,.45)', 1);
       TU((STAGE_NAMES[stageName] || 'ARENA NUSANTARA') + (mobVS ? '  •  SENTUH LAYAR LANJUT' : '  •  ENTER / KLIK LANJUT'), 240, 254.5, 5.4, '#ffe890', 'center', null);
     } else if (phase === 'intro') {
-      if (pt < 60) outlined('RONDE ' + round, 240, 100, 20, '#fff', 'center', '#1634a8');
-      else { const s = 26 + Math.max(0, 12 - (pt - 60)); outlined('LAGA!', 240, 96, s, '#ff4232', 'center', '#fff'); }
+      // ===== ANIMASI MULAI RONDE 1, 2, 3 (FINAL) & LAGA! GAYA ARCADE SINEMATIK =====
+      const isFinalRd = !isPractice && (round >= 3 || (me.wins === 1 && opp.wins === 1));
+      const rdTheme = isPractice
+        ? { c1: '#2e1058', c2: '#6e1cb8', bd: '#e490ff', glow: '#c858ff', title: 'MODE PRAKTIK', sub: 'BEBAS LATIH KOMBO, SKILL & FINISHING', num: '∞' }
+        : isFinalRd
+        ? { c1: '#620810', c2: '#c81422', bd: '#ffe458', glow: '#ff4438', title: 'RONDE FINAL!', sub: 'RONDE ' + round + '  •  PENENTUAN JUARA NUSANTARA!', num: String(round) }
+        : round === 2
+        ? { c1: '#5a1e04', c2: '#c45208', bd: '#ffe066', glow: '#ff9428', title: 'RONDE 2', sub: 'PERTARUNGAN MEMANAS  •  SIAPKAN KUDA-KUDA!', num: '2' }
+        : { c1: '#0a2058', c2: '#1454b8', bd: '#58f0ff', glow: '#2ce8ff', title: 'RONDE 1', sub: 'BABAK PEMBUKA  •  TUNJUKKAN JURUSMU!', num: '1' };
+
+      if (pt < 60) {
+        // Fase 1: Pita Sinematik + Watermark Angka Ronde + Slam Judul + Pill SIAP!
+        const inP = easeOutCubic(clamp(pt / 11, 0, 1));
+        const outP = pt > 52 ? clamp((pt - 52) / 8, 0, 1) : 0;
+        const barH = Math.round(58 * inP * (1 - outP * 0.72));
+        const cy = 114;
+
+        G.save();
+        G.globalAlpha = (1 - outP * 0.85);
+        // Pita gelap bergradien simetris + garis tepi neon atas & bawah
+        G.fillStyle = hGrad(0, cy - barH / 2, W, 'rgba(4,8,20,0.92)', rdTheme.c2, 'rgba(4,8,20,0.92)');
+        G.fillRect(0, cy - barH / 2, W, barH);
+        // Garis kilat neon melesat dari kiri & kanan
+        const lineW = Math.round(W * easeOutCubic(clamp(pt / 14, 0, 1)));
+        R(rdTheme.bd, Math.round((W - lineW) / 2), cy - barH / 2, lineW, 2.2);
+        R(rdTheme.bd, Math.round((W - lineW) / 2), cy + barH / 2 - 2.2, lineW, 2.2);
+
+        // Speedlines lembut di dalam pita
+        G.save();
+        G.beginPath(); G.rect(0, cy - barH / 2 + 2, W, Math.max(0, barH - 4)); G.clip();
+        G.fillStyle = 'rgba(255,255,255,0.14)';
+        for (let k = 0; k < 10; k++) {
+          const sy = cy - 24 + (k * 5.2);
+          const sw = 38 + (k % 3) * 28;
+          const sx = ((k * 97 + pt * (k % 2 ? 14 : -14)) % (W + 120) + (W + 120)) % (W + 120) - 60;
+          G.fillRect(sx, sy, sw, 1.5);
+        }
+        // Watermark angka ronde raksasa di tengah pita
+        G.globalAlpha = 0.16 * inP * (1 - outP);
+        outlined(rdTheme.num, 240, cy - 28, 48, rdTheme.bd, 'center', null);
+        G.restore();
+
+        // Teks utama RONDE 1 / 2 / FINAL masuk dengan slam elastis!
+        const slam = easeOutBack(clamp(pt / 14, 0, 1));
+        const sc = (1.55 - 0.55 * Math.min(1.06, slam)) * (1 + outP * 0.22);
+        G.save();
+        G.translate(240, cy - 6);
+        G.scale(sc, sc);
+        outlined(rdTheme.title, 0, -13, 22, '#ffffff', 'center', rdTheme.c1);
+        outlined(rdTheme.title, 0, -14.5, 22, isFinalRd ? '#ffe858' : '#ffffff', 'center', '#081430');
+        // Efek kilau cahaya menyapu teks pada pt 14..32
+        if (pt >= 14 && pt <= 34) {
+          const shX = -110 + ((pt - 14) / 20) * 220;
+          G.fillStyle = 'rgba(255,255,255,0.38)';
+          G.beginPath(); G.moveTo(shX, -18); G.lineTo(shX + 18, -18); G.lineTo(shX + 6, 14); G.lineTo(shX - 12, 14); G.closePath(); G.fill();
+        }
+        G.restore();
+
+        // Sub-judul & indikator skor ronde (pada Ronde 2+)
+        if (pt >= 8 && pt < 54) {
+          const subA = clamp((pt - 8) / 8, 0, 1) * (1 - outP);
+          G.globalAlpha = subA;
+          TU(rdTheme.sub, 240, cy + 13, 5.8, '#ffe898', 'center');
+          if (!isPractice && round >= 2) {
+            RR('rgba(6,12,28,0.88)', 186, cy + 25, 108, 13, 5, rdTheme.bd, 1);
+            TU('SKOR:  ' + FS[0].wins + '  -  ' + FS[1].wins, 240, cy + 28.2, 5.4, '#ffffff', 'center', null);
+          }
+        }
+
+        // Pill "SIAP..." berkedip menjelang LAGA! (pt 32..56)
+        if (pt >= 32 && pt < 57) {
+          const sp = easeOutBack(clamp((pt - 32) / 9, 0, 1));
+          const pulse = 1 + Math.sin((pt - 32) * 0.55) * 0.06;
+          G.save();
+          G.translate(240, cy + (round >= 2 && !isPractice ? 47 : 38));
+          G.scale(sp * pulse, sp * pulse);
+          RR(vGrad(-48, -9, 18, '#ffd848', '#d47008'), -48, -9, 96, 18, 6, '#ffffff', 1.4);
+          TU('⚡ SIAP... ⚡', 0, -4.5, 7.6, '#1c0c00', 'center', null);
+          G.restore();
+        }
+        G.restore();
+      } else {
+        // Fase 2 (pt >= 60): LEDAKAN SINEMATIK "LAGA!" / "LATIHAN!" + SHOCKWAVE + PARTIKEL!
+        const fp = pt - 60;
+        const fadeOut = fp > 24 ? clamp(1 - (fp - 24) / 16, 0, 1) : 1;
+        const cy = 112;
+
+        // Kilat putih-emas sekejap saat fp 0..7
+        if (fp < 8) {
+          G.fillStyle = `rgba(255,244,188,${(1 - fp / 8) * 0.52})`;
+          G.fillRect(0, 0, W, H);
+        }
+
+        G.save();
+        G.globalAlpha = fadeOut;
+
+        // 2 Cincin Shockwave membesar dari pusat
+        if (fp < 24) {
+          const r1 = 18 + fp * 9.5;
+          const r2 = 8 + fp * 6.4;
+          G.strokeStyle = `rgba(255,224,88,${(1 - fp / 24) * 0.85})`; G.lineWidth = 3.2;
+          G.beginPath(); G.arc(240, cy, r1, 0, Math.PI * 2); G.stroke();
+          G.strokeStyle = `rgba(255,82,42,${(1 - fp / 24) * 0.72})`; G.lineWidth = 2.0;
+          G.beginPath(); G.arc(240, cy, r2, 0, Math.PI * 2); G.stroke();
+        }
+
+        // Garis percikan radial memancar dari tengah
+        if (fp < 22) {
+          const aSpark = 1 - fp / 22;
+          for (let k = 0; k < 12; k++) {
+            const ang = (k / 12) * Math.PI * 2 + 0.14;
+            const d0 = 22 + fp * 5.2, d1 = d0 + 18 + (k % 3) * 8;
+            G.strokeStyle = k % 2 ? `rgba(255,232,96,${aSpark})` : `rgba(255,90,48,${aSpark})`;
+            G.lineWidth = k % 2 ? 2.4 : 1.6;
+            G.beginPath();
+            G.moveTo(240 + Math.cos(ang) * d0, cy + Math.sin(ang) * d0 * 0.55);
+            G.lineTo(240 + Math.cos(ang) * d1, cy + Math.sin(ang) * d1 * 0.55);
+            G.stroke();
+          }
+        }
+
+        // Pita api merah-emas menyala simetris di belakang teks LAGA!
+        const stripH = Math.round(46 * (fp < 6 ? (0.4 + fp * 0.1) : 1) * fadeOut);
+        G.fillStyle = hGrad(0, cy - stripH / 2, W, 'rgba(40,4,8,0.12)', 'rgba(235,64,20,0.92)', 'rgba(40,4,8,0.12)');
+        G.fillRect(0, cy - stripH / 2, W, stripH);
+        R('#ffe458', 0, cy - stripH / 2, W, 2);
+        R('#ffe458', 0, cy + stripH / 2 - 2, W, 2);
+
+        // Teks LAGA! / LATIHAN! dengan impact slam kuat + sedikit getar awal
+        const slamF = fp < 10 ? (1.82 - easeOutCubic(fp / 10) * 0.82) : (1.0 + Math.sin(fp * 0.4) * 0.025);
+        const jx = fp < 6 ? rnd(-2.5, 2.5) : 0;
+        const jy = fp < 6 ? rnd(-2.0, 2.0) : 0;
+        const goTxt = isPractice ? 'LATIHAN!' : 'LAGA!';
+        G.save();
+        G.translate(240 + jx, cy + jy);
+        G.scale(slamF, slamF);
+        outlined(goTxt, 0, -15, 28, '#ff2c18', 'center', '#ffffff');
+        outlined(goTxt, 0, -17, 28, '#ffe858', 'center', '#780804');
+        G.restore();
+
+        G.restore();
+      }
     } else if (phase === 'finish') {
       const fName = getFinisherInfo(FS[finishWinner].id).name;
       if (tick % 24 < 18) outlined('HABISI DIA!', 240, 74, 20, '#ff2a2a', 'center', '#ffe45a');
