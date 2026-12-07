@@ -187,6 +187,14 @@ const CH = {
     superName: 'ULTIMATE ZERO STREAM!', superCols: ['#2898ff', '#ff2438', '#9cf8ff'],
     ai: { react: [15, 29], block: 0.44, power: 0.019, aggr: 0.76 },
     desc: 'Ksatria Ultra terkuat dari Nebula M78! Jurus Zero Twin Slugger, Wide Zero Shot & Ultimate Aegis!'
+  },
+  thanos: {
+    id: 'thanos', name: 'THANOS', title: 'Mad Titan Endgame',
+    hp: 105, spd: 0.99, dmg: 1.06, def: 1.00, tech: 1.12,
+    skills: ['uru_blade', 'power_stone'], buff: 'kuat',
+    superName: 'INFINITY OBLITERATION!', superCols: ['#b838ff', '#ffd838', '#ff3458'],
+    ai: { react: [16, 30], block: 0.45, power: 0.019, aggr: 0.78 },
+    desc: 'Mad Titan penguasa Infinity Gauntlet! Jurus Double-Edged Uru Blade, Power Stone Blast & Titan Moon!'
   }
 };
 
@@ -388,7 +396,7 @@ function drawKO3DFx(id, st, dw, dh, face, frontPass) {
 
 const _loadedFighterFull = {};
 const _FIGHTER_POSES = ['punch', 'kick', 'upper', 'hurt', 'walk1', 'walk2', 'block', 'jump', 'crouch', 'win', 'ko'];
-const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
+const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'thanos'];
 const _ASSET_V = '?v=23';
 
 function _loadImgDecode(url, onReady) {
@@ -520,13 +528,13 @@ function resolveFighterFrame(id, state, st, pw, o, anim) {
     const idleH = (set && set.idle && set.idle.height) || raw.height || 214;
     // Kunci skala piksel 100% seragam terhadap tinggi idle!
     // Mencegah bug karakter mendadak membesar saat lompat (jump), jongkok (crouch), uppercut, atau rebah KO!
-    const isUniformSheet = (id === 'bima' || id === 'pakbos' || id === 'reza' || id === 'fajar' || id === 'rebirth' || id === 'decade' || id === 'bimax' || id === 'torga' || id === 'naruto6' || id === 'baryon' || id === 'sasuke' || id === 'itachi' || id === 'amba_psht' || id === 'amba_jas' || id === 'kratos_old' || id === 'kratos_yng' || id === 'uzero');
+    const isUniformSheet = (id === 'bima' || id === 'pakbos' || id === 'reza' || id === 'fajar' || id === 'rebirth' || id === 'decade' || id === 'bimax' || id === 'torga' || id === 'naruto6' || id === 'baryon' || id === 'sasuke' || id === 'itachi' || id === 'amba_psht' || id === 'amba_jas' || id === 'kratos_old' || id === 'kratos_yng' || id === 'uzero' || id === 'thanos');
     let hMul = 1.0;
     if (hasReal) {
       if (pose === 'ko') {
         hMul = clamp(raw.height / Math.max(1, idleH), 0.32, 0.48);
       } else if (isUniformSheet) {
-        hMul = clamp(raw.height / Math.max(1, idleH), 0.34, 1.16);
+        hMul = clamp(raw.height / Math.max(1, idleH), 0.34, pose === 'win' ? 1.28 : 1.16);
       } else if (pose === 'jump') {
         hMul = clamp(raw.height / Math.max(1, idleH), 0.82, 0.92);
       } else if (pose === 'crouch') {
@@ -816,6 +824,9 @@ function drawKofSprite(id, x, y, face, state, st, o) {
       } else if (id === 'uzero') {
         // ULTRAMAN ZERO: Pose gagah ksatria cahaya M78!
         tOy = -wEase * 2.5; tSy = 1.02 + Math.sin(t * 1.0) * 0.02; tSx = 1.0;
+      } else if (id === 'thanos') {
+        // THANOS: Mengangkat Infinity Gauntlet gagah disertai denyut kekuatan kosmik!
+        tOy = -wEase * 2.0; tSy = 1.02 + Math.sin(t * 0.85) * 0.02; tSx = 1.02;
       } else {
         // Pak Jawara: dada membusung tertawa gagah berirama
         const laugh = Math.sin((st - 10) * 0.24);
@@ -973,6 +984,16 @@ function drawKofSprite(id, x, y, face, state, st, o) {
       } else if (id === 'uzero') {
         G.strokeStyle = 'rgba(88,224,255,0.85)'; G.lineWidth = 2.2;
         G.beginPath(); G.arc(0, -dh * 0.56, 30 + Math.sin(tick * 0.18) * 4, -2.5, -0.6); G.stroke();
+      } else if (id === 'thanos') {
+        const sCols = ['#b838ff', '#2888ff', '#ff2838', '#ff8818', '#28e868', '#ffe438'];
+        for (let i = 0; i < 6; i++) {
+          const a = tick * 0.10 + i * (Math.PI / 3);
+          const gx = dw * 0.28 + Math.cos(a) * 14, gy = -dh * 0.88 + Math.sin(a) * 7;
+          G.fillStyle = sCols[i];
+          G.fillRect(gx - 2, gy - 2, 4, 4);
+        }
+        G.strokeStyle = 'rgba(184,56,255,0.78)'; G.lineWidth = 2.2;
+        G.beginPath(); G.ellipse(0, -4, 34 + Math.sin(tick * 0.16) * 4, 7.0, 0, 0, Math.PI * 2); G.stroke();
       }
     } else if (state === 'block' || state === 'cblock') {
       G.strokeStyle = 'rgba(110,224,255,.68)'; G.lineWidth = 2.2;
