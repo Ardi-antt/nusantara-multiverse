@@ -1996,12 +1996,20 @@ function StageSelectScene(p1, opp, opts) {
       // Mini-matchup banner kiri atas + tombol MULAI + pemilih Difficulty Bot — meluncur dari kiri
       const lp = easeOutCubic(animP(enterT, 5, 18));
       withUIAnim(lp, -(1 - lp) * 58, 0, 1, 77, 65, () => {
-        RR('rgba(12,20,38,.9)', 10, 32, 134, 34, 7, isPractice ? '#d868ff' : '#6ec8ff', 1.2);
-        drawPortrait(p1, 15, 36, 26, '#58c8ff');
-        TU('VS', 77, 44, 8.5, '#ffe45a', 'center');
-        drawPortrait(opp, 113, 36, 26, '#ff6a6a');
-        TU('1P', 46, 39, 6.2, '#78dcff'); TU(CH[p1].name.slice(0, 6), 46, 49, 6.4, '#fff');
-        TU(isPractice ? 'DUM' : 'CPU', 108, 39, 6.2, '#ff8e8e', 'right'); TU(CH[opp].name.slice(0, 6), 108, 49, 6.4, '#fff', 'right');
+        RR('rgba(12,20,38,.92)', 10, 31, 134, 37, 7, isPractice ? '#d868ff' : '#6ec8ff', 1.2);
+        drawPortrait(p1, 16, 34, 20, '#58c8ff');
+        TU('1P', 40, 40.5, 5.2, '#78dcff', 'left', null);
+        TU('VS', 77, 38.5, 8.2, '#ffe45a', 'center');
+        TU(isPractice ? 'DUM' : 'CPU', 114, 40.5, 5.2, '#ff8e8e', 'right', null);
+        drawPortrait(opp, 118, 34, 20, '#ff6a6a');
+        RR('rgba(6,10,24,.64)', 13, 56, 128, 10, 3);
+        const fmtNm = id => {
+          const n = (CH[id] && CH[id].name) || id;
+          return n.length > 12 ? n.slice(0, 11) + '…' : n;
+        };
+        TU(fmtNm(p1), 44, 58.3, 4.5, '#eaf6ff', 'center', null);
+        TU('•', 77, 58.0, 4.5, '#ffe45a', 'center', null);
+        TU(fmtNm(opp), 110, 58.3, 4.5, '#ffe6e6', 'center', null);
         gBtn(10, 72, 134, 24, true, isPractice ? 'MULAI PRAKTIK! ▶' : 'MULAI LAGA! ▶', isPractice ? '🎯' : '⚔', isPractice ? 'purple' : 'red');
         if (!isPractice && typeof CPU_DIFF_LIST !== 'undefined' && typeof getCpuDiff === 'function') {
           const curD = getCpuDiff();
