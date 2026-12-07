@@ -1734,6 +1734,7 @@ function FightScene(cfg) {
   const stageName = cfg.stage || 'alun';
   let warlok = createArenaWarlok(stageName, [cfg.me, cfg.opp]);
   let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundStartMs = 0, fightElapsedMs = 0, lastClockTs = 0;
+  let readySentRd = 0, sendSeq = 0, lastOppSeq = 0, oppLastPktAt = 0, lastSentVxSign = 0;
   let roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
   let camX3d = 0, camZoom = 1.0, fatalityDone = false, finishWinner = -1, finishX = 240, crowdCool = 0;
   let finData = null;
@@ -2509,6 +2510,7 @@ function FightScene(cfg) {
     phase = isPractice ? 'intro' : (round === 1 ? 'vs' : 'intro');
     pt = isPractice ? 55 : 0;
     clock = isPractice ? 99 : 60; clockT = 0; roundStartMs = 0; fightElapsedMs = 0; lastClockTs = 0;
+    readySentRd = 0; lastOppSeq = 0; oppLastPktAt = 0;
     roundW = -1; fatalityDone = false; finishWinner = -1; musicMode = 'calm';
     if (isPractice) { me.en = MAX_EN; pStats.testFin = false; pStats.idleT = 0; }
     camX3d = 0; camZoom = 1.0;
@@ -2580,7 +2582,7 @@ function FightScene(cfg) {
   function sendState(force) {
     const myProjs = projs.filter(p => p.owner === me);
     const pkt = {
-      t: 's', rd: round,
+      t: 's', rd: round, sq: ++sendSeq,
       x: +me.x.toFixed(1), y: +me.y.toFixed(1),
       vx: +me.vx.toFixed(2), vy: +me.vy.toFixed(2),
       f: me.face, s: me.state, st: me.st,
@@ -2588,17 +2590,17 @@ function FightScene(cfg) {
       gd: Math.round(me.guard == null ? 100 : me.guard),
       pg: typeof Net !== 'undefined' ? Net.ping : null
     };
-    if (side === 0) pkt.clk = Math.max(0, clock);
     if (me.shield > 0) pkt.sh = 1;
     if (me.pw && me.pw.id) pkt.pw = me.pw.id;
     if (myProjs.length) pkt.pr = myProjs.map(p => [p.k, Math.round(p.x), Math.round(p.y), +p.vx.toFixed(2), p.t, p.face, p.warn, p.summonKind || '']);
     Net.send(pkt);
     lastSentState = me.state;
+    lastSentVxSign = Math.abs(me.vx) < 0.15 ? 0 : (me.vx > 0 ? 1 : -1);
     lastSentAt = tick;
   }
   function onNet(m) {
     if (m.t === 'rgo') {
-      if (side === 1 && m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
+      if (m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
       if (m.rd === round && (phase === 'vs' || phase === 'intro')) {
         phase = 'fight'; pt = 0; musicMode = 'fight';
         clock = typeof m.clk === 'number' ? m.clk : 60;
@@ -2608,22 +2610,62 @@ function FightScene(cfg) {
       }
       return;
     }
+    if (m.t === 'tick') {
+      if (m.rd === round && typeof m.clk === 'number') {
+        clock = m.clk;
+      }
+      return;
+    }
+    if (m.t === 'fx') {
+      if (phase !== 'fight' && phase !== 'finish') return;
+      const k = m.kind || 'skill';
+      const cols = Array.isArray(m.cols) && m.cols.length >= 2 ? m.cols : ['#48d8ff', '#ffe878', '#141834'];
+      if (typeof triggerCutIn === 'function') {
+        triggerCutIn(opp, k, m.title || 'JURUS KHAS', m.quote || '', cols, m.maxT || 38, 0);
+      }
+      if (k === 'summon') {
+        const shortSum = String(m.title || 'SUMMON').slice(0, 22);
+        summonActor = opp; summonCutT = 0;
+        summonBanner = '⚡ ' + shortSum; summonBannerT = 78; summonBannerCol = cols[0] || '#ffd848';
+        summonMoodT = 78; summonMoodCol = m.mood || 'rgba(20,12,42,0.38)';
+        summonFlash = 0.58; zoomPulse = Math.max(zoomPulse, 0.12); shake = Math.max(shake, 8);
+        hitBurst(opp.x, opp.y - 42, cols[0] || '#ffd848', 'chaos');
+        spark(opp.x, opp.y - 44, cols[0] || '#ffd848', 20, 4.2);
+        texts.push({ x: opp.x, y: opp.y - 84, s: shortSum, life: 46, col: cols[0] || '#64ffb2', big: true });
+        sfx('summon', m.sKind || '');
+      } else if (k === 'super') {
+        const sTxt = String(m.title || 'SUPER').slice(0, 23);
+        superActor = opp; superBanner = '★ ' + sTxt; superBannerT = 86;
+        sfx('superFreeze'); voiceLine(opp.id, 'super');
+      } else {
+        addGhost(opp, cols[0]);
+        if (typeof TOKU_AUDIO_IDS !== 'undefined' && !TOKU_AUDIO_IDS[opp.id]) voiceLine(opp.id, 'heavy');
+        else sfx('charge');
+      }
+      return;
+    }
     if (m.t === 's') {
       if (typeof m.pg === 'number') opp.netPing = m.pg;
       if (typeof m.gd === 'number') opp.guard = clamp(m.gd, 0, MAX_GUARD);
-      if (side === 1 && m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
+      if (m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
       if (m.rd !== round) return;
-      // Jika Host sudah masuk fase fight & mengirim clock, Guest langsung sinkron masuk fight & samakan detiknya 100%!
-      if (side === 1 && typeof m.clk === 'number') {
-        if (phase === 'vs' || phase === 'intro') { phase = 'fight'; pt = 0; musicMode = 'fight'; }
-        clock = m.clk;
-        roundStartMs = Date.now() - Math.max(0, 60 - clock) * 1000;
+      if (typeof m.sq === 'number') {
+        if (m.sq <= lastOppSeq) return;
+        lastOppSeq = m.sq;
       }
       if (phase === 'vs' || phase === 'intro') return;
-      opp.tx = m.x; opp.ty = m.y;
-      opp.tvx = typeof m.vx === 'number' ? m.vx : 0;
-      opp.tvy = typeof m.vy === 'number' ? m.vy : 0;
-      opp.face = m.f; opp.state = m.s; opp.st = m.st; opp.hp = m.hp; opp.en = m.en;
+      // Kompensasi setengah ping (latency lead) + anti-rewind animasi agar gerakan lawan 100% real-speed (NOL slowmo!)
+      const lagF = clamp(((Net.ping || 36) * 0.5) / 16.67, 0, 3.0);
+      const rvx = typeof m.vx === 'number' ? m.vx : 0;
+      const rvy = typeof m.vy === 'number' ? m.vy : 0;
+      opp.tx = clamp(m.x + rvx * lagF, STAGE_L, STAGE_R);
+      opp.ty = Math.min(GROUND, m.y + rvy * lagF);
+      opp.tvx = rvx; opp.tvy = rvy;
+      oppLastPktAt = Date.now();
+      const prevState = opp.state;
+      opp.face = m.f; opp.state = m.s;
+      if (m.s !== prevState || m.st <= 1 || Math.abs(m.st - opp.st) > 6) opp.st = m.st;
+      opp.hp = m.hp; opp.en = m.en;
       opp.shield = m.sh ? 60 : 0; opp.pw = m.pw ? (POWERS.find(p => p.id === m.pw) || null) : null;
       opp.flash = (m.s === 'hurt' && m.st < 8) ? 8 - m.st : 0;
       remoteProjs = (m.pr || []).map(a => ({ k: a[0], x: a[1], y: a[2], vx: a[3], t: a[4], face: a[5], warn: a[6], summonKind: a[7] || '' }));
@@ -2758,10 +2800,19 @@ function FightScene(cfg) {
             if (round === 1 && typeof pickRandomBGM === 'function') pickRandomBGM();
             musicMode = 'fight'; crowdReact('idle');
           }
-          if (pt >= 100) {
+          if (online) {
+            if (pt >= 95 && readySentRd !== round) {
+              readySentRd = round;
+              Net.send({ t: 'ready', rd: round });
+            }
+            // Fallback aman jika server versi lama belum mengirim 'rgo' dalam 2.2 detik
+            if (pt >= 230) {
+              phase = 'fight'; pt = 0;
+              roundStartMs = Date.now(); lastClockTs = roundStartMs; fightElapsedMs = 0;
+            }
+          } else if (pt >= 100) {
             phase = 'fight'; pt = 0;
             roundStartMs = Date.now(); lastClockTs = roundStartMs; fightElapsedMs = 0;
-            if (online && side === 0) Net.send({ t: 'rgo', rd: round, clk: clock });
           }
           break;
         case 'fight': {
@@ -2795,18 +2846,28 @@ function FightScene(cfg) {
           } else if (!online) {
             fUpdate(opp, aiInput(opp, me, vsCom ? cpuDiff : 'normal'), me);
           } else {
-            // Interpolasi halus + prediksi kecepatan ringan agar gerak lawan di ping 30ms terasa 60 FPS tanpa patah!
-            if (opp.tvx) opp.tx = clamp(opp.tx + opp.tvx * 0.42, STAGE_L, STAGE_R);
-            if (opp.tvy) opp.ty = Math.min(GROUND, opp.ty + opp.tvy * 0.42);
-            opp.vx = (opp.tx - opp.x) * 0.35;
-            opp.x += (opp.tx - opp.x) * 0.54;
-            opp.y += (opp.ty - opp.y) * 0.54;
+            // Prediksi kecepatan penuh 1:1 real-speed (anti-slowmo!) + gravitasi lompatan + snap halus
+            const pktAge = oppLastPktAt ? (Date.now() - oppLastPktAt) : 999;
+            if (pktAge < 180) {
+              if (opp.tvx) opp.tx = clamp(opp.tx + opp.tvx * 0.94, STAGE_L, STAGE_R);
+              if (opp.ty < GROUND || opp.tvy < 0) {
+                opp.ty = Math.min(GROUND, opp.ty + opp.tvy * 0.94);
+                opp.tvy += 0.36;
+                if (opp.ty >= GROUND) opp.tvy = 0;
+              }
+            }
+            const dxErr = opp.tx - opp.x, dyErr = opp.ty - opp.y;
+            if (Math.abs(dxErr) > 44) opp.x = opp.tx; else opp.x += dxErr * 0.76;
+            if (Math.abs(dyErr) > 44) opp.y = opp.ty; else opp.y += dyErr * 0.76;
+            opp.vx = pktAge < 180 ? opp.tvx : 0;
+            opp.vy = pktAge < 180 ? opp.tvy : 0;
             opp.st++; lagUpdate(opp);
             if (opp.state !== 'hurt') opp.flash = 0; else if (opp.flash > 0) opp.flash--;
             if (opp.shield > 0) opp.shield = 60;
           }
           separate(me, opp); updateProjs(); updateFX();
-          if (online && (me.state !== lastSentState || (tick - lastSentAt) >= 2)) sendState();
+          const curVxSign = Math.abs(me.vx) < 0.15 ? 0 : (me.vx > 0 ? 1 : -1);
+          if (online && (me.state !== lastSentState || curVxSign !== lastSentVxSign || (tick - lastSentAt) >= 2)) sendState();
           if (isPractice) {
             clock = 99;
             if (opp.state === 'dizzy' && pStats.testFin) {
@@ -2824,27 +2885,9 @@ function FightScene(cfg) {
           if (me.state === 'ko') { if (online) Net.send({ t: 'ko', rd: round }); endRound(1 - side); break; }
           if (!online && opp.state === 'ko') { endRound(side); break; }
 
-          // Sinkronisasi Waktu Real-Time (Date.now) — Nol drift antara HP Android APK & PC Chrome!
-          const nowMs = Date.now();
-          if (!roundStartMs) { roundStartMs = nowMs; lastClockTs = nowMs; }
-          if (online) {
-            if (side === 0) {
-              clock = Math.max(0, 60 - Math.floor((nowMs - roundStartMs) / 1000));
-              if (clock <= 0) {
-                const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
-                Net.send({ t: 'time', rd: round, w });
-                endRound(w);
-              }
-            } else {
-              // Guest mengikuti clock dari Host (pkt.clk) + estimasi halus antar paket; timeout lokal hanya fallback jika Host macet >8 detik!
-              const est = 60 - Math.floor((nowMs - roundStartMs) / 1000);
-              clock = Math.max(0, est);
-              if (est <= -8) {
-                const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
-                endRound(w);
-              }
-            }
-          } else {
+          // Di PVP Online: 100% dikendalikan oleh timer otoritatif server ('tick' & 'time') -> NOL loncat ronde mendadak!
+          if (!online) {
+            const nowMs = Date.now();
             const dtMs = Math.min(80, Math.max(0, nowMs - (lastClockTs || nowMs)));
             lastClockTs = nowMs;
             fightElapsedMs += dtMs;

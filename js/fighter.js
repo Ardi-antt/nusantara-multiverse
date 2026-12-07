@@ -317,6 +317,20 @@ function triggerCutIn(actor, kind, title, quote, cols, maxT, freezeT) {
     maxT: maxT || 34,
     freezeT: freezeT || 0
   };
+  // Di PVP Online, langsung siarkan animasi cut-in Skill/Summon/Super ke layar lawan!
+  if (!actor.remote && actor.opp && actor.opp.remote && typeof Net !== 'undefined' && Net.isOpen()) {
+    const sm = (kind === 'summon' && actor.pw && actor.pw.summon) ? actor.pw.summon : null;
+    Net.send({
+      t: 'fx',
+      kind: cutIn.kind,
+      title: cutIn.title,
+      quote: cutIn.quote,
+      cols: cArr,
+      maxT: cutIn.maxT,
+      sKind: sm ? sm.kind : '',
+      mood: sm ? (sm.mood || '') : ''
+    });
+  }
 }
 
 // 10 Skill SUMMON HEWAN & BENCANA ALAM INDONESIA (100% UNIK & SEIMBANG per karakter — ZERO kendaraan!)

@@ -112,7 +112,52 @@ function cleanupWaiting(ws) {
     ws.roomCode = null;
   }
 }
+function stopMatch(match) {
+  if (!match) return;
+  if (match.timer) { clearInterval(match.timer); match.timer = null; }
+  if (match.readyTimer) { clearTimeout(match.readyTimer); match.readyTimer = null; }
+  if (match.p0 && match.p0.match === match) match.p0.match = null;
+  if (match.p1 && match.p1.match === match) match.p1.match = null;
+}
+function createMatch(p0, p1) {
+  const match = {
+    p0, p1,
+    round: 1, clock: 60, active: false, endedRd: 0,
+    readyRd: 0, readySet: new Set(), hp: [100, 100],
+    timer: null, readyTimer: null
+  };
+  p0.match = match; p0.side = 0;
+  p1.match = match; p1.side = 1;
+  return match;
+}
+function startServerRound(match, rd) {
+  if (!match || match.endedRd >= rd || (match.active && match.round === rd)) return;
+  if (match.readyTimer) { clearTimeout(match.readyTimer); match.readyTimer = null; }
+  if (match.timer) { clearInterval(match.timer); match.timer = null; }
+  match.round = rd;
+  match.clock = 60;
+  match.active = true;
+  match.hp = [100, 100];
+  match.readySet.clear();
+  send(match.p0, { t: 'rgo', rd, clk: 60 });
+  send(match.p1, { t: 'rgo', rd, clk: 60 });
+  match.timer = setInterval(() => {
+    if (!match.active || match.round !== rd) { clearInterval(match.timer); match.timer = null; return; }
+    match.clock = Math.max(0, match.clock - 1);
+    send(match.p0, { t: 'tick', rd, clk: match.clock });
+    send(match.p1, { t: 'tick', rd, clk: match.clock });
+    if (match.clock <= 0) {
+      match.active = false;
+      match.endedRd = rd;
+      clearInterval(match.timer); match.timer = null;
+      const w = match.hp[0] > match.hp[1] ? 0 : (match.hp[1] > match.hp[0] ? 1 : -1);
+      send(match.p0, { t: 'time', rd, w });
+      send(match.p1, { t: 'time', rd, w });
+    }
+  }, 1000);
+}
 function leavePeer(ws) {
+  if (ws.match) stopMatch(ws.match);
   if (ws.peer) {
     send(ws.peer, { t: 'left' });
     ws.peer.peer = null;
@@ -154,6 +199,7 @@ wss.on('connection', ws => {
         const seed = (Math.random() * 1e9) | 0;
         const stage = (Math.random() * 12) | 0;
         ws.peer = other; other.peer = ws;
+        createMatch(other, ws);
         send(other, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname });
         send(ws, { t: 'match', side: 1, seed, stage, opp: other.ch, oppName: other.uname || 'PENANTANG' });
       } else {
@@ -199,6 +245,7 @@ wss.on('connection', ws => {
       const seed = (Math.random() * 1e9) | 0;
       const stage = (rm.stage >= 0 && rm.stage < 12) ? rm.stage : ((Math.random() * 12) | 0);
       ws.peer = host; host.peer = ws;
+      createMatch(host, ws);
       send(host, { t: 'match', side: 0, seed, stage, opp: ws.ch, oppName: ws.uname, room: code });
       send(ws, { t: 'match', side: 1, seed, stage, opp: rm.ch, oppName: rm.uname || 'PENANTANG', room: code });
       broadcastOnline();
@@ -211,7 +258,35 @@ wss.on('connection', ws => {
       broadcastOnline();
     } else if (m.t === 'ping') {
       send(ws, { t: 'pong', ts: m.ts });
+    } else if (m.t === 'ready' && ws.match) {
+      const match = ws.match;
+      const rd = Number.isInteger(m.rd) ? m.rd : match.round;
+      if (rd <= match.endedRd) return;
+      if (match.active && match.round === rd) {
+        send(ws, { t: 'rgo', rd, clk: match.clock });
+        return;
+      }
+      if (match.readyRd !== rd) {
+        match.readyRd = rd;
+        match.readySet.clear();
+        if (match.readyTimer) { clearTimeout(match.readyTimer); match.readyTimer = null; }
+      }
+      match.readySet.add(ws.side);
+      if (match.readySet.size >= 2) {
+        startServerRound(match, rd);
+      } else if (!match.readyTimer) {
+        match.readyTimer = setTimeout(() => startServerRound(match, rd), 1800);
+      }
+    } else if (m.t === 'ko' && ws.match) {
+      const match = ws.match;
+      const rd = Number.isInteger(m.rd) ? m.rd : match.round;
+      if (rd <= match.endedRd) return;
+      match.active = false;
+      match.endedRd = rd;
+      if (match.timer) { clearInterval(match.timer); match.timer = null; }
+      if (ws.peer && ws.peer.readyState === 1) ws.peer.send(text);
     } else if (ws.peer && ws.peer.readyState === 1) {
+      if (m.t === 's' && ws.match && typeof m.hp === 'number') ws.match.hp[ws.side] = m.hp;
       ws.peer.send(text); // fast-path relay langsung tanpa re-JSON.stringify (hemat latensi & CPU!)
     }
   });
