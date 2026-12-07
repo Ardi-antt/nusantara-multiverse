@@ -43,10 +43,9 @@
     } catch (e) { }
   }
 
-  // ---- Intro Video Pembuka (assets/video/intro_awal.mp4 dengan audio asli!) ----
+  // ---- Intro Video Pembuka (assets/video/intro_awal.mp4 tanpa tombol lewati + bezel kiri-kanan!) ----
   const introEl = document.getElementById('intro-overlay');
   const introVid = document.getElementById('intro-video');
-  const introSkip = document.getElementById('intro-skip');
   const introFill = document.getElementById('intro-bar-fill');
   const skipParam = qs.get('nointro') === '1' || ((qs.get('room') || '').replace(/[^A-Za-z0-9]/g, '').length >= 4);
   let introFinished = false;
@@ -98,7 +97,7 @@
     introVid.addEventListener('error', finishIntro, { once: true });
     resetIntroSafety(16000);
 
-    // Coba putar dengan suara asli video (langsung jalan otomatis di Android APK); jika diblokir browser desktop, fallback muted + unmute saat disentuh!
+    // Putar dengan suara asli video (otomatis di Android APK); fallback muted + unmute saat disentuh di browser desktop
     introVid.muted = false;
     const p = introVid.play();
     if (p && p.catch) {
@@ -110,28 +109,10 @@
     }
   }
 
-  if (introSkip) {
-    const doSkip = e => {
-      if (e && e.stopPropagation) e.stopPropagation();
-      if (e && e.preventDefault) e.preventDefault();
-      try { if (typeof initAudio === 'function') initAudio(); if (typeof sfx === 'function') sfx('ok'); } catch (x) { }
-      finishIntro();
-    };
-    introSkip.addEventListener('click', doSkip);
-    introSkip.addEventListener('pointerup', doSkip);
-  }
   if (introEl) {
     introEl.addEventListener('pointerdown', () => {
       if (introVid && introVid.muted) { introVid.muted = false; try { introVid.play(); } catch (e) { } }
     }, { passive: true });
-    addEventListener('keydown', e => {
-      if (!introFinished && introEl.classList.contains('show')) {
-        if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') {
-          try { if (typeof initAudio === 'function') initAudio(); } catch (x) { }
-          finishIntro();
-        }
-      }
-    });
   }
 
   // ---- Layar mulai (hanya HP/tablet di browser biasa, bukan saat sudah terpasang sebagai APK/full layar) ----
