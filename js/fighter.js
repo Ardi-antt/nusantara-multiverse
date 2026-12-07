@@ -84,7 +84,7 @@ function loadVfxOne(id) {
       else VfxSprites[id] = img;
     }
   };
-  img.src = 'assets/vfx/' + id + '.png?v=23';
+  img.src = 'assets/vfx/' + id + '.png?v=43';
 }
 const _SUMMON_VFX_MAP = {
   garuda: 'garuda', naga: 'summon_naga', erupsi: 'summon_erupsi', komodo: 'summon_komodo', krakatau: 'summon_krakatau',
@@ -107,6 +107,7 @@ function preloadVfxForFighter(chId) {
   const sm = typeof getSummonSkill === 'function' ? getSummonSkill(chId) : null;
   if (sm && _SUMMON_VFX_MAP[sm.kind]) loadVfxOne(_SUMMON_VFX_MAP[sm.kind]);
   if (SUPER_VFX_MAP[chId]) loadVfxOne(SUPER_VFX_MAP[chId]);
+  if (chId) loadVfxOne('ult_' + chId);
 }
 (function preloadCoreVfx() {
   for (const id of ['melee_punch', 'melee_kick', 'melee_upper', 'melee_sweep']) loadVfxOne(id);

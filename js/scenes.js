@@ -2038,6 +2038,45 @@ function FightScene(cfg) {
       G.restore();
     }
 
+    // 1.5. ASET ART DESAIN 32-BIT KOF KHUSUS ULTIMATE (assets/vfx/ult_<id>.png) — Animasi 60 FPS Dinamis Per Karakter!
+    const ultSp = typeof VfxSprites !== 'undefined' && VfxSprites['ult_' + id];
+    if (ultSp && ultSp.width && pt >= 8 && pt <= 114) {
+      const dirU = l.x >= w.x ? 1 : -1;
+      const inE = 1 - Math.pow(1 - clamp((pt - 8) / 16, 0, 1), 3);
+      const outE = clamp((114 - pt) / 14, 0, 1);
+      const climax = pt >= 58 && pt <= 86 ? Math.sin(clamp((pt - 58) / 28, 0, 1) * Math.PI) : 0;
+      const baseSc = (0.48 + 0.52 * inE) * (1 + climax * 0.34);
+      const baseSize = 136 * baseSc;
+      const aspect = ultSp.width / Math.max(1, ultSp.height);
+      const uw = aspect >= 1 ? baseSize : baseSize * aspect;
+      const uh = aspect >= 1 ? baseSize / aspect : baseSize;
+      const spinIds = { dimas: 0.14, naruto6: 0.12, baryon: 0.10, fajar: 0.08, itachi: 0.045, raka: 0.03 };
+      const beamIds = { rebirth: 1, decade: 1, sasuke: 1, uzero: 1, bima: 1 };
+      const riseIds = { bayu: 1, jawara: 1, amba_psht: 1, kratos_yng: 1, ayu: 1, bimax: 1 };
+      const ux = beamIds[id] ? lerp(w.x + dirU * 34, l.x, clamp((pt - 16) / 48, 0, 1)) : l.x;
+      const uy = riseIds[id] ? (GROUND - uh * 0.44 - climax * 18) : (l.y - 54 - Math.sin(pt * 0.14) * 6);
+      const rot = spinIds[id] ? (pt * spinIds[id] * dirU) : (id === 'pakbos' && pt >= 58 ? Math.sin(clamp((pt - 58) / 12, 0, 1) * Math.PI) * 0.45 * dirU : Math.sin(pt * 0.12) * 0.06);
+      // Lapisan aura glow lembut di belakang art Ultimate
+      G.save();
+      G.globalCompositeOperation = 'lighter';
+      G.globalAlpha = inE * outE * (0.28 + climax * 0.32);
+      G.translate(Math.round(ux), Math.round(uy));
+      if (dirU < 0 && !spinIds[id]) G.scale(-1, 1);
+      if (rot) G.rotate(rot);
+      G.imageSmoothingEnabled = true;
+      G.drawImage(ultSp, Math.round(-uw * 0.58), Math.round(-uh * 0.58), Math.round(uw * 1.16), Math.round(uh * 1.16));
+      G.restore();
+      // Sprite Art Desain 32-Bit KOF utama yang tajam & menyatu mulus!
+      G.save();
+      G.globalAlpha = inE * outE * 0.94;
+      G.translate(Math.round(ux), Math.round(uy));
+      if (dirU < 0 && !spinIds[id]) G.scale(-1, 1);
+      if (rot) G.rotate(rot);
+      G.imageSmoothingEnabled = false;
+      G.drawImage(ultSp, Math.round(-uw * 0.5), Math.round(-uh * 0.5), Math.round(uw), Math.round(uh));
+      G.restore();
+    }
+
     // 2. Klon Bayangan (Dimas)
     for (const cl of finData.clones) {
       drawKofSprite(cl.id, cl.x, cl.y, cl.face, cl.state, tick, { alpha: (cl.life / cl.max) * 0.65, ghost: true });
