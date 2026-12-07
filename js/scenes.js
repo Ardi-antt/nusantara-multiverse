@@ -1327,14 +1327,9 @@ function OnlineSelectScene() {
 // ================= PILIH MODE P1 VS COM (DUEL 1 VS 1 ATAU TURNAMEN BOT BRACKET!) =================
 function VsModeScene() {
   let sel = 0, tourSize = 8, enterT = 0;
-  const diffLabel = () => {
-    const d = typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal';
-    const m = { easy: 'MUDAH', normal: 'NORMAL', hard: 'SULIT', master: 'MASTER' };
-    return m[d] || 'NORMAL';
-  };
   const cards = [
-    { x: 24, y: 66, w: 208, h: 152, title: 'DUEL 1 VS 1', sub: 'SINGLE MATCH VS BOT', ic: '⚡', c1: '#c82028', c2: '#5a0a12', bd: '#ff7078', lines: ['Pilih jagoanmu, pilih lawan bot', 'bebas, lalu tentukan 1 dari', '12 arena Nusantara Multiverse!'] },
-    { x: 248, y: 66, w: 208, h: 152, title: 'TURNAMEN BOT', sub: 'SISTEM GUGUR BRACKET', ic: '🏆', c1: '#d88810', c2: '#6a3406', bd: '#ffe066', lines: ['Buat turnamen sistem gugur', 'melawan bot acak hingga', 'meraih Piala Juara Nusantara!'] }
+    { x: 24, y: 54, w: 208, h: 156, title: 'DUEL 1 VS 1', sub: 'SINGLE MATCH VS BOT', ic: '⚡', c1: '#c82028', c2: '#5a0a12', bd: '#ff7078', lines: ['Pilih jagoanmu, pilih lawan bot', 'bebas, lalu tentukan 1 dari', '12 arena Nusantara Multiverse!'] },
+    { x: 248, y: 54, w: 208, h: 156, title: 'TURNAMEN BOT', sub: 'SISTEM GUGUR BRACKET', ic: '🏆', c1: '#d88810', c2: '#6a3406', bd: '#ffe066', lines: ['Buat turnamen sistem gugur', 'melawan bot acak hingga', 'meraih Piala Juara Nusantara!'] }
   ];
   function launch(idx) {
     sfx('ok');
@@ -1346,26 +1341,15 @@ function VsModeScene() {
     update() {
       enterT++;
       if (hit('left') || hit('right')) { sel = 1 - sel; sfx('select'); }
-      if (pressed['KeyQ'] || pressed['Tab']) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
       if (pressed['Digit4']) { tourSize = 4; sel = 1; sfx('select'); }
       if (pressed['Digit8']) { tourSize = 8; sel = 1; sfx('select'); }
       if (hit('back')) { sfx('select'); go(MenuScene()); return; }
       if (hit('ok')) { launch(sel); return; }
       if (mouse.click) {
         if (mouse.x >= 10 && mouse.x <= 72 && mouse.y >= 8 && mouse.y <= 26) { sfx('select'); go(MenuScene()); return; }
-        // Bar 4 tombol Kesulitan Bot di VsModeScene (x: 122..452, y: 40..58)
-        if (mouse.y >= 40 && mouse.y <= 58 && mouse.x >= 122 && mouse.x <= 452 && typeof CPU_DIFF_LIST !== 'undefined') {
-          for (let i = 0; i < 4; i++) {
-            const bx = 122 + i * 83;
-            if (mouse.x >= bx && mouse.x <= bx + 78) {
-              if (typeof setCpuDiff === 'function') { setCpuDiff(CPU_DIFF_LIST[i]); sfx('select'); }
-              return;
-            }
-          }
-        }
-        // Pill ukuran turnamen (4 vs 8 petarung) di dalam Card 2 (y: 174..194 — bebas overlap teks!)
-        if (mouse.x >= 262 && mouse.x <= 346 && mouse.y >= 174 && mouse.y <= 194) { tourSize = 4; sel = 1; sfx('select'); return; }
-        if (mouse.x >= 354 && mouse.x <= 442 && mouse.y >= 174 && mouse.y <= 194) { tourSize = 8; sel = 1; sfx('select'); return; }
+        // Pill ukuran turnamen (4 vs 8 petarung) di dalam Card 2 (y: 164..184 — bebas overlap teks!)
+        if (mouse.x >= 262 && mouse.x <= 346 && mouse.y >= 164 && mouse.y <= 184) { tourSize = 4; sel = 1; sfx('select'); return; }
+        if (mouse.x >= 354 && mouse.x <= 442 && mouse.y >= 164 && mouse.y <= 184) { tourSize = 8; sel = 1; sfx('select'); return; }
         for (let i = 0; i < cards.length; i++) {
           const c = cards[i];
           if (mouse.x >= c.x && mouse.x <= c.x + c.w && mouse.y >= c.y && mouse.y <= c.y + c.h) {
@@ -1388,20 +1372,6 @@ function VsModeScene() {
         outlinedUI('P1 VS COM  •  PILIH MODE', 240, 10.5, 9.2, '#ffe460', 'center', '#381200');
       });
 
-      // Bar Pengaturan Kesulitan Bot 4-Tombol Jelas & Lega (MUDAH / NORMAL / SULIT / MASTER)
-      if (typeof CPU_DIFF_LIST !== 'undefined' && typeof getCpuDiff === 'function') {
-        const curD = getCpuDiff();
-        RR('rgba(8,14,32,.92)', 24, 38, 432, 22, 5, 'rgba(130,190,255,.45)', 1.1);
-        TU('KESULITAN BOT:', 32, 45.5, 5.2, '#9ee8ff', 'left', null);
-        CPU_DIFF_LIST.forEach((did, i) => {
-          const di = getCpuDiffInfo(did);
-          const onD = did === curD;
-          const bx = 122 + i * 83;
-          RR(onD ? di.col : 'rgba(18,28,54,.92)', bx, 41, 78, 16, 4, onD ? '#ffffff' : 'rgba(130,175,235,.42)', onD ? 1.5 : 0.9);
-          TU(di.label, bx + 39, 45.5, 5.2, onD ? '#120a14' : '#dcecff', 'center', null);
-        });
-      }
-
       cards.forEach((c, i) => {
         const on = sel === i;
         const cp = easeOutBack(animP(enterT, 4 + i * 4, 16));
@@ -1417,11 +1387,11 @@ function VsModeScene() {
             RR('rgba(255,255,255,.14)', c.x + 24, c.y + 108, c.w - 48, 22, 5, '#ffd4d8', 1);
             TU('BEBAS PILIH LAWAN & 12 ARENA', c.x + c.w / 2, c.y + 115.5, 5.0, '#ffffff', 'center', null);
           } else {
-            TU('JUMLAH PESERTA TURNAMEN:', c.x + c.w / 2, c.y + 96, 4.9, '#ffe898', 'center', null);
-            RR(tourSize === 4 ? '#28b858' : 'rgba(10,18,38,.78)', 262, 174, 84, 20, 4, tourSize === 4 ? '#c8ffd8' : '#8aa8d8', tourSize === 4 ? 1.5 : 1);
-            TU('4 PETARUNG', 304, 180.5, 5.2, '#fff', 'center', null);
-            RR(tourSize === 8 ? '#28b858' : 'rgba(10,18,38,.78)', 354, 174, 88, 20, 4, tourSize === 8 ? '#c8ffd8' : '#8aa8d8', tourSize === 8 ? 1.5 : 1);
-            TU('8 PETARUNG', 398, 180.5, 5.2, '#fff', 'center', null);
+            TU('JUMLAH PESERTA TURNAMEN:', c.x + c.w / 2, c.y + 98, 4.9, '#ffe898', 'center', null);
+            RR(tourSize === 4 ? '#28b858' : 'rgba(10,18,38,.78)', 262, 164, 84, 20, 4, tourSize === 4 ? '#c8ffd8' : '#8aa8d8', tourSize === 4 ? 1.5 : 1);
+            TU('4 PETARUNG', 304, 170.5, 5.2, '#fff', 'center', null);
+            RR(tourSize === 8 ? '#28b858' : 'rgba(10,18,38,.78)', 354, 164, 88, 20, 4, tourSize === 8 ? '#c8ffd8' : '#8aa8d8', tourSize === 8 ? 1.5 : 1);
+            TU('8 PETARUNG', 398, 170.5, 5.2, '#fff', 'center', null);
           }
           if (on) {
             RR('#ffe058', c.x + c.w - 58, c.y - 7, 50, 13, 4, '#2a1200', 1);
@@ -1560,12 +1530,10 @@ function TournamentBracketScene(tour) {
     },
     update() {
       enterT++;
-      if (pressed['KeyQ'] || pressed['Tab']) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
       if (hit('back')) { sfx('select'); go(VsModeScene()); return; }
       if (hit('ok')) { startNextMatch(); return; }
       if (mouse.click) {
         if (mouse.x >= 10 && mouse.x <= 84 && mouse.y >= 234 && mouse.y <= 258) { sfx('select'); go(VsModeScene()); return; }
-        if (mouse.x >= 362 && mouse.x <= 472 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
         if (!tour.started && mouse.x >= 90 && mouse.x <= 186 && mouse.y >= 234 && mouse.y <= 258) {
           sfx('roll');
           go(TournamentBracketScene(createTournament(tour.playerId, tour.size)));
@@ -1586,10 +1554,7 @@ function TournamentBracketScene(tour) {
         : (tour.status === 'eliminated'
           ? 'GUGUR DI ' + (roundNames[tour.curRound] || 'BABAK')
           : (roundNames[tour.curRound] || 'BABAK') + '  •  ' + tour.size + ' PETARUNG');
-      TU('🏆 TURNAMEN  •  ' + statusTxt, 10, 10.5, 6.5, tour.status === 'champion' ? '#ffe858' : '#96e8ff');
-      const tdi = typeof getCpuDiffInfo === 'function' ? getCpuDiffInfo() : { label: diffLabel(), col: '#ffe058' };
-      RR('rgba(10,20,46,.94)', 362, 8, 110, 18, 4, tdi.col, 1.3);
-      TU('◀ BOT: ' + tdi.label + ' ▶', 417, 13.5, 4.9, tdi.col, 'center', null);
+      TU('🏆 TURNAMEN NUSANTARA  •  ' + statusTxt, 10, 10.5, 7.0, tour.status === 'champion' ? '#ffe858' : '#96e8ff');
 
       // Gambar Bagan Turnamen (Knockout Bracket Tree)
       const numR = tour.rounds.length;
@@ -1753,14 +1718,8 @@ function SelectScene(mode, opts) {
       if (hit('up')) { sel = (sel + 21) % 28; onSelChange(); }
       if (hit('down')) { sel = (sel + 7) % 28; onSelChange(); }
       if (hit('back')) { go(mode === 'vs_com' ? SelectScene('vs_p1') : (mode === 'vs_p1' || mode === 'tourney_p1') ? VsModeScene() : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
-      if (isVsSel && (pressed['KeyQ'] || pressed['Tab'])) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
 
       if (mouse.click) {
-        // Klik tombol Difficulty Bot (khusus P1 vs COM & Turnamen) di kanan atas header (x: 362..474, y: 16..32)
-        if (isVsSel && mouse.x >= 362 && mouse.x <= 474 && mouse.y >= 16 && mouse.y <= 32) {
-          if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); }
-          return;
-        }
         // Klik kartu di grid 7x4 atau bar RANDOM penuh di bawahnya
         for (let i = 0; i < grid.length; i++) {
           const c = cellRect(i);
@@ -1815,16 +1774,11 @@ function SelectScene(mode, opts) {
         drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
       });
 
-      // Sayap Kanan CPU/DUMMY — meluncur dari kanan + pop-in + tombol Tingkat Kesulitan Bot rapi (0 tumpang tindih kepala!)
+      // Sayap Kanan CPU/DUMMY — meluncur dari kanan + pop-in (kesulitan bot diatur khusus di layar Pilih Arena!)
       const p2Pop = isPickOpp ? (1 - Math.min(1, swP)) * 14 : 0;
       withUIAnim(wingP, (1 - wingP) * 68 + p2Pop, 0, 1, 418, 130, () => {
-        outlinedUI(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 4, 7.8, '#ffffff', 'center', '#061a68');
-        if (isVsSel && typeof getCpuDiffInfo === 'function') {
-          const di = getCpuDiffInfo();
-          RR('rgba(8,16,38,.94)', 362, 17, 112, 14, 4, di.col, 1.3);
-          TU('◀ BOT: ' + di.label + ' ▶', 418, 20.5, 4.9, di.col, 'center', null);
-        }
-        drawFighterBust(p2Id, 418, 148, isVsSel ? 106 : 114, -1);
+        outlinedUI(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 8, 8.2, '#ffffff', 'center', '#061a68');
+        drawFighterBust(p2Id, 418, 148, 114, -1);
         drawNameplate(362, 150, 112, '#1868e8', '#0c2c9c', CH[p2Id].name, CH[p2Id].title);
         drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
       });
@@ -1873,7 +1827,7 @@ function SelectScene(mode, opts) {
 
         RR('rgba(8,14,30,.86)', 124, 236, 232, 24, 5, 'rgba(130,175,240,.35)', 1);
         TU(mob ? 'SENTUH KARTU : PILIH   •   TAP LAGI : KONFIRMASI' : 'WASD / PANAH : GESER   •   ENTER / KLIK : PILIH', 240, 241, 5.1, '#eaf4ff', 'center', null);
-        TU(isVsSel ? 'KLIK [BOT: ...] / [Q] GANTI KESULITAN BOT' : (mob ? 'TAP [MOVES] UNTUK LIHAT DAFTAR JURUS KHAS' : 'ESC : KEMBALI   •   KLIK [MOVES] LIHAT DETAIL JURUS'), 240, 250.5, 4.7, '#98ccff', 'center', null);
+        TU(mob ? 'TAP [MOVES] UNTUK LIHAT DAFTAR JURUS KHAS' : 'ESC : KEMBALI   •   KLIK [MOVES] LIHAT DETAIL JURUS', 240, 250.5, 4.7, '#98ccff', 'center', null);
 
         const selTxt = isPickOpp ? 'PILIH ARENA ▶' : 'PILIH ▶';
         RR(vGrad(362, 236, 24, '#28c858', '#148434'), 362, 236, 112, 24, 5, '#a8ffbe', 1.5);
