@@ -8,7 +8,9 @@
     "smoke": "node tools/smoke.js",
     "www:sync": "node tools/sync_www.js",
     "android:sync": "node tools/sync_www.js && npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "ios:sync": "node tools/sync_www.js && npx cap sync ios",
+    "ios:open": "npx cap open ios"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -19,6 +21,7 @@
   "devDependencies": {
     "@capacitor/android": "^9.1.0",
     "@capacitor/cli": "^9.1.0",
-    "@capacitor/core": "^9.1.0"
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0"
   }
 }

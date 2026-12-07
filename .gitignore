@@ -5,6 +5,10 @@ android/build/
 android/app/build/
 android/app/src/main/assets/public/
 android/local.properties
+ios/App/App/public/
+ios/build/
+ios/App/build/
+ios/App/Pods/
 tools/__pycache__/
 *.keystore
 *.jks
