@@ -106,7 +106,7 @@ const BUFFS = [
   { id: 'gesit', name: 'GESIT +8% LAJU & ENERGI', spd: 1.08, en: 1.15 },
   { id: 'kebal', name: 'KEBAL -9% DAMAGE', def: 0.91 },
   { id: 'vampir', name: 'VAMPIR SEDOT 14% HP', vamp: 0.14 },
-  { id: 'energi', name: 'ENERGI +35% LEBIH CEPAT', en: 1.35 },
+  { id: 'energi', name: 'ENERGI +20% LEBIH CEPAT', en: 1.20 },
   { id: 'jitu', name: 'JITU KRITIS 12%', crit: 0.12 },
   { id: 'baja', name: 'BAJA +8 NYAWA', hp: 8 }
 ];
@@ -118,6 +118,7 @@ function newFighter(chId, side) {
     dmgMul: 1, defMul: 1, spd: 1, vamp: 0, crit: 0, enRate: 1, hitDone: false, combo: 0, comboT: 0,
     remote: false, flash: 0, wins: 0, seed: side * 5, lag: 100,
     nextAtk: null, dashDir: 1, dashCool: 0, tapL: 0, tapR: 0, onFinishHit: null,
+    skillCd: [0, 0], sumCd: 0,
     tauntMsg: '', tauntT: 0
   };
 }
@@ -156,29 +157,29 @@ function getFinisherInfo(chId) {
 
 // 10 Skill SUMMON HEWAN & BENCANA ALAM INDONESIA (100% UNIK & SEIMBANG per karakter — ZERO kendaraan!)
 const SUMMON_SKILLS = {
-  ayu:    { id: 'garuda_sum',   kind: 'garuda',   name: 'GARUDA NUSANTARA',        cost: 45, dmg: 10.2, spd: 5.0, launch: 5.8, kb: 5.5, r: 34, col: '#ffd238', mood: 'rgba(64,22,4,0.34)',  desc: 'Memanggil Garuda Api Nusantara menukik dari langit emas!' },
-  raka:   { id: 'naga_sum',     kind: 'naga',     name: 'NAGA BASUKI GERHANA',     cost: 45, dmg: 10.2, spd: 4.7, launch: 5.6, kb: 5.8, r: 34, col: '#b84aff', mood: 'rgba(24,6,52,0.42)',  desc: 'Memanggil Naga Basuki Gerhana menerjang penuh aura mistis!' },
-  bayu:   { id: 'erupsi_sum',   kind: 'erupsi',   name: 'ERUPSI LAHAR BROMO',      cost: 45, dmg: 10.4, spd: 4.8, launch: 6.2, kb: 6.0, r: 36, col: '#ff6420', mood: 'rgba(58,14,6,0.40)',  desc: 'Memicu Erupsi Gunung Bromo, awan panas & lahar pijar!' },
-  dimas:  { id: 'komodo_sum',   kind: 'komodo',   name: 'NAGA KOMODO ZAMRUD',      cost: 45, dmg: 10.0, spd: 5.1, launch: 5.2, kb: 5.8, r: 34, col: '#48ff9c', mood: 'rgba(6,38,24,0.38)',  desc: 'Memanggil Naga Komodo Zamrud NTT berkabut racun!' },
-  arga:   { id: 'krakatau_sum', kind: 'krakatau', name: 'HUJAN METEOR KRAKATAU',   cost: 45, dmg: 10.2, spd: 5.4, launch: 5.8, kb: 6.0, r: 35, col: '#ff5218', mood: 'rgba(64,18,6,0.40)',  desc: 'Menghujani arena dengan 3 Meteor Magma Letusan Krakatau!' },
-  jawara: { id: 'gempa_sum',    kind: 'gempa',    name: 'GEMPA TEKTONIK NUSANTARA', cost: 45, dmg: 10.5, spd: 4.4, launch: 6.2, kb: 6.2, r: 38, col: '#ffba28', mood: 'rgba(48,24,4,0.40)', ub: true, desc: 'Mengguncang bumi dengan Gempa Tektonik & Petir Emas!' },
-  bima:   { id: 'longsor_sum',  kind: 'longsor',  name: 'LONGSOR BATU MERAPI',     cost: 45, dmg: 10.5, spd: 4.5, launch: 6.2, kb: 6.4, r: 37, col: '#e8a858', mood: 'rgba(44,26,10,0.40)', ub: true, desc: 'Menggulung arena dengan Longsoran Batu & Tebing Merapi!' },
-  pakbos: { id: 'badai_sum',    kind: 'badai',    name: 'BADAI HALILINTAR',        cost: 45, dmg: 10.3, spd: 4.8, launch: 6.0, kb: 5.8, r: 36, col: '#58d4ff', mood: 'rgba(8,18,52,0.46)', ub: true, desc: 'Menurunkan Awan Badai Supercell & 3 Pilar Halilintar!' },
-  reza:   { id: 'beliung_sum',  kind: 'beliung',  name: 'ANGIN PUTING BELIUNG',    cost: 45, dmg: 10.0, spd: 5.1, launch: 6.6, kb: 5.8, r: 35, col: '#68e8ff', mood: 'rgba(18,12,48,0.40)', desc: 'Memanggil Puting Beliung raksasa menerbangkan lawan!' },
-  fajar:   { id: 'tsunami_sum',  kind: 'tsunami',  name: 'OMBAK TSUNAMI SAMUDRA',      cost: 45, dmg: 10.4, spd: 4.8, launch: 6.0, kb: 6.6, r: 38, col: '#38dcff', mood: 'rgba(6,30,58,0.40)',  desc: 'Menyapu seluruh arena dengan Dinding Ombak Tsunami Raksasa!' },
-  rebirth: { id: 'vortex_sum',   kind: 'vortex',   name: 'GRAFIK VORTEX RABBIT-TANK',  cost: 45, dmg: 10.3, spd: 5.2, launch: 6.2, kb: 6.2, r: 36, col: '#ff3458', mood: 'rgba(18,12,48,0.44)', desc: 'Memanggil kurva formula fisika & energi Rabbit-Tank raksasa!' },
-  decade:  { id: 'card_sum',     kind: 'cards',    name: 'GERBANG 10 KARTU DIMENSI',   cost: 45, dmg: 10.4, spd: 5.1, launch: 6.2, kb: 6.4, r: 38, col: '#ff38a8', mood: 'rgba(42,6,36,0.44)',  desc: 'Memanggil barisan 10 Kartu Hologram Final Attack Ride menembus dimensi!' },
-  bimax:   { id: 'bimax_sum',     kind: 'bimax',     name: 'SPIRIT GARUDA HELIOS',           cost: 45, dmg: 10.4, spd: 5.2, launch: 6.2, kb: 6.2, r: 38, col: '#ff4818', mood: 'rgba(56,14,4,0.44)',  desc: 'Memanggil Roh Garuda Api Emas membawa pedang Helios menukik membakar lawan!' },
-  torga:   { id: 'torga_sum',     kind: 'torga',     name: 'ATLAS COMBINE: ROARING THUNDER', cost: 45, dmg: 10.5, spd: 5.0, launch: 6.2, kb: 6.4, r: 38, col: '#ffd428', mood: 'rgba(44,26,4,0.44)', ub: true, desc: 'Memanggil Meriam Harimau Emas Atlas menembakkan sinar Petir Roaring Thunder!' },
-  naruto6: { id: 'kurama6_sum',   kind: 'kurama6',   name: 'KURAMA AVATAR SIX PATHS',        cost: 45, dmg: 10.4, spd: 5.0, launch: 6.2, kb: 6.4, r: 38, col: '#ffd838', mood: 'rgba(56,28,4,0.44)', ub: true, desc: 'Memanggil Avatar Kurama Emas Six Paths menembakkan Bijuu Dama raksasa!' },
-  baryon:  { id: 'baryon_sum',    kind: 'baryon',    name: 'KURAMA BARYON NOVA',             cost: 45, dmg: 10.5, spd: 5.4, launch: 6.2, kb: 6.4, r: 38, col: '#ff2818', mood: 'rgba(62,8,8,0.46)',  desc: 'Memanggil Roh Kurama Baryon Merah menyapu arena dengan 9 ekor plasma nuklir!' },
-  sasuke:    { id: 'susanoo_s_sum', kind: 'susanoo_s', name: "PERFECT SUSANOO: INDRA'S ARROW", cost: 45, dmg: 10.4, spd: 5.1, launch: 6.2, kb: 6.4, r: 38, col: '#9848ff', mood: 'rgba(26,8,56,0.46)', ub: true, desc: 'Memanggil Perfect Susanoo Ungu bersayap menembakkan Panah Petir Indra!' },
-  itachi:    { id: 'susanoo_i_sum', kind: 'susanoo_i', name: 'SUSANOO: TOTSUKA & YATA',        cost: 45, dmg: 10.4, spd: 4.9, launch: 6.0, kb: 6.4, r: 38, col: '#ff3818', mood: 'rgba(54,8,12,0.46)', ub: true, desc: 'Memanggil Susanoo Merah Itachi menusukkan Pedang Totsuka & Perisai Yata!' },
-  amba_psht:  { id: 'psht_sum',   kind: 'psht',         name: 'AURA PENDEKAR TERATE',         cost: 45, dmg: 10.5, spd: 5.0, launch: 6.2, kb: 6.4, r: 38, col: '#ffe068', mood: 'rgba(40,26,8,0.44)', ub: true, desc: 'Memanggil Roh Harimau Putih & Teratai Emas PSHT mengguncang seluruh arena!' },
-  amba_jas:   { id: 'mawar_sum',  kind: 'mawar',        name: 'BADAI MAWAR SANG GENTLEMAN',   cost: 45, dmg: 10.4, spd: 5.2, launch: 6.2, kb: 6.2, r: 38, col: '#ff2448', mood: 'rgba(48,8,24,0.44)', desc: 'Memanggil Badai Buket Mawar Merah Membara & Sorot Emas Pesona Gentleman!' },
-  kratos_old: { id: 'jorm_sum',   kind: 'jormungandr',  name: 'JORMUNGANDR: WORLD SERPENT',   cost: 45, dmg: 10.5, spd: 4.9, launch: 6.2, kb: 6.4, r: 38, col: '#48e8ff', mood: 'rgba(8,28,52,0.46)', ub: true, desc: 'Memanggil Ular Dunia Jormungandr dari kabut es Nordik mengaum menerjang lawan!' },
-  kratos_yng: { id: 'sparta_sum', kind: 'spartan_army', name: 'ARMY OF SPARTA PHALANX',       cost: 45, dmg: 10.5, spd: 5.2, launch: 6.2, kb: 6.4, r: 38, col: '#ff6418', mood: 'rgba(54,14,6,0.46)', ub: true, desc: 'Memanggil Pasukan Roh Sparta membara menghujani arena dengan tombak api!' },
-  uzero:      { id: 'zero_sum',   kind: 'aegis_zero',   name: 'ULTIMATE AEGIS: FINAL ZERO',   cost: 45, dmg: 10.5, spd: 5.3, launch: 6.2, kb: 6.4, r: 38, col: '#68f0ff', mood: 'rgba(8,20,58,0.46)', ub: true, desc: 'Memanggil Busur Sayap Ultimate Aegis menembakkan panah plasma lintas dimensi!' }
+  ayu:        { id: 'garuda_sum',   kind: 'garuda',       name: 'GARUDA NUSANTARA',               cost: 75, dmg: 10.2, spd: 5.0, launch: 5.8, kb: 5.5, r: 34, col: '#ffd238', mood: 'rgba(64,22,4,0.34)',  desc: 'Memanggil Garuda Api Nusantara menukik dari langit emas!' },
+  raka:       { id: 'naga_sum',     kind: 'naga',         name: 'NAGA BASUKI GERHANA',            cost: 75, dmg: 10.2, spd: 4.7, launch: 5.6, kb: 5.8, r: 34, col: '#b84aff', mood: 'rgba(24,6,52,0.42)',  desc: 'Memanggil Naga Basuki Gerhana menerjang penuh aura mistis!' },
+  bayu:       { id: 'erupsi_sum',   kind: 'erupsi',       name: 'ERUPSI LAHAR BROMO',             cost: 75, dmg: 10.4, spd: 4.8, launch: 6.2, kb: 6.0, r: 36, col: '#ff6420', mood: 'rgba(58,14,6,0.40)',  desc: 'Memicu Erupsi Gunung Bromo, awan panas & lahar pijar!' },
+  dimas:      { id: 'komodo_sum',   kind: 'komodo',       name: 'NAGA KOMODO ZAMRUD',             cost: 75, dmg: 10.0, spd: 5.1, launch: 5.2, kb: 5.8, r: 34, col: '#48ff9c', mood: 'rgba(6,38,24,0.38)',  desc: 'Memanggil Naga Komodo Zamrud NTT berkabut racun!' },
+  arga:       { id: 'krakatau_sum', kind: 'krakatau',     name: 'HUJAN METEOR KRAKATAU',          cost: 75, dmg: 10.2, spd: 5.4, launch: 5.8, kb: 6.0, r: 35, col: '#ff5218', mood: 'rgba(64,18,6,0.40)',  desc: 'Menghujani arena dengan 3 Meteor Magma Letusan Krakatau!' },
+  jawara:     { id: 'gempa_sum',    kind: 'gempa',        name: 'GEMPA TEKTONIK NUSANTARA',       cost: 75, dmg: 10.5, spd: 4.4, launch: 6.2, kb: 6.2, r: 38, col: '#ffba28', mood: 'rgba(48,24,4,0.40)', ub: true, desc: 'Mengguncang bumi dengan Gempa Tektonik & Petir Emas!' },
+  bima:       { id: 'longsor_sum',  kind: 'longsor',      name: 'LONGSOR BATU MERAPI',            cost: 75, dmg: 10.5, spd: 4.5, launch: 6.2, kb: 6.4, r: 37, col: '#e8a858', mood: 'rgba(44,26,10,0.40)', ub: true, desc: 'Menggulung arena dengan Longsoran Batu & Tebing Merapi!' },
+  pakbos:     { id: 'badai_sum',    kind: 'badai',        name: 'BADAI HALILINTAR',               cost: 75, dmg: 10.3, spd: 4.8, launch: 6.0, kb: 5.8, r: 36, col: '#58d4ff', mood: 'rgba(8,18,52,0.46)', ub: true, desc: 'Menurunkan Awan Badai Supercell & 3 Pilar Halilintar!' },
+  reza:       { id: 'beliung_sum',  kind: 'beliung',      name: 'ANGIN PUTING BELIUNG',           cost: 75, dmg: 10.0, spd: 5.1, launch: 6.6, kb: 5.8, r: 35, col: '#68e8ff', mood: 'rgba(18,12,48,0.40)', desc: 'Memanggil Puting Beliung raksasa menerbangkan lawan!' },
+  fajar:      { id: 'tsunami_sum',  kind: 'tsunami',      name: 'OMBAK TSUNAMI SAMUDRA',          cost: 75, dmg: 10.4, spd: 4.8, launch: 6.0, kb: 6.6, r: 38, col: '#38dcff', mood: 'rgba(6,30,58,0.40)',  desc: 'Menyapu seluruh arena dengan Dinding Ombak Tsunami Raksasa!' },
+  rebirth:    { id: 'vortex_sum',   kind: 'vortex',       name: 'GRAFIK VORTEX RABBIT-TANK',      cost: 75, dmg: 10.3, spd: 5.2, launch: 6.2, kb: 6.2, r: 36, col: '#ff3458', mood: 'rgba(18,12,48,0.44)', desc: 'Memanggil kurva formula fisika & energi Rabbit-Tank raksasa!' },
+  decade:     { id: 'card_sum',     kind: 'cards',        name: 'GERBANG 10 KARTU DIMENSI',       cost: 75, dmg: 10.4, spd: 5.1, launch: 6.2, kb: 6.4, r: 38, col: '#ff38a8', mood: 'rgba(42,6,36,0.44)',  desc: 'Memanggil barisan 10 Kartu Hologram Final Attack Ride menembus dimensi!' },
+  bimax:      { id: 'bimax_sum',    kind: 'bimax',        name: 'SPIRIT GARUDA HELIOS',           cost: 75, dmg: 10.4, spd: 5.2, launch: 6.2, kb: 6.2, r: 38, col: '#ff4818', mood: 'rgba(56,14,4,0.44)',  desc: 'Memanggil Roh Garuda Api Emas membawa pedang Helios menukik membakar lawan!' },
+  torga:      { id: 'torga_sum',    kind: 'torga',        name: 'ATLAS COMBINE: ROARING THUNDER', cost: 75, dmg: 10.5, spd: 5.0, launch: 6.2, kb: 6.4, r: 38, col: '#ffd428', mood: 'rgba(44,26,4,0.44)', ub: true, desc: 'Memanggil Meriam Harimau Emas Atlas menembakkan sinar Petir Roaring Thunder!' },
+  naruto6:    { id: 'kurama6_sum',  kind: 'kurama6',      name: 'KURAMA AVATAR SIX PATHS',        cost: 75, dmg: 10.4, spd: 5.0, launch: 6.2, kb: 6.4, r: 38, col: '#ffd838', mood: 'rgba(56,28,4,0.44)', ub: true, desc: 'Memanggil Avatar Kurama Emas Six Paths menembakkan Bijuu Dama raksasa!' },
+  baryon:     { id: 'baryon_sum',   kind: 'baryon',       name: 'KURAMA BARYON NOVA',             cost: 75, dmg: 10.5, spd: 5.4, launch: 6.2, kb: 6.4, r: 38, col: '#ff2818', mood: 'rgba(62,8,8,0.46)',  desc: 'Memanggil Roh Kurama Baryon Merah menyapu arena dengan 9 ekor plasma nuklir!' },
+  sasuke:     { id: 'susanoo_s_sum',kind: 'susanoo_s',    name: "PERFECT SUSANOO: INDRA'S ARROW", cost: 75, dmg: 10.4, spd: 5.1, launch: 6.2, kb: 6.4, r: 38, col: '#9848ff', mood: 'rgba(26,8,56,0.46)', ub: true, desc: 'Memanggil Perfect Susanoo Ungu bersayap menembakkan Panah Petir Indra!' },
+  itachi:     { id: 'susanoo_i_sum',kind: 'susanoo_i',    name: 'SUSANOO: TOTSUKA & YATA',        cost: 75, dmg: 10.4, spd: 4.9, launch: 6.0, kb: 6.4, r: 38, col: '#ff3818', mood: 'rgba(54,8,12,0.46)', ub: true, desc: 'Memanggil Susanoo Merah Itachi menusukkan Pedang Totsuka & Perisai Yata!' },
+  amba_psht:  { id: 'psht_sum',     kind: 'psht',         name: 'AURA PENDEKAR TERATE',           cost: 75, dmg: 10.5, spd: 5.0, launch: 6.2, kb: 6.4, r: 38, col: '#ffe068', mood: 'rgba(40,26,8,0.44)', ub: true, desc: 'Memanggil Roh Harimau Putih & Teratai Emas PSHT mengguncang seluruh arena!' },
+  amba_jas:   { id: 'mawar_sum',    kind: 'mawar',        name: 'BADAI MAWAR SANG GENTLEMAN',     cost: 75, dmg: 10.4, spd: 5.2, launch: 6.2, kb: 6.2, r: 38, col: '#ff2448', mood: 'rgba(48,8,24,0.44)', desc: 'Memanggil Badai Buket Mawar Merah Membara & Sorot Emas Pesona Gentleman!' },
+  kratos_old: { id: 'jorm_sum',     kind: 'jormungandr',  name: 'JORMUNGANDR: WORLD SERPENT',     cost: 75, dmg: 10.5, spd: 4.9, launch: 6.2, kb: 6.4, r: 38, col: '#48e8ff', mood: 'rgba(8,28,52,0.46)', ub: true, desc: 'Memanggil Ular Dunia Jormungandr dari kabut es Nordik mengaum menerjang lawan!' },
+  kratos_yng: { id: 'sparta_sum',   kind: 'spartan_army', name: 'ARMY OF SPARTA PHALANX',         cost: 75, dmg: 10.5, spd: 5.2, launch: 6.2, kb: 6.4, r: 38, col: '#ff6418', mood: 'rgba(54,14,6,0.46)', ub: true, desc: 'Memanggil Pasukan Roh Sparta membara menghujani arena dengan tombak api!' },
+  uzero:      { id: 'zero_sum',     kind: 'aegis_zero',   name: 'ULTIMATE AEGIS: FINAL ZERO',     cost: 75, dmg: 10.5, spd: 5.3, launch: 6.2, kb: 6.4, r: 38, col: '#68f0ff', mood: 'rgba(8,20,58,0.46)', ub: true, desc: 'Memanggil Busur Sayap Ultimate Aegis menembakkan panah plasma lintas dimensi!' }
 };
 function getSummonSkill(chId) {
   return SUMMON_SKILLS[chId] || SUMMON_SKILLS.ayu;
@@ -211,12 +212,13 @@ function applyLoadout(f, bonusHP, bonusEN) {
   f.maxhp = c.hp + (b.hp || 0) + (bonusHP || 0); f.hp = f.maxhp;
   f.dmgMul = c.dmg * (b.dmg || 1); f.spd = c.spd * (b.spd || 1); f.defMul = (c.def || 1) * (b.def || 1);
   f.vamp = b.vamp || 0; f.crit = b.crit || 0; f.enRate = b.en || 1; f.lag = f.maxhp;
-  f.en = Math.min(MAX_EN, 50 + (bonusEN || 0));
+  f.en = Math.min(MAX_EN, 20 + (bonusEN || 0));
 }
 function resetFighter(f, x, face) {
   f.x = x; f.y = GROUND; f.vx = f.vy = 0; f.face = face; f.state = 'idle'; f.st = 0;
   f.invuln = 0; f.shield = 0; f.hitstun = 0; f.pw = null; f.combo = 0; f.comboT = 0; f.flash = 0;
   f.hitDone = false; f.nextAtk = null; f.dashCool = 0; f.tapL = 0; f.tapR = 0; f.tauntT = 0;
+  f.skillCd = [0, 0]; f.sumCd = 0;
   f._anim = null;
 }
 
@@ -349,7 +351,9 @@ function dealHit(f, opp, h) {
   }
   if (h.tag && res === 'hit') texts.push({ x: (f.x + opp.x) / 2, y: opp.y - 84, s: h.tag, life: 48, col: '#ffe45a', big: !!h.big });
   if (h.big && res === 'hit') { zoomPulse = Math.max(zoomPulse, 0.16); shake = Math.max(shake, 8); }
-  f.en = Math.min(MAX_EN, f.en + (res === 'block' ? 4 : 11));
+  // Hadiah chakra seimbang: serang tangan-kaki (melee) cepat isi chakra, skill/proyektil kecil, Summon/Super NOL refund!
+  const enGain = (h.chaos || h.isSummon) ? 0 : (h.melee ? (res === 'block' ? 4 : 12) * (f.enRate || 1) : (res === 'block' ? 1 : 2));
+  if (enGain > 0) f.en = Math.min(MAX_EN, f.en + enGain);
   if (res !== 'block') { f.combo++; f.comboT = 95; }
   if (window.onFightEvent) {
     if (res === 'block') window.onFightEvent('block', f);
@@ -463,7 +467,7 @@ function updateProjs() {
           if (inx && iny) {
             const dir = sign(p.vx || p.face);
             const lastHit = ((p.hitCount || 0) + 1) >= (p.maxHits || 2);
-            if (dealHit(p.owner, opp, { dmg: p.dmg, kb: lastHit ? p.kb : p.kb * 0.45, hs: 24, launch: lastHit ? p.launch : 2.2, dir, ub: !!p.ub, big: true, tag: lastHit ? (p.tag || 'SUMMON!') : null })) {
+            if (dealHit(p.owner, opp, { dmg: p.dmg, kb: lastHit ? p.kb : p.kb * 0.45, hs: 24, launch: lastHit ? p.launch : 2.2, dir, ub: !!p.ub, big: true, isSummon: true, tag: lastHit ? (p.tag || 'SUMMON!') : null })) {
               p.hitCount = (p.hitCount || 0) + 1;
               p.hitCool = 10;
               spark(opp.x, opp.y - 36, p.col || '#ffe058', 16, 4.0);
@@ -1610,15 +1614,19 @@ function trySuper(f) {
 }
 function startTaunt(f) {
   f.state = 'taunt'; f.st = 0; f.vx = 0;
-  f.en = Math.min(MAX_EN, f.en + 18);
+  f.en = Math.min(MAX_EN, f.en + 6);
   const v = VOICE[f.id] || VOICE.bayu;
   f.tauntMsg = pick(v.taunts || ['Ayo maju!']); f.tauntT = 95;
   sfx('taunt'); voiceLine(f.id, 'taunt', f.tauntMsg);
   if (window.onFightEvent) window.onFightEvent('tap', f);
 }
 function tryPower(f, i) {
-  const p = f.powers[i]; if (!p || f.en < p.cost) return;
+  const p = f.powers[i];
+  if (!p || f.en < p.cost) return;
+  if (f.skillCd && f.skillCd[i] > 0) return;
   f.en -= p.cost; f.state = 'cast'; f.pw = p; f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
+  if (!f.skillCd) f.skillCd = [0, 0];
+  f.skillCd[i] = 180; // Cooldown 3 detik per slot skill (anti-spam!)
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);
   if (p.id === 'petir') sfx('charge');
   // 4 Hero Tokusatsu langsung memutar SFX asli khas skill masing-masing di castUpdate (ANTI bertumpuk dengan voiceLine!)
@@ -1627,8 +1635,9 @@ function tryPower(f, i) {
 }
 function trySummon(f) {
   const sm = f.summon || getSummonSkill(f.id);
-  if (!sm || f.en < sm.cost) return false;
+  if (!sm || f.en < sm.cost || (f.sumCd || 0) > 0) return false;
   f.en -= sm.cost;
+  f.sumCd = 480; // Cooldown 8 detik Summon (eksklusif & taktis, anti-spam!)
   f.state = 'cast';
   f.pw = { id: 'summon', dur: 22, summon: sm };
   f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
@@ -1661,8 +1670,9 @@ function control(f, inp, opp, grounded) {
     if (inp.blk) { f.state = inp.d ? 'cblock' : 'block'; f.vx *= 0.65; return; }
     if (inp.charge && f.en < MAX_EN) {
       f.state = 'charge'; f.vx *= 0.65;
-      f.en = Math.min(MAX_EN, f.en + 1.45 * f.enRate);
-      if (tick % 8 === 0) { sfx('chargeTick'); spark(f.x + rnd(-16, 16), GROUND - rnd(8, 56), pick(['#58d8ff', '#ffe45a']), 2, 1.5); }
+      // Pengisian chakra manual seimbang (~21.6/dtk, tidak instan agar duel tangan-kaki tetap utama!)
+      f.en = Math.min(MAX_EN, f.en + 0.36 * f.enRate);
+      if (tick % 10 === 0) { sfx('chargeTick'); spark(f.x + rnd(-16, 16), GROUND - rnd(8, 56), pick(['#58d8ff', '#ffe45a']), 2, 1.5); }
       if (f.st === 0) voiceLine(f.id, 'charge');
       f.st++; return;
     }
@@ -2069,8 +2079,11 @@ function fUpdate(f, inp, opp) {
   if (f.flash > 0) f.flash--; if (f.invuln > 0) f.invuln--; if (f.shield > 0) f.shield--;
   if (f.dashCool > 0) f.dashCool--; if (f.tapL > 0) f.tapL--; if (f.tapR > 0) f.tapR--;
   if (f.tauntT > 0) f.tauntT--;
+  if (f.skillCd) { if (f.skillCd[0] > 0) f.skillCd[0]--; if (f.skillCd[1] > 0) f.skillCd[1]--; }
+  if (f.sumCd > 0) f.sumCd--;
   if (f.comboT > 0 && --f.comboT === 0) f.combo = 0;
-  f.en = Math.min(MAX_EN, f.en + 0.08 * f.enRate);
+  // Regen chakra pasif tipis (~0.9/dtk) agar pemain fokus main kombo tangan & kaki!
+  f.en = Math.min(MAX_EN, f.en + 0.015 * f.enRate);
   if (f.hp < f.lag) f.lag = Math.max(f.hp, f.lag - 0.5); else f.lag = f.hp;
   const grounded = f.y >= GROUND;
 
@@ -2193,9 +2206,9 @@ function aiInput(f, opp) {
 
   // Lepaskan Bola Caos Super jika energi cukup & jarak aman!
   if (f.en >= 100 && dist > 65 && dist < 240 && f.y >= GROUND && Math.random() < 0.012) { inp.super = 1; ai.cool = 42; return inp; }
-  // Charge energi jika jauh
-  if (dist > 180 && f.en < 100 && ai.chargeT <= 0 && Math.random() < 0.008) ai.chargeT = 32;
-  if (ai.chargeT > 0 && dist > 120) { inp.charge = 1; return inp; }
+  // Charge energi sesekali jika jauh sekali (jarang, utamakan duel jarak dekat tangan-kaki!)
+  if (dist > 195 && f.en < 75 && ai.chargeT <= 0 && Math.random() < 0.003) ai.chargeT = 26;
+  if (ai.chargeT > 0 && dist > 135) { inp.charge = 1; return inp; }
 
   if (opp.y < GROUND - 20 && dist < 46 && ai.cool <= 6 && f.y >= GROUND && Math.random() < 0.14) {
     inp.d = 1; inp.punch = 1; ai.cool = rndi(26, 42); return inp;
@@ -2216,16 +2229,17 @@ function aiInput(f, opp) {
     ai.cool = rndi(a.react[0], a.react[1]);
   }
   if ((f.state === 'idle' || f.state === 'walk') && ai.cool < 22) {
-    // AI sesekali memanggil Summon Uniknya saat energi cukup!
+    // AI sesekali memanggil Summon Uniknya saat energi cukup & tidak sedang cooldown!
     const sm = f.summon || getSummonSkill(f.id);
-    if (sm && f.en >= sm.cost + 10 && dist > 60 && Math.random() < a.power * 0.48) {
-      inp.p3 = 1; ai.cool = rndi(42, 66); return inp;
+    if (sm && !(f.sumCd > 0) && f.en >= sm.cost + 12 && dist > 65 && Math.random() < a.power * 0.22) {
+      inp.p3 = 1; ai.cool = rndi(54, 84); return inp;
     }
     for (let i = 0; i < 2; i++) {
-      const p = f.powers[i]; if (!p || f.en < p.cost || Math.random() > a.power) continue;
+      const p = f.powers[i];
+      if (!p || f.en < p.cost || (f.skillCd && f.skillCd[i] > 0) || Math.random() > a.power * 0.65) continue;
       const melee = p.id === 'garuda' || p.id === 'naga' || p.id === 'kabut';
       const ok = p.id === 'tameng' ? f.hp < f.maxhp * .65 : melee ? dist < 92 : (p.id === 'gempa' || p.id === 'bayangan') ? dist < 135 : dist > 38;
-      if (ok) { inp[i ? 'p2' : 'p1'] = 1; ai.cool = rndi(26, 44); break; }
+      if (ok) { inp[i ? 'p2' : 'p1'] = 1; ai.cool = rndi(32, 52); break; }
     }
   }
   if (Math.random() < .006 && dist > 48 && f.y >= GROUND) inp.u = 1;

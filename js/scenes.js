@@ -1944,11 +1944,17 @@ function FightScene(cfg) {
     },
     update() {
       setTouchMode(phase === 'fight' || phase === 'finish' || phase === 'intro' ? 'fight' : 'none');
-      const smCost = (me.summon && me.summon.cost) || 45;
+      const smCost = (me.summon && me.summon.cost) || 75;
+      const cd1 = (me.skillCd && me.skillCd[0]) || 0;
+      const cd2 = (me.skillCd && me.skillCd[1]) || 0;
+      const cdSum = me.sumCd || 0;
       const finReady = (!online && phase === 'finish' && finishWinner === side) ||
         (!online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
       if (me.powers[0] && me.powers[1]) {
-        setPowerReadyUI(me.en >= me.powers[0].cost, me.en >= me.powers[1].cost, me.en >= 100, me.powers[0].cost, me.powers[1].cost, me.en >= smCost, smCost, finReady);
+        const lbl1 = cd1 > 0 ? Math.ceil(cd1 / 60) + 's' : me.powers[0].cost;
+        const lbl2 = cd2 > 0 ? Math.ceil(cd2 / 60) + 's' : me.powers[1].cost;
+        const lbl3 = cdSum > 0 ? Math.ceil(cdSum / 60) + 's' : smCost;
+        setPowerReadyUI(cd1 <= 0 && me.en >= me.powers[0].cost, cd2 <= 0 && me.en >= me.powers[1].cost, me.en >= 100, lbl1, lbl2, cdSum <= 0 && me.en >= smCost, lbl3, finReady);
       }
       // Klik tombol II (Pause), CHAT (Taunt), atau ♪ (Ganti BGM Random) di HUD atas
       if (mouse.click && (phase === 'fight' || phase === 'finish')) {
