@@ -5,7 +5,7 @@ const fade = { a: 0, dir: 0, next: null };
 function go(s) { if (fade.dir) return; fade.next = s; fade.dir = 1; fade.a = 0; }
 function setNow(s) { scene = s; if (s.enter) s.enter(); }
 const Prog = { defeated: {}, jamu: false, x: 90, storyDone: {}, karma: { ksatria: 0, garang: 0, cerdik: 0 } };
-const STAGE_BY_FOE = { ayu: 'alun', raka: 'bali', bayu: 'bromo', dimas: 'bromo', arga: 'ikn', jawara: 'candi', bima: 'alun', pakbos: 'ikn', reza: 'bali', fajar: 'candi', rebirth: 'skywall', decade: 'skywall', bimax: 'satria_city', torga: 'satria_city', naruto6: 'konoha', baryon: 'konoha', sasuke: 'konoha', itachi: 'konoha', amba_psht: 'padepokan', amba_jas: 'padepokan', kratos_old: 'midgard', kratos_yng: 'midgard', uzero: 'nebula_m78', thanos: 'marvel_war' };
+const STAGE_BY_FOE = { ayu: 'alun', raka: 'bali', bayu: 'bromo', dimas: 'bromo', arga: 'ikn', jawara: 'candi', bima: 'alun', pakbos: 'ikn', reza: 'bali', fajar: 'candi', rebirth: 'skywall', decade: 'skywall', bimax: 'satria_city', torga: 'satria_city', naruto6: 'konoha', baryon: 'konoha', sasuke: 'konoha', itachi: 'konoha', amba_psht: 'padepokan', amba_jas: 'padepokan', kratos_old: 'midgard', kratos_yng: 'midgard', uzero: 'nebula_m78' };
 const STAGE_LIST = ['alun', 'ikn', 'bromo', 'bali', 'candi', 'padepokan', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78', 'midgard'];
 const STAGE_NAMES = {
   alun: 'ALUN-ALUN MONAS JAKARTA',
@@ -83,7 +83,7 @@ const ROLE_TAG = {
   rebirth: 'KSATRIA', decade: 'DIMENSI', bimax: 'SATRIA API', torga: 'SATRIA PETIR',
   naruto6: 'RIKUDOU', baryon: 'BARYON', sasuke: 'RINNEGAN', itachi: 'AKATSUKI',
   amba_psht: 'PENDEKAR', amba_jas: 'GENTLEMAN',
-  kratos_old: 'NORDIK', kratos_yng: 'SPARTA', uzero: 'ULTRA M78', thanos: 'MAD TITAN'
+  kratos_old: 'NORDIK', kratos_yng: 'SPARTA', uzero: 'ULTRA M78'
 };
 
 function drawBG(name, opts) {
@@ -272,7 +272,7 @@ function MenuScene() {
       R('#e8242a', 136, 75 + by, 104, 2.5); R('#ffffff', 240, 75 + by, 104, 2.5);
       outlined('NUSANTARA', 240, 32 + by, 16, '#ff4834', 'center', '#ffffff');
       outlined('MULTIVERSE', 240, 54 + by, 12.5, '#ffd84a', 'center', '#421a00');
-      TU('ARCADE FIGHTER CROSSOVER  •  24 PETARUNG & 12 ARENA', 240, 82 + by, 5.4, '#e6f4ff', 'center');
+      TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 12 ARENA', 240, 82 + by, 5.4, '#e6f4ff', 'center');
 
       // Bingkai dek menu tengah lega & seimbang (4 menu utama berjarak rapi!)
       RR(vGrad(136, 102, 134, 'rgba(10,16,34,.85)', 'rgba(8,12,26,.92)'), 136, 102, 208, 134, 10, 'rgba(255,210,100,.48)', 1.4);
@@ -744,16 +744,16 @@ function drawStatLEDs(x, y, chId, colOn, colOff, w) {
 
 // ================= PILIH PAHLAWAN KHUSUS STORY MODE (TEMA PETUALANGAN BOROBUDUR EMAS — BEDA DARI P1 VS COM!) =================
 function StorySelectScene() {
-  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'thanos'];
+  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
   const grid = [...ids, 'random'];
-  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.BERJAS', kratos_old: 'KRATOS T', kratos_yng: 'KRATOS M', uzero: 'U.ZERO', thanos: 'THANOS', random: 'ACAK PAHLAWAN (RANDOM)' };
+  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.BERJAS', kratos_old: 'KRATOS T', kratos_yng: 'KRATOS M', uzero: 'U.ZERO', random: 'ACAK PAHLAWAN (RANDOM)' };
   const babCodes = ['MONAS', 'BROMO', 'BALI', 'IKN', 'FINAL'];
   let sel = 0, lastCol = 0, showMoves = false;
 
-  // Grid 7 kolom x 4 baris penuh (24 Karakter + Bar ACAK lebar 4 slot di kanan bawah -> 100% simetris!)
+  // Grid 7 kolom x 4 baris penuh (23 Karakter + Bar ACAK lebar 5 slot di kanan bawah -> 100% simetris!)
   const gx0 = 174, gy0 = 41.5, cw = 40.0, ch = 25.5, gapX = 2.0, gapY = 2.0;
-  const randBox = { x: gx0 + 3 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 4 * cw + 3 * gapX, h: ch };
-  const cellRect = i => i === 24
+  const randBox = { x: gx0 + 2 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 5 * cw + 4 * gapX, h: ch };
+  const cellRect = i => i === 23
     ? randBox
     : { x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch };
 
@@ -762,7 +762,7 @@ function StorySelectScene() {
     return g === 'random' ? ids[(tick >> 3) % ids.length] : g;
   }
   function onSelChange() {
-    if (sel < 24) lastCol = sel % 7;
+    if (sel < 23) lastCol = sel % 7;
     sfx('select');
     const cid = grid[sel] === 'random' ? pick(ids) : grid[sel];
     voiceLine(cid, 'atk');
@@ -783,15 +783,15 @@ function StorySelectScene() {
       if (hit('left')) { sel = (sel + grid.length - 1) % grid.length; onSelChange(); }
       if (hit('right')) { sel = (sel + 1) % grid.length; onSelChange(); }
       if (hit('up')) {
-        if (sel === 24) sel = 14 + Math.max(3, lastCol);
+        if (sel === 23) sel = 14 + Math.max(2, lastCol);
         else if (sel >= 7) sel -= 7;
-        else sel = sel < 3 ? 21 + sel : 24;
+        else sel = sel < 2 ? 21 + sel : 23;
         onSelChange();
       }
       if (hit('down')) {
-        if (sel === 24) sel = Math.max(3, lastCol);
-        else if (sel + 7 < 24) sel += 7;
-        else if (sel < 21) sel = 24;
+        if (sel === 23) sel = Math.max(2, lastCol);
+        else if (sel + 7 < 23) sel += 7;
+        else if (sel < 21) sel = 23;
         else sel = sel - 21;
         onSelChange();
       }
@@ -860,9 +860,9 @@ function StorySelectScene() {
       TU((mob ? 'SUMMON: ' : '[O] ') + sSum, 86, 199, 5.2, '#68ffb8', 'center', null);
       TU((mob ? 'SUPER: ' : '[F] ') + sSup, 86, 211, 5.1, '#ffb0ff', 'center', null);
 
-      // PANEL KANAN ATAS (x:170..470, y:38..153): Grid 7x4 Pahlawan (24 Karakter + Bar ACAK lebar)
+      // PANEL KANAN ATAS (x:170..470, y:38..153): Grid 7x4 Pahlawan (23 Karakter + Bar ACAK lebar)
       RR('rgba(10,16,36,.92)', 170, 38, 300, 115, 7, '#5890e8', 1.4);
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 23; i++) {
         const g = grid[i], c = cellRect(i), on = i === sel, done = Prog.storyDone && Prog.storyDone[g];
         RR(on ? 'rgba(46,60,108,.98)' : 'rgba(14,24,48,.96)', c.x, c.y, c.w, c.h, 3.5, on ? '#ffe058' : (done ? '#48d878' : 'rgba(130,170,225,.4)'), on ? 1.8 : 1);
         drawPortrait(g, c.x + 12.5, c.y + 1.8, 15, on ? '#ffe058' : '#587098');
@@ -870,7 +870,7 @@ function StorySelectScene() {
         if (on) { RR('#ff9c24', c.x + 1, c.y + 1, 8, 6, 2); TU('★', c.x + 5, c.y + 1.3, 3.8, '#1a0a00', 'center', null); }
         if (done) { RR('#28b858', c.x + c.w - 8, c.y + 1, 7, 6, 2); TU('✓', c.x + c.w - 4.5, c.y + 1.3, 3.8, '#fff', 'center', null); }
       }
-      const rc = cellRect(24), rOn = sel === 24;
+      const rc = cellRect(23), rOn = sel === 23;
       RR(rOn ? vGrad(rc.x, rc.y, rc.h, '#d88818', '#984808') : 'rgba(22,34,68,.96)', rc.x, rc.y, rc.w, rc.h, 4, rOn ? '#fff2a8' : 'rgba(255,210,100,.48)', rOn ? 1.8 : 1);
       TU('★  ' + shortName.random + '  ★', rc.x + rc.w / 2, rc.y + 9.5, 5.4, rOn ? '#1e0c00' : '#ffe490', 'center', null);
 
@@ -933,8 +933,8 @@ function StorySelectScene() {
 
 // ================= PILIH KARAKTER KHUSUS PVP ONLINE (TEMA CYBER ESPORTS + USERNAME WAJIB + ROOM CODE) =================
 function OnlineSelectScene() {
-  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'thanos'];
-  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.BERJAS', kratos_old: 'KRATOS T', kratos_yng: 'KRATOS M', uzero: 'U.ZERO', thanos: 'THANOS' };
+  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
+  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.BERJAS', kratos_old: 'KRATOS T', kratos_yng: 'KRATOS M', uzero: 'U.ZERO' };
   let sel = 0, showMoves = false, modeHover = -1;
   let uname = typeof getPlayerName === 'function' ? getPlayerName() : '';
   let editName = uname.length < 3;
@@ -945,10 +945,10 @@ function OnlineSelectScene() {
     if (q) inviteCode = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   } catch (e) { }
 
-  // Grid 7x4 Cyber Cards (24 Karakter + Bar ACAK lebar 4 slot di kanan bawah -> 100% simetris!)
+  // Grid 7x4 Cyber Cards (23 Karakter + Bar ACAK lebar 5 slot di kanan bawah -> 100% simetris!)
   const gx0 = 170.2, gy0 = 58.5, cw = 40.5, ch = 22.8, gapX = 2.0, gapY = 1.8;
-  const randOnlineBox = { x: gx0 + 3 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 4 * cw + 3 * gapX, h: ch };
-  const cellRect = i => i === 24
+  const randOnlineBox = { x: gx0 + 2 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 5 * cw + 4 * gapX, h: ch };
+  const cellRect = i => i === 23
     ? randOnlineBox
     : { x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch };
 
@@ -1045,7 +1045,7 @@ function OnlineSelectScene() {
             pickSel(i); return;
           }
         }
-        const randC = cellRect(24);
+        const randC = cellRect(23);
         if (mouse.x >= randC.x && mouse.x <= randC.x + randC.w && mouse.y >= randC.y && mouse.y <= randC.y + randC.h) {
           pickSel(rndi(0, ids.length - 1)); return;
         }
@@ -1117,9 +1117,9 @@ function OnlineSelectScene() {
       RR(vGrad(18, 237, 17, '#f2a820', '#b85c08'), 18, 237, 132, 17, 5, '#ffe888', 1.2);
       TU('★ LIHAT DAFTAR JURUS (MOVES)', 84, 241.5, 5.6, '#181008', 'center', null);
 
-      // ===== PANEL KANAN ATAS: ROSTER 24 PETARUNG ONLINE (7x4 + BAR ACAK) =====
+      // ===== PANEL KANAN ATAS: ROSTER 23 PETARUNG ONLINE (7x4 + BAR ACAK) =====
       RR('rgba(6,16,38,.90)', 166, 40, 304, 120, 8, 'rgba(72,240,255,.45)', 1.2);
-      TU('PILIH PETARUNG ONLINE (24 KARAKTER)', 174, 46, 6.4, '#7ceeff');
+      TU('PILIH PETARUNG ONLINE (23 KARAKTER)', 174, 46, 6.4, '#7ceeff');
       RR(vGrad(406, 42, 15, '#2a4a8a', '#162854'), 406, 42, 60, 15, 4, '#7ceeff', 1);
       TU('★ ACAK', 436, 46, 5.8, '#ffe45a', 'center');
 
@@ -1139,7 +1139,7 @@ function OnlineSelectScene() {
         }
         TU(shortName[id], r.x + r.w / 2, r.y + 16.5, 3.7, isSel ? '#ffe85a' : '#d6eaff', 'center');
       }
-      const rcO = cellRect(24);
+      const rcO = cellRect(23);
       RR(vGrad(rcO.x, rcO.y, rcO.h, '#1c3a74', '#0e1f48'), rcO.x, rcO.y, rcO.w, rcO.h, 4, 'rgba(255,224,102,.58)', 1.2);
       TU('★  ACAK PETARUNG (RANDOM)  ★', rcO.x + rcO.w / 2, rcO.y + 8.2, 5.2, '#ffe898', 'center', null);
 
@@ -1198,17 +1198,17 @@ function SelectScene(mode, opts) {
   if (mode === 'campaign') return StorySelectScene();
   if (mode === 'online') return OnlineSelectScene();
   opts = opts || {};
-  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'thanos'];
+  const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
   const grid = [...ids, 'random'];
-  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.JAS', kratos_old: 'KRAT.T', kratos_yng: 'KRAT.M', uzero: 'U.ZERO', thanos: 'THANOS', random: 'ACAK PETARUNG (RANDOM)' };
+  const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.JAS', kratos_old: 'KRAT.T', kratos_yng: 'KRAT.M', uzero: 'U.ZERO', random: 'ACAK PETARUNG (RANDOM)' };
   let sel = mode === 'vs_com' ? (ids.indexOf(opts.p1) + 1) % ids.length : 0;
   let lastCol = sel % 7;
   let showMoves = false;
 
-  // Grid 7 kolom x 4 baris penuh (24 Karakter + Bar ACAK lebar 4 slot di kanan bawah -> 100% simetris!)
+  // Grid 7 kolom x 4 baris penuh (23 Karakter + Bar ACAK lebar 5 slot di kanan bawah -> 100% simetris!)
   const gx0 = 127.1, gy0 = 56.5, cw = 30.8, ch = 26.0, gapX = 1.7, gapY = 2.0;
-  const randBox = { x: gx0 + 3 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 4 * cw + 3 * gapX, h: ch };
-  const cellRect = i => i === 24
+  const randBox = { x: gx0 + 2 * (cw + gapX), y: gy0 + 3 * (ch + gapY), w: 5 * cw + 4 * gapX, h: ch };
+  const cellRect = i => i === 23
     ? randBox
     : { x: gx0 + (i % 7) * (cw + gapX), y: gy0 + Math.floor(i / 7) * (ch + gapY), w: cw, h: ch };
 
@@ -1218,7 +1218,7 @@ function SelectScene(mode, opts) {
     return g;
   }
   function onSelChange() {
-    if (sel < 24) lastCol = sel % 7;
+    if (sel < 23) lastCol = sel % 7;
     sfx('select');
     const cid = grid[sel] === 'random' ? pick(ids) : grid[sel];
     voiceLine(cid, 'atk');
@@ -1248,15 +1248,15 @@ function SelectScene(mode, opts) {
       if (hit('left')) { sel = (sel + grid.length - 1) % grid.length; onSelChange(); }
       if (hit('right')) { sel = (sel + 1) % grid.length; onSelChange(); }
       if (hit('up')) {
-        if (sel === 24) sel = 14 + Math.max(3, lastCol);
+        if (sel === 23) sel = 14 + Math.max(2, lastCol);
         else if (sel >= 7) sel -= 7;
-        else sel = sel < 3 ? 21 + sel : 24;
+        else sel = sel < 2 ? 21 + sel : 23;
         onSelChange();
       }
       if (hit('down')) {
-        if (sel === 24) sel = Math.max(3, lastCol);
-        else if (sel + 7 < 24) sel += 7;
-        else if (sel < 21) sel = 24;
+        if (sel === 23) sel = Math.max(2, lastCol);
+        else if (sel + 7 < 23) sel += 7;
+        else if (sel < 21) sel = 23;
         else sel = sel - 21;
         onSelChange();
       }
@@ -1316,9 +1316,9 @@ function SelectScene(mode, opts) {
       drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
       drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
 
-      // Kotak Grid Pemilihan 24 Karakter + Bar ACAK lebar (7x4 -> 100% simetris!)
+      // Kotak Grid Pemilihan 23 Karakter + Bar ACAK lebar (7x4 -> 100% simetris!)
       RR('rgba(8,14,30,.94)', 124, 53, 232, 116, 6, '#5084e0', 1.6);
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 23; i++) {
         const g = grid[i], c = cellRect(i), on = i === sel;
         const isP1 = mode === 'vs_com' ? g === opts.p1 : on;
         const isCPU = mode === 'vs_com' && on;
@@ -1329,8 +1329,8 @@ function SelectScene(mode, opts) {
         if (isP1) { RR('#e6242a', c.x + 1, c.y + 1, 9, 5.8, 2); TU('1P', c.x + 5.5, c.y + 1.4, 3.4, '#fff', 'center', null); }
         if (isCPU) { RR('#2488ff', c.x + c.w - 12, c.y + 1, 11, 5.8, 2); TU('CPU', c.x + c.w - 6.5, c.y + 1.4, 3.3, '#fff', 'center', null); }
       }
-      // Bar ACAK lebar (slot 24 di kanan bawah grid 7x4 -> nol lubang kosong!)
-      const rcS = cellRect(24), rOn = sel === 24;
+      // Bar ACAK lebar (slot 23 di kanan bawah grid 7x4 -> nol lubang kosong!)
+      const rcS = cellRect(23), rOn = sel === 23;
       const rBord = rOn ? (mode === 'vs_com' ? '#4cc8ff' : '#ffe058') : 'rgba(130,175,235,.52)';
       RR(rOn ? vGrad(rcS.x, rcS.y, rcS.h, '#2864c8', '#143884') : 'rgba(18,32,64,.96)', rcS.x, rcS.y, rcS.w, rcS.h, 4, rBord, rOn ? 1.8 : 1);
       TU('★  ' + shortName.random + '  ★', rcS.x + rcS.w / 2, rcS.y + 9.5, 4.9, rOn ? '#ffe868' : '#96d4ff', 'center', null);
@@ -1865,20 +1865,6 @@ function FightScene(cfg) {
         koBlast('#38c8ff', '#ff2438', -6.8, 5.8);
       }
       if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('uzero', 'win'); }
-    } else if (id === 'thanos') {
-      // THANOS: INEVITABLE INFINITY SNAP! — Double-Edged Uru Blade -> Power Stone Blast + Titan Moon Drop!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.uru_blade; w.st = 6; sfx('thanosUru');
-        spawnProj({ owner: w, k: 'uru_blade', x: w.x + dir * 22, y: w.y - 42, vx: dir * 7.2, face: dir, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 12; spark(l.x, l.y - 40, '#ffd248', 18, 3.8);
-      }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.power_stone; w.st = 6; sfx('summon', 'titan_moon');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'titan_moon', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 108, vx: dir * 6.2, face: dir, dmg: 0, life: 96 });
-        spawnProj({ owner: w, k: 'power_stone', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
-        koBlast('#b838ff', '#ffd838', -7.0, 6.0);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('thanos', 'win'); }
     } else {
       // PAK JAWARA: MURKA PETIR GEMPA NUSANTARA — 4 Pilar Gempa Magma beruntun -> 3 Sambaran Petir Raksasa!
       if (pt === 18 || pt === 32) {

@@ -66,9 +66,7 @@ const POWERS = [
   { id: 'blades_chaos',   name: 'BLADES OF CHAOS',      cost: 30, col: '#ff3818', dur: 28 },
   { id: 'olympus_blade',  name: 'BLADE OF OLYMPUS',     cost: 35, col: '#38b8ff', dur: 30 },
   { id: 'zero_slugger',   name: 'ZERO TWIN SLUGGER',    cost: 30, col: '#78f0ff', dur: 28 },
-  { id: 'wide_zero',      name: 'WIDE ZERO SHOT',       cost: 35, col: '#38c8ff', dur: 30 },
-  { id: 'uru_blade',      name: 'DOUBLE-EDGED URU BLADE', cost: 30, col: '#ffd248', dur: 28 },
-  { id: 'power_stone',    name: 'POWER STONE BLAST',    cost: 35, col: '#c048ff', dur: 30 }
+  { id: 'wide_zero',      name: 'WIDE ZERO SHOT',       cost: 35, col: '#38c8ff', dur: 30 }
 ];
 
 // Aset VFX 32-bit KOF di assets/vfx/*.png — Pemuatan Prioritas On-Demand + Decode Async (Anti-Ngandat di HP/PC!)
@@ -93,15 +91,14 @@ const _SUMMON_VFX_MAP = {
   vortex: 'summon_vortex', cards: 'summon_cards', bimax: 'summon_bimax', torga: 'summon_torga',
   kurama6: 'summon_kurama6', baryon: 'summon_baryon', susanoo_s: 'summon_susanoo_s', susanoo_i: 'summon_susanoo_i',
   psht: 'summon_psht', mawar: 'summon_mawar',
-  jormungandr: 'summon_jormungandr', spartan_army: 'summon_spartan_army', aegis_zero: 'summon_aegis_zero',
-  titan_moon: 'summon_titan_moon'
+  jormungandr: 'summon_jormungandr', spartan_army: 'summon_spartan_army', aegis_zero: 'summon_aegis_zero'
 };
 const SUPER_VFX_MAP = {
   ayu: 'garuda', raka: 'bayangan', bayu: 'topan', dimas: 'cakra', arga: 'api', jawara: 'petir',
   bima: 'besi', pakbos: 'dana', reza: 'tongkrong', fajar: 'kopi', rebirth: 'drill', decade: 'card_slash',
   bimax: 'helios_slash', torga: 'torga_strike', naruto6: 'rasenshuriken', baryon: 'baryon_rasengan',
   sasuke: 'chidori', itachi: 'tsukuyomi', amba_psht: 'tenaga_dalam', amba_jas: 'mawar_merah',
-  kratos_old: 'leviathan', kratos_yng: 'olympus_blade', uzero: 'wide_zero', thanos: 'power_stone'
+  kratos_old: 'leviathan', kratos_yng: 'olympus_blade', uzero: 'wide_zero'
 };
 function preloadVfxForFighter(chId) {
   const c = CH[chId];
@@ -162,8 +159,7 @@ const ULTIMATE_FINISHERS = {
   amba_jas:   { name: 'SIMFONI MAWAR MERAH ELEGAN',         cols: ['#ff1e42', '#ffd858', '#ffffff'], bg: 'rgba(42,6,18,0.80)' },
   kratos_old: { name: 'RAGNAROK LEVIATHAN CATACLYSM',       cols: ['#38e4ff', '#ff5818', '#ffffff'], bg: 'rgba(8,22,42,0.82)' },
   kratos_yng: { name: 'WRATH OF OLYMPUS OBLITERATION',      cols: ['#ff3418', '#38b8ff', '#ffe458'], bg: 'rgba(48,10,8,0.82)' },
-  uzero:      { name: 'ULTIMATE ZERO SHINING STREAM',       cols: ['#38c8ff', '#ff2438', '#ffffff'], bg: 'rgba(6,18,52,0.82)' },
-  thanos:     { name: 'INEVITABLE INFINITY SNAP!',          cols: ['#b838ff', '#ffd838', '#ff3458'], bg: 'rgba(32,6,48,0.82)' }
+  uzero:      { name: 'ULTIMATE ZERO SHINING STREAM',       cols: ['#38c8ff', '#ff2438', '#ffffff'], bg: 'rgba(6,18,52,0.82)' }
 };
 function getFinisherInfo(chId) {
   return ULTIMATE_FINISHERS[chId] || ULTIMATE_FINISHERS.ayu;
@@ -193,8 +189,7 @@ const SUMMON_SKILLS = {
   amba_jas:   { id: 'mawar_sum',    kind: 'mawar',        name: 'BADAI MAWAR SANG GENTLEMAN',     cost: 75, dmg: 10.4, spd: 5.2, launch: 6.2, kb: 6.2, r: 38, col: '#ff2448', mood: 'rgba(48,8,24,0.44)', desc: 'Memanggil Badai Buket Mawar Merah Membara & Sorot Emas Pesona Gentleman!' },
   kratos_old: { id: 'jorm_sum',     kind: 'jormungandr',  name: 'JORMUNGANDR: WORLD SERPENT',     cost: 75, dmg: 10.5, spd: 4.9, launch: 6.2, kb: 6.4, r: 38, col: '#48e8ff', mood: 'rgba(8,28,52,0.46)', ub: true, desc: 'Memanggil Ular Dunia Jormungandr dari kabut es Nordik mengaum menerjang lawan!' },
   kratos_yng: { id: 'sparta_sum',   kind: 'spartan_army', name: 'ARMY OF SPARTA PHALANX',         cost: 75, dmg: 10.5, spd: 5.2, launch: 6.2, kb: 6.4, r: 38, col: '#ff6418', mood: 'rgba(54,14,6,0.46)', ub: true, desc: 'Memanggil Pasukan Roh Sparta membara menghujani arena dengan tombak api!' },
-  uzero:      { id: 'zero_sum',     kind: 'aegis_zero',   name: 'ULTIMATE AEGIS: FINAL ZERO',     cost: 75, dmg: 10.5, spd: 5.3, launch: 6.2, kb: 6.4, r: 38, col: '#68f0ff', mood: 'rgba(8,20,58,0.46)', ub: true, desc: 'Memanggil Busur Sayap Ultimate Aegis menembakkan panah plasma lintas dimensi!' },
-  thanos:     { id: 'titan_sum',    kind: 'titan_moon',   name: 'TITAN MOON OBLITERATION',        cost: 75, dmg: 10.6, spd: 5.2, launch: 6.2, kb: 6.5, r: 38, col: '#c048ff', mood: 'rgba(42,8,58,0.46)', ub: true, desc: 'Menarik Bulan Planet Titan hancur berapi menghantam arena dengan gelombang Infinity!' }
+  uzero:      { id: 'zero_sum',     kind: 'aegis_zero',   name: 'ULTIMATE AEGIS: FINAL ZERO',     cost: 75, dmg: 10.5, spd: 5.3, launch: 6.2, kb: 6.4, r: 38, col: '#68f0ff', mood: 'rgba(8,20,58,0.46)', ub: true, desc: 'Memanggil Busur Sayap Ultimate Aegis menembakkan panah plasma lintas dimensi!' }
 };
 function getSummonSkill(chId) {
   return SUMMON_SKILLS[chId] || SUMMON_SKILLS.ayu;
@@ -510,7 +505,7 @@ function updateProjs() {
     } else if (p.k === 'summon' && (p.summonKind === 'torga' || p.summonKind === 'kurama6' || p.summonKind === 'baryon' || p.summonKind === 'susanoo_s' || p.summonKind === 'susanoo_i')) {
       p.y = GROUND - 6;
       if (p.t % 6 === 0) { shake = Math.max(shake, 4.4); summonFlash = Math.max(summonFlash, 0.25); }
-    } else if (p.k === 'summon' && (p.summonKind === 'krakatau' || p.summonKind === 'titan_moon')) {
+    } else if (p.k === 'summon' && p.summonKind === 'krakatau') {
       const dive = Math.sin(clamp(p.t / 72, 0, 1) * Math.PI);
       p.y = GROUND - 108 + dive * 80;
       if (p.t % 6 === 0) shake = Math.max(shake, 4.2);
@@ -536,7 +531,7 @@ function updateProjs() {
         if (p.hitCool <= 0 && (p.hitCount || 0) < (p.maxHits || 2)) {
           const h = hurtBox(opp);
           const inx = Math.abs(p.x - opp.x) < p.r + 18;
-          const iny = (p.summonKind === 'garuda' || p.summonKind === 'bimax' || p.summonKind === 'krakatau' || p.summonKind === 'titan_moon') ? (p.y > h.y0 - 44 && p.y < h.y1 + 32)
+          const iny = (p.summonKind === 'garuda' || p.summonKind === 'bimax' || p.summonKind === 'krakatau') ? (p.y > h.y0 - 44 && p.y < h.y1 + 32)
             : (p.summonKind === 'badai' || p.summonKind === 'beliung' || p.summonKind === 'tsunami' || p.summonKind === 'torga' || p.summonKind === 'kurama6' || p.summonKind === 'baryon' || p.summonKind === 'susanoo_s' || p.summonKind === 'susanoo_i' || p.summonKind === 'psht' || p.summonKind === 'mawar' || p.summonKind === 'jormungandr' || p.summonKind === 'spartan_army' || p.summonKind === 'aegis_zero') ? true
             : (opp.y >= GROUND - 62);
           if (inx && iny) {
@@ -610,8 +605,6 @@ function updateProjs() {
         parts.push({ x: p.x + rnd(-42, 42), y: GROUND - rnd(10, 110), vx: -dir * rnd(1.8, 3.4), vy: rnd(-2.0, 0.4), life: 18, max: 18, col: pick(['#ff4818', '#ff9818', '#ffe458', '#ffffff']), sz: 4.2, g: .06 });
       } else if (p.summonKind === 'aegis_zero') {
         parts.push({ x: p.x + rnd(-36, 52), y: GROUND - rnd(22, 128), vx: dir * rnd(1.8, 3.8), vy: rnd(-0.8, 0.8), life: 16, max: 16, col: pick(['#68f0ff', '#2898ff', '#ffffff', '#ff3458']), sz: 3.8, g: 0 });
-      } else if (p.summonKind === 'titan_moon') {
-        parts.push({ x: p.x + rnd(-42, 42), y: p.y + rnd(-28, 28), vx: -dir * rnd(1.4, 3.2), vy: rnd(-2.2, -0.4), life: 20, max: 20, col: pick(['#b838ff', '#ff5818', '#ffd838', '#ffffff']), sz: 4.4, g: .06 });
       }
     }
     if (p.k === 'api' && p.t % 3 === 0) parts.push({ x: p.x - sign(p.vx) * 10, y: p.y + rnd(-6, 6), vx: -sign(p.vx) * 0.8, vy: -.3, life: 12, max: 12, col: '#ffb02a', sz: 3, g: 0 });
@@ -1038,22 +1031,6 @@ function drawProj(p) {
       const pulse = 1 + Math.sin(t * 0.8) * 0.09;
       if (!drawVfxCentered('wide_zero', p.x, p.y, 92 * pulse, 62 * pulse, { flip: dir })) {
         R('#38c8ff', p.x - 22, p.y - 10, 44, 20);
-      }
-      break;
-    }
-    case 'uru_blade': {
-      // THANOS: DOUBLE-EDGED URU BLADE (Pedang ganda Uru emas berputar & sabit ungu!)
-      const sc = 1 + Math.sin(t * 0.65) * 0.08;
-      if (!drawVfxCentered('uru_blade', p.x, p.y, 78 * sc, 72 * sc, { flip: dir, rot: t * 0.36 * dir })) {
-        R('#ffd248', p.x - 18, p.y - 14, 36, 28);
-      }
-      break;
-    }
-    case 'power_stone': {
-      // THANOS: POWER STONE BLAST (Ledakan pancaran sinar kosmik Infinity Stones!)
-      const pulse = 1 + Math.sin(t * 0.8) * 0.10;
-      if (!drawVfxCentered('power_stone', p.x, p.y, 90 * pulse, 64 * pulse, { flip: dir })) {
-        R('#b838ff', p.x - 22, p.y - 12, 44, 24);
       }
       break;
     }
@@ -1711,29 +1688,6 @@ function drawSummonEntity(p) {
       G.beginPath(); G.ellipse(rx, -74, 5, 18, 0, 0, Math.PI * 2); G.stroke();
     }
     G.restore();
-  } else if (k === 'titan_moon') {
-    // 24. THANOS — TITAN MOON OBLITERATION (Bulan Hancur Berapi + Cincin Kosmik Infinity Ungu!)
-    const sp = VfxSprites.summon_titan_moon || VfxSprites.power_stone;
-    const dw = 178, dh = 156, dx = -89, dy = -78;
-    drawGlow(6, -6, 84, 64, 'rgba(184,56,255,0.38)');
-    drawShockArc(48, 8, 52, 'rgba(255,148,48,0.92)');
-    if (sp && sp.width) {
-      G.save(); G.globalAlpha = 0.28; G.drawImage(sp, dx - 18, dy - 12, dw, dh); G.restore();
-      drawVStrips(sp, dx, dy, dw, dh, 18, u => ({
-        oy: Math.sin(t * 0.58 - u * 5.2) * (9.0 * (1 - u * 0.6)),
-        sy: 1 + Math.sin(t * 0.52 + u * 3.0) * 0.065
-      }));
-    }
-    // 6 Cincin & kilau Infinity Stones mengorbit inti meteor Titan!
-    G.save(); G.globalCompositeOperation = 'lighter';
-    const stoneCols = ['#b838ff', '#2888ff', '#ff2838', '#ff8818', '#28e868', '#ffe438'];
-    for (let i = 0; i < 6; i++) {
-      const a = t * 0.22 + i * (Math.PI / 3);
-      const sx = 24 + Math.cos(a) * 58, sy = 8 + Math.sin(a) * 28;
-      G.fillStyle = stoneCols[i];
-      G.beginPath(); G.arc(sx, sy, 4.2, 0, Math.PI * 2); G.fill();
-    }
-    G.restore();
   } else {
     // 10. FAJAR — OMBAK TSUNAMI SAMUDRA (Puncak Ombak Menggulung 18-Segmen + Buih Semprotan Air!)
     const sp = VfxSprites.summon_tsunami;
@@ -1771,7 +1725,7 @@ function startDash(f, dir) {
   f.state = 'dash'; f.st = 0; f.dashDir = dir; f.dashCool = 22; f.vx = dir * 5.2 * f.spd;
   sfx('dash'); smoke(f.x, GROUND, '#e6dcc8', 4); addGhost(f);
 }
-const TOKU_AUDIO_IDS = { rebirth: 1, decade: 1, bimax: 1, torga: 1, naruto6: 1, baryon: 1, sasuke: 1, itachi: 1, amba_psht: 1, amba_jas: 1, kratos_old: 1, kratos_yng: 1, uzero: 1, thanos: 1 };
+const TOKU_AUDIO_IDS = { rebirth: 1, decade: 1, bimax: 1, torga: 1, naruto6: 1, baryon: 1, sasuke: 1, itachi: 1, amba_psht: 1, amba_jas: 1, kratos_old: 1, kratos_yng: 1, uzero: 1 };
 function trySuper(f) {
   if (f.en < 100) return false;
   f.en -= 100; f.state = 'super'; f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
@@ -2232,28 +2186,11 @@ function castUpdate(f, opp) {
         spark(fx, f.y - 40, '#38c8ff', 16, 3.4); spark(fx, f.y - 40, '#ffffff', 8, 2.6);
       }
       break;
-    case 'uru_blade':
-      // THANOS: DOUBLE-EDGED URU BLADE (Lemparan pedang ganda Uru berputar membelah arena!)
-      if (s === 5) {
-        f.vx = f.face * 5.2; sfx('thanosUru'); addGhost(f);
-        spawnProj({ owner: f, k: 'uru_blade', x: fx + f.face * 10, y: f.y - 42, vx: 6.8 * f.face, face: f.face, dmg: 14.0, kb: 5.6, hs: 24, launch: 3.6, r: 19, life: 66 });
-        spark(fx, f.y - 42, '#ffd248', 14, 3.2); spark(fx, f.y - 42, '#b838ff', 8, 2.6);
-      }
-      if (s > 15) f.vx *= 0.6;
-      break;
-    case 'power_stone':
-      // THANOS: POWER STONE BLAST (Ledakan sinar energi kosmik ungu menghancurkan guard!)
-      if (s === 7) {
-        sfx('thanosStone'); shake = Math.max(shake, 6.0);
-        spawnProj({ owner: f, k: 'power_stone', x: fx + f.face * 10, y: f.y - 40, vx: 7.2 * f.face, face: f.face, dmg: 14.4, kb: 6.0, hs: 25, launch: 3.8, r: 19, pierce: true, life: 64 });
-        spark(fx, f.y - 40, '#b838ff', 18, 3.6); spark(fx, f.y - 40, '#ffd838', 10, 2.8);
-      }
-      break;
     case 'summon': {
       const sm = p.summon || getSummonSkill(f.id);
       if (s === 6) {
         const startX = f.x - f.face * 110;
-        const startY = (sm.kind === 'garuda' || sm.kind === 'bimax') ? GROUND - 122 : ((sm.kind === 'krakatau' || sm.kind === 'titan_moon') ? GROUND - 108 : GROUND);
+        const startY = (sm.kind === 'garuda' || sm.kind === 'bimax') ? GROUND - 122 : (sm.kind === 'krakatau' ? GROUND - 108 : GROUND);
         spawnProj({
           owner: f, k: 'summon', summonKind: sm.kind, x: startX, y: startY,
           vx: sm.spd * f.face, vy: 0, face: f.face,

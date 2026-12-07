@@ -30,8 +30,8 @@ T.go(T.StageSelectScene('ayu', 'raka'));
 run(30);
 for (let i = 0; i < T.STAGE_LIST.length; i++) { T.press('KeyD'); run(20); }
 console.log('stage select ok ->', T.STAGE_LIST.join(','));
-// Uji 48 skill spesial tetap & 100% UNIK antar 24 karakter utama (termasuk Thanos Endgame!)
-const ALL_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'thanos'];
+// Uji 46 skill spesial tetap & 100% UNIK antar 23 karakter utama!
+const ALL_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
 const seenSkills = new Set();
 for (const cid of ALL_IDS) {
   const f1 = T.newFighter(cid, 0), f2 = T.newFighter(cid, 0);
@@ -42,12 +42,12 @@ for (const cid of ALL_IDS) {
     seenSkills.add(pw.id);
   }
 }
-if (seenSkills.size !== 48) throw new Error('Expected 48 unique skills, got ' + seenSkills.size);
-console.log('48 unique fixed signature skills ok ->', [...seenSkills].join(','));
-// Uji 24 Ultimate Finishing unik per karakter
+if (seenSkills.size !== 46) throw new Error('Expected 46 unique skills, got ' + seenSkills.size);
+console.log('46 unique fixed signature skills ok ->', [...seenSkills].join(','));
+// Uji 23 Ultimate Finishing unik per karakter
 const finNames = new Set(ALL_IDS.map(id => T.getSignatureLoadout(id).finisherName));
-if (finNames.size !== 24) throw new Error('Expected 24 unique finishers, got ' + finNames.size);
-console.log('24 unique ultimate finishers ok ->', [...finNames].join(' | '));
+if (finNames.size !== 23) throw new Error('Expected 23 unique finishers, got ' + finNames.size);
+console.log('23 unique ultimate finishers ok ->', [...finNames].join(' | '));
 // Uji BGM Random (7 tracks) & HUD Editor API
 if (!Array.isArray(T.BGM_TRACKS) || T.BGM_TRACKS.length < 7) throw new Error('Expected >= 7 BGM tracks');
 const tr1 = T.pickRandomBGM(); const tr2 = T.nextBGM();
@@ -67,8 +67,8 @@ for (const cid of ALL_IDS) {
   for (let f = 0; f < 110; f++) { T.fUpdate(a, f === 2 ? { p3: 1 } : {}, b); T.fUpdate(b, {}, a); T.updateProjs(); }
   if (b.hp >= startHp) throw new Error('Summon did not deal damage for ' + cid);
 }
-console.log('24 unique summon skills ok ->', [...sumIds].join(','));
-for (const [me, foe, stg] of [['thanos', 'kratos_old', 'marvel_war'], ['uzero', 'naruto6', 'nebula_m78'], ['amba_psht', 'amba_jas', 'padepokan'], ['baryon', 'itachi', 'konoha'], ['bimax', 'torga', 'satria_city']]) {
+console.log('23 unique summon skills ok ->', [...sumIds].join(','));
+for (const [me, foe, stg] of [['kratos_old', 'kratos_yng', 'midgard'], ['uzero', 'naruto6', 'nebula_m78'], ['amba_psht', 'amba_jas', 'padepokan'], ['baryon', 'itachi', 'konoha'], ['bimax', 'torga', 'satria_city']]) {
   let ended = null;
   T.go(T.FightScene({ mode: 'story', me, opp: foe, stage: stg, bonus: 20, onEnd: w => { ended = w; } }));
   run(40);

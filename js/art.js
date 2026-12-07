@@ -187,14 +187,6 @@ const CH = {
     superName: 'ULTIMATE ZERO STREAM!', superCols: ['#2898ff', '#ff2438', '#9cf8ff'],
     ai: { react: [15, 29], block: 0.44, power: 0.019, aggr: 0.76 },
     desc: 'Ksatria Ultra terkuat dari Nebula M78! Jurus Zero Twin Slugger, Wide Zero Shot & Ultimate Aegis!'
-  },
-  thanos: {
-    id: 'thanos', name: 'THANOS', title: 'Mad Titan Endgame',
-    hp: 105, spd: 0.99, dmg: 1.06, def: 1.00, tech: 1.12,
-    skills: ['uru_blade', 'power_stone'], buff: 'kuat',
-    superName: 'INFINITY OBLITERATION!', superCols: ['#b838ff', '#ffd838', '#ff3458'],
-    ai: { react: [16, 30], block: 0.45, power: 0.019, aggr: 0.78 },
-    desc: 'Mad Titan penguasa Infinity Gauntlet! Jurus Double-Edged Uru Blade, Power Stone Blast & Titan Moon!'
   }
 };
 
@@ -214,7 +206,7 @@ const WhiteMotion = {};
 const DarkMotion = {};
 // Dukungan otomatis Strip Multi-Frame hasil AI Video (mis. assets/sprites/<id>_<pose>_anim.png via tools/video_to_sprite.py)
 const AnimStrips = {};
-const ANIM_STRIP_MANIFEST = {}; // Contoh: { thanos: { idle: { frames: 8, fps: 12 }, punch: { frames: 6, fps: 18 } } }
+const ANIM_STRIP_MANIFEST = {}; // Contoh: { raka: { idle: { frames: 8, fps: 12 }, punch: { frames: 6, fps: 18 } } }
 function registerAnimStrip(id, pose, frames, fps, url) {
   if (!id || !pose || !frames) return;
   if (!AnimStrips[id]) AnimStrips[id] = {};
@@ -430,7 +422,7 @@ function drawKO3DFx(id, st, dw, dh, face, frontPass) {
 
 const _loadedFighterFull = {};
 const _FIGHTER_POSES = ['punch', 'kick', 'upper', 'hurt', 'walk1', 'walk2', 'block', 'jump', 'crouch', 'win', 'ko'];
-const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'thanos'];
+const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
 const _ASSET_V = '?v=23';
 
 function _loadImgDecode(url, onReady) {
@@ -576,7 +568,7 @@ function resolveFighterFrame(id, state, st, pw, o, anim) {
     const idleH = (set && set.idle && set.idle.height) || raw.height || 214;
     // Kunci skala piksel 100% seragam terhadap tinggi idle!
     // Mencegah bug karakter mendadak membesar saat lompat (jump), jongkok (crouch), uppercut, atau rebah KO!
-    const isUniformSheet = (id === 'bima' || id === 'pakbos' || id === 'reza' || id === 'fajar' || id === 'rebirth' || id === 'decade' || id === 'bimax' || id === 'torga' || id === 'naruto6' || id === 'baryon' || id === 'sasuke' || id === 'itachi' || id === 'amba_psht' || id === 'amba_jas' || id === 'kratos_old' || id === 'kratos_yng' || id === 'uzero' || id === 'thanos');
+    const isUniformSheet = (id === 'bima' || id === 'pakbos' || id === 'reza' || id === 'fajar' || id === 'rebirth' || id === 'decade' || id === 'bimax' || id === 'torga' || id === 'naruto6' || id === 'baryon' || id === 'sasuke' || id === 'itachi' || id === 'amba_psht' || id === 'amba_jas' || id === 'kratos_old' || id === 'kratos_yng' || id === 'uzero');
     let hMul = 1.0;
     if (hasReal) {
       if (pose === 'ko') {
@@ -881,9 +873,6 @@ function drawKofSprite(id, x, y, face, state, st, o) {
       } else if (id === 'uzero') {
         // ULTRAMAN ZERO: Pose gagah ksatria cahaya M78!
         tOy = -wEase * 2.5; tSy = 1.02 + Math.sin(t * 1.0) * 0.02; tSx = 1.0;
-      } else if (id === 'thanos') {
-        // THANOS: Mengangkat Infinity Gauntlet gagah disertai denyut kekuatan kosmik!
-        tOy = -wEase * 2.0; tSy = 1.02 + Math.sin(t * 0.85) * 0.02; tSx = 1.02;
       } else {
         // Pak Jawara: dada membusung tertawa gagah berirama
         const laugh = Math.sin((st - 10) * 0.24);
@@ -1027,14 +1016,6 @@ function drawKofSprite(id, x, y, face, state, st, o) {
           const px = Math.sin(tick * 0.15 + i * 1.7) * 26;
           G.fillStyle = i % 2 ? '#ff4818' : '#ffe458';
           G.fillRect(px - 2, py - 2, 4, 4);
-        }
-      } else if (id === 'thanos') {
-        const sCols = ['#b838ff', '#2888ff', '#ff2838', '#ff8818', '#28e868', '#ffe438'];
-        for (let i = 0; i < 6; i++) {
-          const a = tick * 0.10 + i * (Math.PI / 3);
-          const gx = dw * 0.28 + Math.cos(a) * 14, gy = -dh * 0.88 + Math.sin(a) * 7;
-          G.fillStyle = sCols[i];
-          G.fillRect(gx - 2, gy - 2, 4, 4);
         }
       }
     } else if (state === 'charge') {
