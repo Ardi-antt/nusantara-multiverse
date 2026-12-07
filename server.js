@@ -12,6 +12,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg',
   '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4', '.webm': 'video/webm',
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 const PUBLIC = new Set(['index.html', 'js', 'assets', 'style.css', 'manifest.webmanifest', 'sw.js']);

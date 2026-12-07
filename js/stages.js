@@ -2,6 +2,20 @@
 // ===== STAGES: 10 Arena Nusantara & Multiverse 32-Bit KOF Pixel Art (100% Aset Resmi assets/stages/*.jpg) =====
 
 const StageImages = {};
+// Dukungan otomatis Arena Video AI (.webm/.mp4 loop 60 FPS) — isi daftar ini bila file video arena ditaruh di assets/stages/
+const STAGE_VIDEO_LIST = []; // Contoh: ['marvel_war', 'konoha', 'midgard'] -> otomatis muat assets/stages/<id>.mp4
+const StageVideos = {};
+
+function registerStageVideo(id, srcUrl) {
+  if (typeof document === 'undefined' || !document.createElement) return;
+  try {
+    const v = document.createElement('video');
+    if (!v || typeof v.play !== 'function') return;
+    v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = 'auto';
+    v.src = srcUrl || ('assets/stages/' + id + '.mp4?v=36');
+    v.oncanplay = () => { StageVideos[id] = v; try { v.play().catch(() => {}); } catch (e) { } };
+  } catch (e) { }
+}
 
 (function loadStageImages() {
   for (const id of ['alun', 'ikn', 'bromo', 'bali', 'candi', 'padepokan', 'konoha', 'marvel_war', 'skywall', 'satria_city', 'nebula_m78', 'midgard']) {
@@ -15,6 +29,7 @@ const StageImages = {};
     };
     img.src = 'assets/stages/' + id + '.jpg?v=32';
   }
+  for (const vidId of STAGE_VIDEO_LIST) registerStageVideo(vidId);
 })();
 
 function _rGrad(x, y, r0, r1, stops) {
@@ -44,12 +59,14 @@ function drawArcadeStage(name, opts) {
   }
   if (opts.shakeX || opts.shakeY) G.translate(Math.round(opts.shakeX || 0), Math.round(opts.shakeY || 0));
 
-  if (StageImages[key] && StageImages[key].width) {
-    // Render langsung aset arena KOF 32-bit resolusi penuh yang diperlebar kanan-kiri dengan pan kamera halus
+  const stageVid = StageVideos[key];
+  const hasVid = stageVid && stageVid.readyState >= 2 && stageVid.videoWidth > 0;
+  if (hasVid || (StageImages[key] && StageImages[key].width)) {
+    // Render langsung Video Arena AI (jika ada) atau aset arena KOF 32-bit resolusi penuh dengan pan kamera halus
     const sx = -78 + panPx;
     const sw = W + 156;
     G.imageSmoothingEnabled = true;
-    G.drawImage(StageImages[key], sx, 0, sw, H);
+    G.drawImage(hasVid ? stageVid : StageImages[key], sx, 0, sw, H);
 
     // Efek atmosfer hidup 60 FPS bergaya animasi video (awan bergerak, cahaya menyapu, portal berputar, salju, daun, bara!)
     const mobFx = typeof isMobileUI === 'function' && isMobileUI();

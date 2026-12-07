@@ -212,6 +212,16 @@ const DarkSprites = {};
 const MotionStrips = {};
 const WhiteMotion = {};
 const DarkMotion = {};
+// Dukungan otomatis Strip Multi-Frame hasil AI Video (mis. assets/sprites/<id>_<pose>_anim.png via tools/video_to_sprite.py)
+const AnimStrips = {};
+const ANIM_STRIP_MANIFEST = {}; // Contoh: { thanos: { idle: { frames: 8, fps: 12 }, punch: { frames: 6, fps: 18 } } }
+function registerAnimStrip(id, pose, frames, fps, url) {
+  if (!id || !pose || !frames) return;
+  if (!AnimStrips[id]) AnimStrips[id] = {};
+  _loadImgDecode(url || ('assets/sprites/' + id + '_' + pose + '_anim.png' + _ASSET_V), img => {
+    if (img.width > 0) AnimStrips[id][pose] = { img, frames, fw: Math.round(img.width / frames), fh: img.height, fps: fps || 14 };
+  });
+}
 
 function makeTintedSilhouette(img, col) {
   const cn = document.createElement('canvas');
@@ -261,28 +271,52 @@ function drawVolumetric3DSprite(img, darkImg, sx, sy, sw, sh, dw, dh, footPad, o
     }
   }
 
-  // 2. Animasi Gelombang Kain / Jubah / Tubuh Hidup 60 FPS (4 irisan halus saat aksi/gerak cepat -> terasa seperti animasi video!)
+  // 2. Rig 2.5D Artikulasi Bersegmen 60 FPS (Kepala, Dada/Bahu, Pinggang, & Kaki Menapak — Tidak Kaku Seperti PNG Datar!)
   if (!turning) {
     const mobLow = typeof isMobileUI === 'function' && isMobileUI();
     const lag = opts.clothLag || 0;
     const waveAmt = opts.waveAmt || 0;
-    const useWave = !opts.noRim && (waveAmt > 0.05 || Math.abs(lag) > 0.85) && (!mobLow || opts.isAtk || waveAmt > 0.5);
+    const stName = opts.state || 'idle';
+    const stF = opts.st || 0;
+    const useArtic = !opts.noRim && (!mobLow || opts.isAtk || stName === 'hurt' || stName === 'cast' || stName === 'super' || stName === 'win');
     G.save();
     G.scale(face, 1);
-    if (!useWave) {
+    if (!useArtic) {
       G.drawImage(img, sx, sy, sw, sh, dx, dy, rdw, rdh);
     } else {
-      const strips = 4;
-      const srcH = sh / strips, dstH = dh / strips;
+      // 4 Zona Anatomi: 0=Kepala(0..24%), 1=Dada/Lengan(24..56%), 2=Pinggang(56..78%), 3=Kaki/Tapak(78..100%)
+      const cuts = [0, 0.24, 0.56, 0.78, 1.0];
       const tt = opts.t || 0;
-      for (let i = 0; i < strips; i++) {
-        // Kaki (i=3) menapak kokoh di lantai (offset=0), bagian bahu/jubah/kepala berayun organik!
-        const bend = (strips - 1 - i) / (strips - 1);
-        const flutter = Math.sin(tt * 2.2 - i * 0.9) * waveAmt * bend;
-        const dragX = lag * 0.42 * bend * face;
-        G.drawImage(img, sx, sy + i * srcH, sw, srcH + 0.6,
-          Math.round(dx + flutter + dragX), Math.round(dy + i * dstH),
-          rdw, Math.round(dstH + 1.0));
+      const breath = Math.sin(tt * 1.15);
+      const headBob = Math.sin(tt * 1.15 - 0.85);
+      const isHurt = stName === 'hurt' || stName === 'dizzy';
+      const isCast = stName === 'cast' || stName === 'super';
+      const lunge = opts.isAtk ? Math.sin(clamp(stF / 12, 0, 1) * Math.PI) : 0;
+      for (let i = 0; i < 4; i++) {
+        const y0f = cuts[i], y1f = cuts[i + 1];
+        const sy0 = sy + y0f * sh, sH = (y1f - y0f) * sh;
+        const dy0 = dy + y0f * dh, dH = (y1f - y0f) * dh;
+        const bend = (3 - i) / 3;
+        let ox = Math.sin(tt * 2.1 - i * 0.85) * waveAmt * bend + lag * 0.42 * bend * face;
+        let oy = 0, zSx = 1.0;
+        if (i === 0) {
+          // Kepala: anggukan napas independen, maju saat serangan, tersentak belakang saat kena pukul!
+          ox += (isHurt ? -4.2 : (opts.isAtk ? lunge * 4.5 : (isCast ? 2.8 : headBob * 0.9)));
+          oy += (isHurt ? -1.4 : headBob * 0.85);
+        } else if (i === 1) {
+          // Dada & Bahu: mengembang halus saat bernapas, mendorong kuat saat pukulan/jurus!
+          ox += (isHurt ? -2.4 : (opts.isAtk ? lunge * 5.8 : (isCast ? 3.5 : breath * 0.6)));
+          zSx = 1 + (stName === 'idle' ? breath * 0.022 : (isCast ? 0.035 : 0));
+        } else if (i === 2) {
+          // Pinggang: tumpuan torsi halus
+          ox += (isHurt ? -0.6 : (opts.isAtk ? lunge * 2.0 : 0));
+        } else {
+          // Kaki: terkunci mantap di lantai (0 geser horizontal liar -> tidak melayang!)
+          ox *= 0.12;
+        }
+        const zW = rdw * zSx;
+        const zDx = dx + (rdw - zW) * 0.5 + ox;
+        G.drawImage(img, sx, sy0, sw, sH + 0.6, Math.round(zDx), Math.round(dy0 + oy), Math.round(zW), Math.round(dH + 1.0));
       }
     }
     G.restore();
@@ -526,6 +560,20 @@ function resolveFighterFrame(id, state, st, pw, o, anim) {
   }
   function fromPose(pose) {
     const usePose = (set && set[pose]) ? pose : 'idle';
+    // Cek terlebih dahulu apakah tersedia Strip Multi-Frame hasil AI Video untuk pose ini!
+    const aStrip = AnimStrips[id] && AnimStrips[id][usePose];
+    if (aStrip && aStrip.img && aStrip.img.width) {
+      const idx = (usePose === 'idle' || usePose === 'win' || usePose === 'block')
+        ? Math.floor((tick * aStrip.fps) / 60) % aStrip.frames
+        : Math.min(aStrip.frames - 1, Math.floor(((st || 0) * aStrip.fps) / 60));
+      const idleH = (set && set.idle && set.idle.height) || aStrip.fh || 218;
+      return {
+        key: 'a_' + usePose + '_' + idx, img: aStrip.img, darkImg: null, whiteImg: null,
+        sx: idx * aStrip.fw, sy: 0, sw: aStrip.fw, sh: aStrip.fh,
+        hMul: clamp(aStrip.fh / Math.max(1, idleH), 0.34, usePose === 'win' ? 1.28 : 1.18),
+        footPad: usePose === 'ko' ? 2 : 0, isMotion: true, pose: usePose, hasReal: true
+      };
+    }
     const raw = set && set[usePose];
     if (!raw || !raw.width) return null;
     const img = (flash && getLazyPoseTint(WhiteSprites, id, usePose, raw, '#ffffff')) || raw;
@@ -914,13 +962,15 @@ function drawKofSprite(id, x, y, face, state, st, o) {
     });
     if (!isGhost) drawKO3DFx(id, st || 0, dw, dh, face, true);
   } else {
-    // Render 2.5D/3D Volumetrik Multi-Band + Putar Badan 3D + Gelombang Kain/Tubuh 60 FPS!
-    const liveWave = (state === 'cast' || state === 'super' || state === 'charge') ? 2.2 : (state === 'win' || state === 'jump' || state === 'dash' ? 1.4 : (state === 'idle' ? 0.55 : 0));
+    // Render 2.5D/3D Artikulasi Bersegmen + Putar Badan 3D + Gelombang Kain/Tubuh 60 FPS!
+    const liveWave = (state === 'cast' || state === 'super' || state === 'charge') ? 2.2 : (state === 'win' || state === 'jump' || state === 'dash' ? 1.4 : (state === 'idle' ? 0.6 : 0));
     drawVolumetric3DSprite(fr.img, fr.darkImg, fr.sx, fr.sy, fr.sw, fr.sh, dw, dh, fr.footPad || 0, {
       face,
       oldFace: isGhost ? face : anim.oldFace,
       turnProg: isGhost ? 1 : anim.turnProg,
       t,
+      state,
+      st: st || 0,
       clothLag: isGhost ? 0 : anim.clothLag,
       waveAmt: isGhost ? 0 : liveWave,
       isAtk: fastAtk,

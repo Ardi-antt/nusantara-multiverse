@@ -84,41 +84,49 @@ function drawNpcWarlok(arch, x, y, face, opts) {
   // Kanvas PNG Warlok seragam 160x268 (tinggi kepala-ke-kaki identik 192px) -> targetH 102 = tinggi manusia seragam 73px!
   const targetH = 102;
   const cheer = opts.cheer || 0;
+  const shock = opts.shock || 0;
   const walking = !!opts.walking;
   const walkPh = opts.walkPh || 0;
   const seed = opts.seed || 0;
 
-  // Rig 2.5D/3D Volumetrik per NPC (putar badan 3D berurutan TANPA efek kartu gepeng + gerak skeletal 60 FPS!)
+  // Rig 2.5D Artikulasi Bersegmen per NPC (kepala menoleh lebih dulu, bahu & tangan berayun alami, kaki menapak!)
   const anim = opts.anim || (opts._fallbackAnim = { mix: 0, oy: 0, sx: 1, sy: 1, rot: 0, skx: 0, lastFace: face || 1, oldFace: face || 1, turnProg: 1, lastTick: -1 });
   if (anim.turnProg == null) { anim.lastFace = face || 1; anim.oldFace = face || 1; anim.turnProg = 1; }
 
-  const t = tick * 0.09 + seed * 1.7;
-  const cheerWave = Math.sin(tick * 0.24 + seed * 1.3);
-  const idleWave = Math.sin(tick * 0.055 + seed * 2.1);
+  const t = tick * 0.095 + seed * 1.7;
+  const cheerWave = Math.sin(tick * 0.28 + seed * 1.3);
+  const idleWave = Math.sin(tick * 0.06 + seed * 2.1);
   const targetMix = walking
     ? (0.5 - 0.5 * Math.sin(walkPh))
-    : (cheer > 0 ? (cheerWave > 0 ? 1 : 0) : (idleWave > 0.1 ? 1 : 0));
+    : ((cheer > 0 || shock > 0) ? (cheerWave > -0.15 ? 1 : 0) : (idleWave > 0.15 ? 1 : 0));
 
   let tOy = 0, tSx = 1, tSy = 1, tRot = 0, tSkx = 0;
   if (walking) {
-    tOy = -Math.abs(Math.sin(walkPh)) * 2.4;
-    tRot = Math.sin(walkPh) * 0.024;
-    tSkx = 0.028 + Math.sin(walkPh) * 0.02;
-    tSy = 1 - Math.abs(Math.sin(walkPh)) * 0.015;
-    tSx = 1 + Math.abs(Math.sin(walkPh)) * 0.012;
+    tOy = -Math.abs(Math.sin(walkPh)) * 2.6;
+    tRot = Math.sin(walkPh) * 0.026;
+    tSkx = 0.032 + Math.sin(walkPh) * 0.022;
+    tSy = 1 - Math.abs(Math.sin(walkPh)) * 0.018;
+    tSx = 1 + Math.abs(Math.sin(walkPh)) * 0.015;
+  } else if (shock > 0) {
+    // Reaksi kaget / terpental ringan saat ada Super, Summon, atau KO di arena!
+    const jumpArc = Math.sin(clamp(shock / 18, 0, 1) * Math.PI);
+    tOy = -jumpArc * (6.5 + (seed % 3));
+    tSy = 1 + jumpArc * 0.055;
+    tSx = 1 - jumpArc * 0.035;
+    tRot = Math.sin(tick * 0.45 + seed) * 0.035;
   } else if (cheer > 0) {
-    const hop = Math.max(0, Math.sin(tick * 0.26 + seed));
-    tOy = -hop * 4.8;
-    tSy = 1 + (hop > 0.2 ? hop * 0.032 : -0.025);
+    const hop = Math.max(0, Math.sin(tick * 0.28 + seed));
+    tOy = -hop * (4.6 + (seed % 2.4));
+    tSy = 1 + (hop > 0.2 ? hop * 0.036 : -0.028);
     tSx = 2 - tSy;
-    tRot = Math.sin(tick * 0.18 + seed) * 0.02;
-    tSkx = Math.sin(tick * 0.18 + seed) * 0.018;
+    tRot = Math.sin(tick * 0.20 + seed) * 0.024;
+    tSkx = Math.sin(tick * 0.20 + seed) * 0.020;
   } else {
-    tOy = -Math.abs(Math.sin(t * 0.7)) * 0.85;
-    tSy = 1 + Math.sin(t) * 0.015;
-    tSx = 1 - Math.sin(t) * 0.013;
-    tSkx = Math.sin(t * 0.5) * 0.014;
-    tRot = Math.sin(t * 0.5) * 0.01;
+    tOy = -Math.abs(Math.sin(t * 0.72)) * 0.9;
+    tSy = 1 + Math.sin(t) * 0.018;
+    tSx = 1 - Math.sin(t) * 0.014;
+    tSkx = Math.sin(t * 0.5) * 0.016;
+    tRot = Math.sin(t * 0.5) * 0.012;
   }
 
   if (anim.lastTick !== tick) {
@@ -151,15 +159,38 @@ function drawNpcWarlok(arch, x, y, face, opts) {
   const srcW = walkStrip ? walkStrip.fw : activeSp.width;
   const srcH = walkStrip ? walkStrip.fh : activeSp.height;
 
-  // Render langsung 1x drawImage (hemat 94% draw calls Warlok -> 60 FPS stabil di HP!)
+  // Render 3-Zona Artikulasi (Kepala menoleh/mengangguk + Badan atas berayun + Kaki menapak alami -> nol kaku PNG!)
   const sc = targetH / srcH;
   const dw = Math.round(srcW * sc), dh = Math.round(targetH);
+  const mobLow = typeof isMobileUI === 'function' && isMobileUI();
+  const turning = anim.turnProg < 0.98 && anim.oldFace !== face;
   G.save(); G.globalAlpha = 1; G.imageSmoothingEnabled = false;
   G.translate(Math.round(x), Math.round(y + anim.oy));
   if (anim.rot) G.rotate(anim.rot);
   if (anim.skx) G.transform(1, 0, -anim.skx, 1, 0, 0);
-  G.scale(anim.sx * (face < 0 ? -1 : 1), anim.sy);
-  G.drawImage(activeSp, srcX, 0, srcW, srcH, Math.round(-dw / 2), -dh + 3, dw, dh);
+  if (mobLow && !turning && !cheer && !shock) {
+    G.scale(anim.sx * (face < 0 ? -1 : 1), anim.sy);
+    G.drawImage(activeSp, srcX, 0, srcW, srcH, Math.round(-dw / 2), -dh + 3, dw, dh);
+  } else {
+    // 3 zona tubuh: 0=Kepala(0..32%), 1=Tubuh/Lengan(32..68%), 2=Kaki(68..100%)
+    const cuts = [0, 0.32, 0.68, 1.0];
+    const tp = anim.turnProg;
+    const headSway = Math.sin(t * 1.15 - 0.7) * (cheer > 0 ? 1.8 : 0.9);
+    const bodySway = Math.sin(t * 1.15) * (cheer > 0 ? 1.4 : 0.6);
+    for (let i = 0; i < 3; i++) {
+      const f0 = cuts[i], f1 = cuts[i + 1];
+      // Kepala menoleh lebih cepat (threshold 0.30), badan (0.52), kaki (0.72)!
+      const turnFace = turning ? (tp >= (0.30 + i * 0.21) ? face : anim.oldFace) : face;
+      const ox = i === 0 ? headSway : (i === 1 ? bodySway : 0);
+      const oy = i === 0 ? Math.sin(t * 1.3) * 0.6 : 0;
+      G.save();
+      G.scale(anim.sx * (turnFace < 0 ? -1 : 1), anim.sy);
+      G.drawImage(activeSp, srcX, f0 * srcH, srcW, (f1 - f0) * srcH + 0.6,
+        Math.round(-dw / 2 + ox), Math.round(-dh + 3 + f0 * dh + oy),
+        dw, Math.round((f1 - f0) * dh + 1.0));
+      G.restore();
+    }
+  }
   G.restore();
 }
 
@@ -333,7 +364,7 @@ function createArenaWarlok(stageName) {
     y: 222,
     h: 102,
     face: sx < W / 2 ? 1 : -1,
-    cheer: 0, msg: '', msgT: 0,
+    cheer: 0, shock: 0, msg: '', msgT: 0,
     seed: idx * 2.1 + Math.random() * 4,
     anim: { mix: idx & 1, oy: 0, sx: 1, sy: 1, rot: 0, skx: 0, faceScale: sx < W / 2 ? 1 : -1, lastTick: -1 }
   }));
@@ -385,7 +416,13 @@ function createArenaWarlok(stageName) {
       if (typeof warlokCheerVoice === 'function' && (kind === 'ko' || kind === 'big' || kind === 'power' || kind === 'combo')) {
         warlokCheerVoice(kind === 'ko' || kind === 'big');
       }
-      for (const s of spectators) if (kind === 'ko' || kind === 'big' || kind === 'power' || Math.random() < 0.65) s.cheer = Math.max(s.cheer, dur);
+      for (let si = 0; si < spectators.length; si++) {
+        const s = spectators[si];
+        if (kind === 'ko' || kind === 'big' || kind === 'power' || Math.random() < 0.65) {
+          s.cheer = Math.max(s.cheer, dur);
+          if (kind === 'ko' || kind === 'big' || kind === 'power') s.shock = Math.max(s.shock || 0, 18 + (si % 3) * 3);
+        }
+      }
       if (activeBubbleCount() < 2) {
         const speaker = pick(spectators);
         if (speaker) { speaker.msg = pick(lines); speaker.msgT = 88; speaker.cheer = Math.max(speaker.cheer, dur); }
@@ -419,6 +456,7 @@ function createArenaWarlok(stageName) {
       for (const s of spectators) {
         if (focusX != null) s.face = focusX >= s.x ? 1 : -1;
         if (s.cheer > 0) s.cheer--;
+        if (s.shock > 0) s.shock--;
         if (s.msgT > 0) s.msgT--;
         else if (Math.random() < 0.0018 && activeBubbleCount() < 1) { s.msg = pick(cfg.cheers || WARLOK_CHEERS.idle); s.msgT = 80; s.cheer = 40; }
       }
@@ -463,7 +501,7 @@ function createArenaWarlok(stageName) {
         if (!quiet && p.msgT > 0) drawWarlokBubble(p.x, p.y - 78, p.msg);
       }
       for (const s of spectators) {
-        drawNpcWarlok(s.arch, s.x, s.y, s.face, { h: 102, cheer: s.cheer, seed: s.seed, anim: s.anim });
+        drawNpcWarlok(s.arch, s.x, s.y, s.face, { h: 102, cheer: s.cheer, shock: s.shock || 0, seed: s.seed, anim: s.anim });
         if (!quiet && s.msgT > 0) drawWarlokBubble(s.x, s.y - 80, s.msg);
       }
       G.restore();
