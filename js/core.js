@@ -1065,9 +1065,48 @@ function bgmKendang(hi, mul) {
   if (hi) { bgmNote(440, 0.06, 'triangle', 0.16 * mul, -165); bgmNoise(0.03, 0.08 * mul, 2500); }
   else { bgmNote(168, 0.09, 'sine', 0.22 * mul, -74); }
 }
+function playIntroFanfare(offsetSec) {
+  initAudio();
+  if (!AC || muted || AC.state !== 'running') return false;
+  const off = Math.max(0, offsetSec || 0);
+  const cue = (at, fn) => {
+    const d = at - off;
+    if (d >= -0.05) fn(Math.max(0, d));
+  };
+  // 0.00s: Dimensional rift rumble + golden slash sweep
+  cue(0.02, d => {
+    tone(68, 0.95, 'sawtooth', 0.08, 52, d);
+    tone(136, 0.80, 'triangle', 0.07, 110, d + 0.05);
+  });
+  // 0.85s: arstudiodev Studio Reveal harmonic brass/chime chord
+  cue(0.85, d => {
+    tone(110, 1.35, 'sawtooth', 0.085, -18, d);
+    tone(293.66, 1.15, 'triangle', 0.095, 0, d);       // D4
+    tone(440.00, 1.15, 'triangle', 0.085, 0, d + 0.03);// A4
+    tone(587.33, 1.25, 'sine', 0.09, 0, d + 0.06);     // D5
+    tone(739.99, 1.10, 'sine', 0.065, 0, d + 0.11);    // F#5
+    tone(1174.66, 0.55, 'sine', 0.045, 80, d + 0.14);  // Shimmer sparkle
+  });
+  // 2.95s: Multiverse hyperspeed warp riser
+  cue(2.92, d => {
+    tone(180, 0.42, 'sawtooth', 0.07, 740, d);
+    tone(360, 0.40, 'triangle', 0.06, 920, d + 0.04);
+  });
+  // 3.30s: NUSANTARA MULTIVERSE heroic slam fanfare
+  cue(3.30, d => {
+    tone(82, 0.65, 'sine', 0.14, -44, d);              // Sub impact boom
+    tone(261.63, 1.30, 'sawtooth', 0.075, 0, d);       // C4
+    tone(392.00, 1.30, 'triangle', 0.085, 0, d + 0.03);// G4
+    tone(523.25, 1.35, 'triangle', 0.095, 0, d + 0.06);// C5
+    tone(659.25, 1.25, 'sine', 0.08, 0, d + 0.09);     // E5
+    tone(1046.50, 0.85, 'sine', 0.055, 0, d + 0.14);   // C6 sheen
+  });
+  return true;
+}
+
 function musicLoop() {
   try {
-    if (AC && !muted && !bgmMuted && AC.state === 'running') {
+    if (AC && !muted && !bgmMuted && musicMode !== 'intro' && AC.state === 'running') {
       const fight = musicMode === 'fight';
       const tr = getCurrentBGM();
       const s32 = mstep % 32, s16 = mstep % 16;

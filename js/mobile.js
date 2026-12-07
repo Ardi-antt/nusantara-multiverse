@@ -22,7 +22,8 @@
       if (t) t.classList.remove('fight', 'hub');
     }
   }, { passive: true });
-  const isStandalone = matchMedia('(display-mode: fullscreen)').matches ||
+  const isCapacitor = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  const isStandalone = isCapacitor || matchMedia('(display-mode: fullscreen)').matches ||
     matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
@@ -42,22 +43,110 @@
     } catch (e) { }
   }
 
-  // ---- Layar mulai (hanya HP/tablet, bukan saat sudah terpasang sebagai aplikasi/full layar) ----
+  // ---- Intro Video Animasi arstudiodev -> NUSANTARA MULTIVERSE ----
+  const introEl = document.getElementById('intro-overlay');
+  const introVid = document.getElementById('intro-video');
+  const introSkip = document.getElementById('intro-skip');
+  const introFill = document.getElementById('intro-bar-fill');
+  const skipParam = qs.get('nointro') === '1' || ((qs.get('room') || '').replace(/[^A-Za-z0-9]/g, '').length >= 4);
+  let introFinished = false;
+  let introSoundStarted = false;
+  let introSafetyTimer = null;
+
+  function finishIntro() {
+    if (introFinished) return;
+    introFinished = true;
+    if (introSafetyTimer) { clearTimeout(introSafetyTimer); introSafetyTimer = null; }
+    try { if (introVid) introVid.pause(); } catch (e) { }
+    if (introEl) {
+      introEl.classList.add('fade-out');
+      setTimeout(() => {
+        introEl.classList.remove('show', 'fade-out');
+        introEl.style.display = 'none';
+      }, 370);
+    }
+    try { if (typeof musicMode !== 'undefined') musicMode = 'calm'; } catch (e) { }
+    try { if (typeof window.onGameIntroDone === 'function') window.onGameIntroDone(); } catch (e) { }
+    setTimeout(fitNow, 60);
+  }
+
+  function tryIntroAudio() {
+    if (introSoundStarted || introFinished) return;
+    try {
+      const off = introVid ? (introVid.currentTime || 0) : 0;
+      if (typeof playIntroFanfare === 'function' && playIntroFanfare(off)) {
+        introSoundStarted = true;
+      }
+    } catch (e) { }
+  }
+
+  function startIntroVideo() {
+    if (!introEl || !introVid || skipParam) {
+      finishIntro();
+      return;
+    }
+    try { if (typeof musicMode !== 'undefined') musicMode = 'intro'; } catch (e) { }
+    introEl.classList.add('show');
+    introVid.currentTime = 0;
+    const onProgress = () => {
+      if (introFill && introVid.duration > 0) {
+        introFill.style.width = Math.min(100, (introVid.currentTime / introVid.duration) * 100).toFixed(1) + '%';
+      }
+    };
+    introVid.addEventListener('timeupdate', onProgress);
+    introVid.addEventListener('ended', finishIntro, { once: true });
+    introVid.addEventListener('error', finishIntro, { once: true });
+    introSafetyTimer = setTimeout(finishIntro, 7000);
+
+    const p = introVid.play();
+    if (p && p.catch) p.catch(() => finishIntro());
+    tryIntroAudio();
+  }
+
+  if (introSkip) {
+    const doSkip = e => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (e && e.preventDefault) e.preventDefault();
+      try { if (typeof initAudio === 'function') initAudio(); if (typeof sfx === 'function') sfx('ok'); } catch (x) { }
+      finishIntro();
+    };
+    introSkip.addEventListener('click', doSkip);
+    introSkip.addEventListener('pointerup', doSkip);
+  }
+  if (introEl) {
+    introEl.addEventListener('pointerdown', () => { tryIntroAudio(); }, { passive: true });
+    addEventListener('keydown', e => {
+      if (!introFinished && introEl.classList.contains('show')) {
+        if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') {
+          try { if (typeof initAudio === 'function') initAudio(); } catch (x) { }
+          finishIntro();
+        }
+      }
+    });
+  }
+
+  // ---- Layar mulai (hanya HP/tablet di browser biasa, bukan saat sudah terpasang sebagai APK/full layar) ----
   const startEl = document.getElementById('start');
   function hideStart() { if (startEl) startEl.classList.remove('show'); }
   if (startEl && isTouch && !isStandalone && !fsEl()) {
     startEl.classList.add('show');
     if (isIPhone) startEl.classList.add('is-iphone');
+    let started = false;
     const begin = e => {
+      if (started) return;
+      started = true;
       if (e && e.preventDefault) e.preventDefault();
       try { if (typeof initAudio === 'function') initAudio(); } catch (x) { }
       goFull();
       hideStart();
       setTimeout(fitNow, 120);
+      startIntroVideo();
     };
     startEl.addEventListener('pointerup', begin);
     startEl.addEventListener('touchend', begin, { passive: false });
     startEl.addEventListener('click', begin);
+  } else {
+    startIntroVideo();
   }
 
   // ---- Hitung ulang ukuran game saat rotasi / full layar / address bar berubah ----

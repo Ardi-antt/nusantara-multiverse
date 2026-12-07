@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nusantara Multiverse">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="icon" href="assets/icons/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=2">
 <title>NUSANTARA MULTIVERSE - Arcade Fighting Crossover</title>
 <style>
   @font-face { font-family: 'Press Start 2P'; src: url('assets/PressStart2P.ttf') format('truetype'); }
@@ -37,6 +37,33 @@
   #game { position:absolute; inset:0; width:100%; height:100%; display:block; background:#070a12; image-rendering:pixelated; image-rendering:crisp-edges; transform:translateZ(0); -webkit-transform:translateZ(0); }
 
   /* Layar mulai: sentuh untuk full layar + buka audio (wajib gestur pengguna di HP) */
+  #intro-overlay {
+    position:fixed; inset:0; z-index:95; display:none; align-items:center; justify-content:center;
+    background:#070a12; opacity:1; transition:opacity 360ms ease; overflow:hidden;
+  }
+  #intro-overlay.show { display:flex; }
+  #intro-overlay.fade-out { opacity:0; pointer-events:none; }
+  #intro-video {
+    width:100%; height:100%; object-fit:contain; background:#070a12; display:block;
+    pointer-events:none;
+  }
+  #intro-skip {
+    position:absolute; right:max(14px, env(safe-area-inset-right, 14px)); bottom:max(14px, env(safe-area-inset-bottom, 14px));
+    z-index:2; padding:7px 14px; border-radius:9px;
+    border:1.5px solid rgba(255,216,96,.78); background:rgba(8,14,32,.82); color:#ffe478;
+    font:800 clamp(10px, 2.6vh, 13px)/1 'Segoe UI',system-ui,sans-serif; letter-spacing:1.2px;
+    cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.65); backdrop-filter:blur(4px);
+    pointer-events:auto; transition:transform 120ms ease, background 120ms ease;
+  }
+  #intro-skip:active { transform:scale(0.94); background:rgba(255,184,48,.92); color:#1a0c00; }
+  #intro-bar {
+    position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.12); pointer-events:none;
+  }
+  #intro-bar-fill {
+    width:0%; height:100%; background:linear-gradient(90deg, #ff4834, #ffd84a, #48e8ff);
+    transition:width 80ms linear;
+  }
+
   #start { position:fixed; inset:0; z-index:60; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px; box-sizing:border-box;
     background:radial-gradient(circle at 50% 40%, rgba(24,38,86,.94), rgba(6,10,24,.98)); color:#fff; }
   #start.show { display:flex; }
@@ -283,6 +310,11 @@
     </div>
   </div>
 </div>
+<div id="intro-overlay" aria-label="Intro arstudiodev">
+  <video id="intro-video" src="assets/video/intro_arstudiodev.mp4?v=1" playsinline webkit-playsinline muted preload="auto"></video>
+  <button type="button" id="intro-skip">LEWATI &#9654;</button>
+  <div id="intro-bar"><div id="intro-bar-fill"></div></div>
+</div>
 <div id="start">
   <h1>NUSANTARA MULTIVERSE</h1>
   <h2>ARCADE FIGHTER CROSSOVER • 23 PETARUNG</h2>
@@ -373,14 +405,14 @@
       <button type="button" id="hud-save-btn">&#10004; SIMPAN</button>
     </div>
   </div>
-<script src="js/core.js?v=39"></script>
+<script src="js/core.js?v=40"></script>
 <script src="js/art.js?v=42"></script>
 <script src="js/stages.js?v=37"></script>
 <script src="js/fighter.js?v=44"></script>
 <script src="js/warlok.js?v=38"></script>
 <script src="js/story.js?v=39"></script>
 <script src="js/net.js?v=44"></script>
-<script src="js/scenes.js?v=43"></script>
-<script src="js/mobile.js?v=24"></script>
+<script src="js/scenes.js?v=44"></script>
+<script src="js/mobile.js?v=25"></script>
 </body>
 </html>

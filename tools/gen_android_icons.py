@@ -1,7 +1,7 @@
 """Generate native Android launcher icons and dark splash screens from assets/icons."""
 import os
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
@@ -23,13 +23,21 @@ def make_round(img: Image.Image) -> Image.Image:
 
 def make_splash(icon: Image.Image, width: int, height: int) -> Image.Image:
     canvas = Image.new("RGBA", (width, height), BG_RGB + (255,))
-    # Subtle dark radial vignette/glow behind emblem
     side = min(width, height)
-    logo_size = max(96, int(side * 0.42))
+    logo_size = max(96, int(side * 0.44))
     logo = icon.convert("RGBA").resize((logo_size, logo_size), Image.Resampling.LANCZOS)
     x = (width - logo_size) // 2
-    y = (height - logo_size) // 2
+    y = int((height - logo_size) * 0.44)
     canvas.alpha_composite(logo, (x, y))
+
+    # Subtle developer signature underneath emblem
+    draw = ImageDraw.Draw(canvas)
+    fsz = max(12, int(side * 0.048))
+    try:
+        font = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", fsz)
+    except Exception:
+        font = ImageFont.load_default()
+    draw.text((width // 2, y + logo_size + max(18, int(side * 0.07))), "arstudiodev", font=font, fill=(255, 214, 96, 220), anchor="mm")
     return canvas.convert("RGB")
 
 
