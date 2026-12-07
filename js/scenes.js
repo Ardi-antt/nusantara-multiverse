@@ -207,6 +207,11 @@ function outlined(s, x, y, size, col, align, oc) {
   for (const [dx, dy] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1.5, -1.5], [1.5, 1.5]]) T(s, x + dx, y + dy, size, oc, align, null);
   T(s, x, y, size, col, align, null);
 }
+function outlinedUI(s, x, y, size, col, align, oc) {
+  oc = oc || '#081438';
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) TU(s, x + dx, y + dy, size, oc, align, null);
+  TU(s, x, y, size, col, align, null);
+}
 function drawBubble(sx, sy, name, text) {
   const tw = Math.max(58, text.length * 4.7 + 14);
   const bx = clamp(sx - tw / 2, 8, W - tw - 8), by = clamp(sy - 28, 38, 170);
@@ -323,6 +328,7 @@ function MenuScene() {
         TU('♪ ' + curTr.name.slice(0, 12), 54, 9.8, 5.1, '#8ef4ff', 'center', null);
         RR(bgmOff ? 'rgba(64,14,22,.94)' : 'rgba(12,38,44,.94)', 106, 5, 64, 16, 5, bgmOff ? '#ff6868' : '#48f0a8', 1.1);
         TU(bgmOff ? '🔇 BISU' : '🔊 MUSIK', 138, 9.8, 5.2, bgmOff ? '#ff9898' : '#96ffd0', 'center', null);
+        drawPingBadge(328, 5, 58, 16);
         RR('rgba(24,18,44,.94)', 392, 5, 80, 16, 5, '#ffe066', 1.1);
         TU('⚙ ATUR HUD', 432, 9.8, 5.2, '#ffe878', 'center', null);
       });
@@ -3483,12 +3489,12 @@ function FightScene(cfg) {
     const px = right ? W - 38 : 8, py = 12, ps = 30;
     const supReady = f.en >= 100;
     drawPortrait(f.id, px, py, ps, supReady ? '#ffe048' : '#ffffff');
-    // Nama Karakter / Username PvP Online Outlined + Bintang Kemenangan (★★)
+    // Nama Karakter / Username PvP Online Outlined Tajam + Bintang Kemenangan (★★)
     const tagP = f === me ? (online && cfg.myName ? cfg.myName : '1P') : (online ? (cfg.oppName || '2P') : 'CPU');
-    outlined(tagP, right ? W - 8 : 8, 2.5, online ? 6.2 : 7.5, '#ffffff', right ? 'right' : 'left', '#1634a8');
+    outlinedUI(tagP, right ? W - 8 : 8, 2.0, online ? 6.0 : 6.8, '#ffffff', right ? 'right' : 'left', '#0b1e58');
 
     // Bar Nyawa Beveled Emas-Putih Tajam + Kilau Atas (Lega di tengah 92px agar tombol II/CHAT/MUSIK bebas dempet!)
-    const bx = right ? 286 : 42, bw = 152, by = 13, bh = 12;
+    const bx = right ? 286 : 42, bw = 152, by = 12, bh = 11;
     RR('#080c18', bx - 2.5, by - 2.5, bw + 5, bh + 5, 6);
     RR(supReady ? '#ffd84a' : '#eef4ff', bx - 1.2, by - 1.2, bw + 2.4, bh + 2.4, 5);
     RR('#261a24', bx, by, bw, bh, 4);
@@ -3502,32 +3508,32 @@ function FightScene(cfg) {
       if (lw > 0) RR('#ff9494', bx + bw - lw, by, lw, bh, 4);
       if (fw > 0) RR(hg, bx + bw - fw, by, fw, bh, 4);
     }
-    RR('rgba(255,255,255,0.28)', bx + 2, by + 1, bw - 4, 3.5, 2);
+    RR('rgba(255,255,255,0.28)', bx + 2, by + 1, bw - 4, 3.2, 2);
 
-    // Nama Karakter Retro Outlined + Bintang Kemenangan (★★)
-    outlined(f.ch.name, right ? bx + bw : bx, by + 14.5, 7.5, '#ffffff', right ? 'right' : 'left', '#1634a8');
+    // Nama Karakter Font UI Tegas & Bersih (anti-dempet!) + Bintang Kemenangan (★★)
+    outlinedUI(f.ch.name, right ? bx + bw : bx, by + 13.8, 6.8, '#ffffff', right ? 'right' : 'left', '#0b1c54');
     const starStr = (f.wins >= 1 ? '★' : '☆') + (f.wins >= 2 ? '★' : '☆');
-    TU(starStr, right ? bx : bx + bw, by + 13.5, 9.5, '#ffe44a', right ? 'left' : 'right');
+    TU(starStr, right ? bx : bx + bw, by + 12.8, 8.4, '#ffe44a', right ? 'left' : 'right');
 
-    // Bar Energi / Cakra Super (0..200)
-    const ex = right ? 358 : 42, ew = 80, ey = by + 26.5;
+    // Bar Energi / Mana Super (0..200) — berjarak lega dari Bar Tangkis!
+    const ex = right ? 358 : 42, ew = 80, ey = by + 24.5;
     RR('#080c18', ex - 1.2, ey - 1.2, ew + 2.4, 6.4, 3); RR('#182442', ex, ey, ew, 4, 2);
     const ef = Math.round(ew * clamp(f.en / MAX_EN, 0, 1));
     if (ef > 0) RR(supReady ? '#ffe038' : '#3ca8ff', right ? ex + ew - ef : ex, ey, ef, 4, 2);
     R('#000', ex + ew / 2, ey, 1.5, 4);
-    outlined(String(Math.floor(f.en)), right ? ex - 4 : ex + ew + 4, ey - 1.5, 6.5, supReady ? '#ffe44a' : '#ffffff', right ? 'right' : 'left', '#1634a8');
+    outlinedUI('⚡' + Math.floor(f.en), right ? ex - 4 : ex + ew + 4, ey - 0.8, 4.8, supReady ? '#ffe44a' : '#9eeeff', right ? 'right' : 'left', '#081638');
 
-    // Bar Blok / Guard tepat di bawah Bar Cakra agar sisa pertahanan selalu terlihat!
+    // Bar Blok / Tangkis tepat di bawah Bar Mana dengan jarak vertikal lega (0 dempet!)
     const gv = f.guard == null ? MAX_GUARD : f.guard;
     const gPct = clamp(gv / (f.maxGuard || MAX_GUARD), 0, 1);
-    const gy = ey + 6.2, gh = 3.5;
+    const gy = ey + 8.0, gh = 3.6;
     const gBroken = f.guardBroken > 0 || gv <= 0;
     const gCol = gBroken ? (tick % 12 < 6 ? '#ff4858' : '#ff98a0') : (gPct < 0.25 ? '#ff5864' : (gPct < 0.5 ? '#ffd848' : '#4ef2ff'));
     RR('#080c18', ex - 1.0, gy - 1.0, ew + 2.0, gh + 2.0, 2.5);
     RR('#121c34', ex, gy, ew, gh, 2);
     const gf = Math.round(ew * gPct);
     if (gf > 0) RR(gCol, right ? ex + ew - gf : ex, gy, gf, gh, 2);
-    TU(gBroken ? 'PECAH' : ('🛡' + Math.round(gv)), right ? ex - 4 : ex + ew + 4, gy - 1.2, 4.9, gCol, right ? 'right' : 'left', null);
+    outlinedUI(gBroken ? 'PECAH' : ('🛡' + Math.round(gv)), right ? ex - 4 : ex + ew + 4, gy - 0.7, 4.6, gCol, right ? 'right' : 'left', '#081638');
 
     // Indikator Ping Sinyal HANYA muncul di mode PVP Online!
     if (online) {
