@@ -60,15 +60,15 @@ const Net = {
     setTimeout(() => this.probePing(), 150);
     this._pingTimer = setInterval(() => this.probePing(), 3000);
   },
-  getPingInfo() {
-    if (this.ping == null) return { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' };
-    if (this.ping < 0) return { ms: -1, bars: 0, col: '#ff5868', text: 'OFF', state: 'off' };
-    const ms = this.ping;
+  pingToInfo(ms) {
+    if (ms == null) return { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' };
+    if (ms < 0) return { ms: -1, bars: 0, col: '#ff5868', text: 'OFF', state: 'off' };
     if (ms <= 70) return { ms, bars: 4, col: '#38f48c', text: ms + 'ms', state: 'good' };
     if (ms <= 140) return { ms, bars: 3, col: '#ffe44a', text: ms + 'ms', state: 'ok' };
     if (ms <= 240) return { ms, bars: 2, col: '#ff9632', text: ms + 'ms', state: 'warn' };
     return { ms, bars: 1, col: '#ff4a5a', text: ms + 'ms', state: 'bad' };
   },
+  getPingInfo() { return this.pingToInfo(this.ping); },
   connect(onopen, onfail) {
     this.close();
     const u = this.url();

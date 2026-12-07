@@ -115,17 +115,17 @@ function box(x, y, w, h, bord) {
   RR(vGrad(x, y, h, 'rgba(20,32,58,.93)', 'rgba(10,16,32,.95)'), x, y, w, h, 8, bord || 'rgba(255,255,255,.5)', 1.5);
   RR('rgba(255,255,255,.07)', x + 2, y + 2, w - 4, Math.min(18, h * 0.24), 6);
 }
-function drawPingBadge(x, y, w, h) {
-  const info = (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function')
+function drawPingBadge(x, y, w, h, infoOverride) {
+  const info = infoOverride || ((typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function')
     ? Net.getPingInfo()
-    : { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' };
+    : { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' });
   const bw = w || 58, bh = h || 16;
   RR('rgba(8,16,36,.92)', x, y, bw, bh, Math.min(6, bh * 0.35), info.col, 1.1);
   // 4 batang indikator sinyal arcade naik (kiri)
-  const barW = 2.2, gap = 1.3;
-  const maxBarH = Math.max(6, Math.min(9.5, bh - 5));
-  const bx0 = x + 5;
-  const baseY = y + bh - Math.max(2.5, (bh - maxBarH) * 0.5);
+  const barW = 2.0, gap = 1.2;
+  const maxBarH = Math.max(6, Math.min(9.5, bh - 4.5));
+  const bx0 = x + 4.5;
+  const baseY = y + bh - Math.max(2.2, (bh - maxBarH) * 0.5);
   const pulseIdx = info.state === 'wait' ? ((tick >> 3) % 4) + 1 : 0;
   for (let i = 0; i < 4; i++) {
     const ch = Math.max(2.2, maxBarH * ((i + 1) / 4));
@@ -133,9 +133,9 @@ function drawPingBadge(x, y, w, h) {
     G.fillStyle = lit ? info.col : 'rgba(255,255,255,0.20)';
     G.fillRect(Math.round(bx0 + i * (barW + gap)), Math.round(baseY - ch), barW, Math.round(ch));
   }
-  const fsz = bh <= 13 ? 4.8 : (bh >= 19 ? 5.6 : 5.2);
+  const fsz = bh <= 13 ? 4.7 : (bh >= 19 ? 5.6 : 5.2);
   const ty = y + (bh - fsz * 1.15) * 0.5;
-  TU(info.text, x + bw - 4.5, ty, fsz, info.col, 'right', null);
+  TU(info.text, x + bw - 4, ty, fsz, info.col, 'right', null);
 }
 function gBtn(x, y, w, h, active, label, icon, accent) {
   const c1 = active ? (accent === 'red' ? '#ff6242' : accent === 'purple' ? '#d84aff' : '#ffb830') : 'rgba(26,40,70,.88)';
@@ -1952,11 +1952,13 @@ function FightScene(cfg) {
   function sendState() {
     Net.send({
       t: 's', rd: round, x: +me.x.toFixed(1), y: +me.y.toFixed(1), f: me.face, s: me.state, st: me.st, hp: +me.hp.toFixed(1), en: +me.en.toFixed(1),
+      pg: typeof Net !== 'undefined' ? Net.ping : null,
       sh: me.shield > 0 ? 1 : 0, pw: me.pw ? me.pw.id : '', pr: projs.filter(p => p.owner === me).map(p => [p.k, Math.round(p.x), Math.round(p.y), p.vx, p.t, p.face, p.warn, p.summonKind || ''])
     });
   }
   function onNet(m) {
     if (m.t === 's') {
+      if (typeof m.pg === 'number') opp.netPing = m.pg;
       if (m.rd !== round || phase === 'vs' || phase === 'intro') return;
       opp.tx = m.x; opp.ty = m.y; opp.face = m.f; opp.state = m.s; opp.st = m.st; opp.hp = m.hp; opp.en = m.en;
       opp.shield = m.sh ? 60 : 0; opp.pw = POWERS.find(p => p.id === m.pw) || null; opp.flash = (m.s === 'hurt' && m.st < 8) ? 8 - m.st : 0;
@@ -2246,14 +2248,22 @@ function FightScene(cfg) {
     if (ef > 0) RR(supReady ? '#ffe038' : '#3ca8ff', right ? ex + ew - ef : ex, ey, ef, 4, 2);
     R('#000', ex + ew / 2, ey, 1.5, 4);
     outlined(String(Math.floor(f.en)), right ? ex - 4 : ex + ew + 4, ey - 1.5, 6.5, supReady ? '#ffe44a' : '#ffffff', right ? 'right' : 'left', '#1634a8');
-    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? ex + ew : ex, ey + 6.5, 5.5, '#ffe860', right ? 'right' : 'left');
+    // Indikator Ping Sinyal tepat di bawah potret karakter masing-masing pemain (1P kiri & 2P/CPU kanan!)
+    const pInfo = f === me
+      ? (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function' ? Net.getPingInfo() : null)
+      : (online
+        ? (typeof Net !== 'undefined' && typeof Net.pingToInfo === 'function' ? Net.pingToInfo(f.netPing != null ? f.netPing : null) : null)
+        : { ms: 1, bars: 4, col: '#38f48c', text: 'CPU', state: 'good' });
+    drawPingBadge(right ? W - 58 : 8, py + ps + 3.5, 50, 12, pInfo);
+
+    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 62 : 62, ey + 8.0, 5.4, '#ffe860', right ? 'right' : 'left');
     if (f === me && !online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && tick % 20 < 14) {
-      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? ex + ew : ex, ey + 14.5, 5.8, '#ff7848', right ? 'right' : 'left');
+      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 62 : 62, ey + 16.0, 5.5, '#ff7848', right ? 'right' : 'left');
     }
 
     // Combo Counter kuning retro besar
     if (f.combo >= 2) {
-      outlined(f.combo + ' HITS!', right ? W - 44 : 44, 56, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
+      outlined(f.combo + ' HITS!', right ? W - 44 : 44, 65, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
     }
   }
   function drawDesktopSkillDock() {
@@ -2316,21 +2326,20 @@ function FightScene(cfg) {
     RR('#1c7c94', 224, 28, 30, 13, 4, '#dfeaff', 1); TU('CHAT', 239, 30.8, 6.0, '#fff', 'center', null);
     RR(bgmOff ? '#6a1824' : '#1b5a4e', 259, 28, 24, 13, 4, bgmOff ? '#ff7878' : '#78ffd0', 1);
     TU(bgmOff ? '🔇' : '🔊', 271, 30.4, 6.8, bgmOff ? '#ffa8a8' : '#b8ffe8', 'center', null);
-    drawPingBadge(211, 44, 58, 12);
 
     drawDesktopSkillDock();
 
     if (superBannerT > 0) {
-      RR('rgba(28,8,56,.9)', 32, 59, 416, 15, 5, '#e85aff', 1.4);
-      outlined(superBanner, 240, 62.5, 6.2, '#ffffff', 'center', '#6a0eb0');
+      RR('rgba(28,8,56,.9)', 32, 46, 416, 15, 5, '#e85aff', 1.4);
+      outlined(superBanner, 240, 49.5, 6.2, '#ffffff', 'center', '#6a0eb0');
     } else if (summonBannerT > 0) {
-      RR('rgba(10,18,40,.92)', 48, 59, 384, 15, 5, summonBannerCol || '#ffd848', 1.5);
-      outlined(summonBanner, 240, 62.5, 6.4, '#fff8c8', 'center', '#221004');
+      RR('rgba(10,18,40,.92)', 48, 46, 384, 15, 5, summonBannerCol || '#ffd848', 1.5);
+      outlined(summonBanner, 240, 49.5, 6.4, '#fff8c8', 'center', '#221004');
     } else if (typeof bgmBannerT !== 'undefined' && bgmBannerT > 0 && typeof getCurrentBGM === 'function') {
       const tr = getCurrentBGM();
       G.save(); G.globalAlpha = Math.min(1, bgmBannerT / 30);
-      RR('rgba(10,18,40,.90)', 120, 59, 240, 15, 5, '#58e0ff', 1.2);
-      TU('♪ BGM: ' + tr.name + '  •  ' + tr.sub, 240, 62.8, 5.6, '#96f4ff', 'center', null);
+      RR('rgba(10,18,40,.90)', 120, 46, 240, 15, 5, '#58e0ff', 1.2);
+      TU('♪ BGM: ' + tr.name + '  •  ' + tr.sub, 240, 49.8, 5.6, '#96f4ff', 'center', null);
       G.restore();
     }
   }
