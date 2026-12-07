@@ -1,15 +1,24 @@
 {
   "name": "nusantara-multiverse",
   "version": "2.0.0",
-  "description": "Game fighting arcade crossover 20 petarung lintas semesta dengan PVP online",
+  "description": "Game fighting arcade crossover 23 petarung & 12 arena lintas semesta dengan PVP online",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "smoke": "node tools/smoke.js",
+    "www:sync": "node tools/sync_www.js",
+    "android:sync": "node tools/sync_www.js && npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "dependencies": {
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0"
   }
 }

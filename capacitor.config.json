@@ -1,0 +1,15 @@
+{
+  "appId": "com.nusantaramultiverse.game",
+  "appName": "Nusantara Multiverse",
+  "webDir": "www",
+  "backgroundColor": "#070a12",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#070a12",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

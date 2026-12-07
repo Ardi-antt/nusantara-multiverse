@@ -1,7 +1,9 @@
 {
+  "id": "/",
   "name": "NUSANTARA MULTIVERSE - Arcade Fighting Crossover",
   "short_name": "Nusantara Multiverse",
-  "description": "Game fighting arcade crossover 20 petarung lintas semesta dengan Story Mode & PVP Online",
+  "description": "Game fighting arcade 32-bit 23 petarung & 12 arena dengan Story Mode, VS CPU, dan PvP Online real-time",
+  "categories": ["games", "action"],
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

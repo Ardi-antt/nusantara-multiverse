@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nusantara Multiverse</string>
+    <string name="title_activity_main">Nusantara Multiverse</string>
+    <string name="package_name">com.nusantaramultiverse.game</string>
+    <string name="custom_url_scheme">com.nusantaramultiverse.game</string>
+</resources>

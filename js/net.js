@@ -3,10 +3,23 @@
 const Net = {
   ws: null, onmsg: null, onclose: null, online: 0, rooms: 0,
   ping: null, pingSrc: 'http', _pingTimer: null, _httpBusy: false, _wsPingSentAt: 0, _samples: [], _probeTick: 0,
+  REMOTE_ORIGIN: 'https://nusantara-multiverse.onrender.com',
+  REMOTE_WS: 'wss://nusantara-multiverse.onrender.com',
+  isNativeApp() {
+    if (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
+      try { if (window.Capacitor.isNativePlatform()) return true; } catch (e) { }
+    }
+    if (typeof location === 'undefined') return false;
+    if (location.protocol === 'capacitor:' || location.protocol === 'ionic:') return true;
+    // Capacitor Android WebView menjalankan bundel lokal di https://localhost (tanpa port dev 3000)
+    if (location.hostname === 'localhost' && !location.port) return true;
+    return false;
+  },
   url() {
     const q = new URLSearchParams(location.search).get('server');
     if (q) return q;
-    if (location.protocol === 'file:') return null;
+    if (this.isNativeApp()) return this.REMOTE_WS;
+    if (location.protocol === 'file:') return this.REMOTE_WS;
     return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
   },
   _now() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); },
@@ -34,7 +47,8 @@ const Net = {
     if (this._httpBusy) return;
     this._httpBusy = true;
     const wantHealth = (this._probeTick++ % 4) === 0;
-    const endpoint = wantHealth ? '/health?t=' : '/ping?t=';
+    const baseOrigin = this.isNativeApp() ? this.REMOTE_ORIGIN : '';
+    const endpoint = baseOrigin + (wantHealth ? '/health?t=' : '/ping?t=');
     const t0 = this._now();
     let done = false;
     const timer = setTimeout(() => {

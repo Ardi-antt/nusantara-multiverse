@@ -19,13 +19,31 @@ const PUBLIC = new Set(['index.html', 'js', 'assets', 'style.css', 'manifest.web
 
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, cors);
+    return res.end();
+  }
   if (url === '/ping') {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(200, Object.assign({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, cors));
     return res.end('ok');
   }
   if (url === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.writeHead(200, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, cors));
     return res.end(JSON.stringify({ ok: true, game: 'NUSANTARA MULTIVERSE', online: wss.clients.size, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
+  }
+  if (url === '/privacy' || url === '/privacy-policy') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    return res.end(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kebijakan Privasi - Nusantara Multiverse</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 18px;background:#090d1a;color:#e8eef8;line-height:1.65}h1,h2{color:#ffd84a}a{color:#58d8ff}</style></head><body><h1>Kebijakan Privasi — Nusantara Multiverse</h1><p>Terakhir diperbarui: Desember 2026</p><h2>1. Data yang Disimpan</h2><p>Nusantara Multiverse hanya menyimpan nama panggilan (username) pemain, preferensi audio/BGM, dan tata letak tombol HUD secara lokal di perangkat Anda (<code>localStorage</code>). Kami tidak mengumpulkan data pribadi sensitif seperti email, nomor telepon, lokasi GPS, atau kontak.</p><h2>2. Mode PvP Online</h2><p>Saat bermain PvP Online, nama panggilan sementara dan data status pertandingan (posisi karakter & aksi duel) dikirim secara real-time melalui koneksi aman WebSocket (WSS) semata-mata untuk menyinkronkan laga antar pemain dan tidak disimpan secara permanen di server.</p><h2>3. Kontak Pengembang</h2><p>Untuk pertanyaan terkait privasi atau penghapusan data lokal (cukup hapus data aplikasi di Pengaturan Android), hubungi pengembang melalui repositori resmi game.</p></body></html>`);
+  }
+  if (url === '/.well-known/assetlinks.json') {
+    const alPath = path.join(ROOT, '.well-known', 'assetlinks.json');
+    if (fs.existsSync(alPath)) {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(fs.readFileSync(alPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end('[]');
   }
   if (url === '/') url = '/index.html';
   const rel = path.normalize(url).replace(/^([\\/])+/, '');
