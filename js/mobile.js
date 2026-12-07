@@ -43,14 +43,13 @@
     } catch (e) { }
   }
 
-  // ---- Intro Video Animasi arstudiodev -> NUSANTARA MULTIVERSE ----
+  // ---- Intro Video Pembuka (assets/video/intro_awal.mp4 dengan audio asli!) ----
   const introEl = document.getElementById('intro-overlay');
   const introVid = document.getElementById('intro-video');
   const introSkip = document.getElementById('intro-skip');
   const introFill = document.getElementById('intro-bar-fill');
   const skipParam = qs.get('nointro') === '1' || ((qs.get('room') || '').replace(/[^A-Za-z0-9]/g, '').length >= 4);
   let introFinished = false;
-  let introSoundStarted = false;
   let introSafetyTimer = null;
 
   function finishIntro() {
@@ -70,14 +69,9 @@
     setTimeout(fitNow, 60);
   }
 
-  function tryIntroAudio() {
-    if (introSoundStarted || introFinished) return;
-    try {
-      const off = introVid ? (introVid.currentTime || 0) : 0;
-      if (typeof playIntroFanfare === 'function' && playIntroFanfare(off)) {
-        introSoundStarted = true;
-      }
-    } catch (e) { }
+  function resetIntroSafety(ms) {
+    if (introSafetyTimer) clearTimeout(introSafetyTimer);
+    introSafetyTimer = setTimeout(finishIntro, ms);
   }
 
   function startIntroVideo() {
@@ -93,14 +87,27 @@
         introFill.style.width = Math.min(100, (introVid.currentTime / introVid.duration) * 100).toFixed(1) + '%';
       }
     };
+    const onMeta = () => {
+      if (introVid.duration && Number.isFinite(introVid.duration)) {
+        resetIntroSafety(Math.ceil(introVid.duration * 1000) + 3000);
+      }
+    };
+    introVid.addEventListener('loadedmetadata', onMeta, { once: true });
     introVid.addEventListener('timeupdate', onProgress);
     introVid.addEventListener('ended', finishIntro, { once: true });
     introVid.addEventListener('error', finishIntro, { once: true });
-    introSafetyTimer = setTimeout(finishIntro, 7000);
+    resetIntroSafety(16000);
 
+    // Coba putar dengan suara asli video (langsung jalan otomatis di Android APK); jika diblokir browser desktop, fallback muted + unmute saat disentuh!
+    introVid.muted = false;
     const p = introVid.play();
-    if (p && p.catch) p.catch(() => finishIntro());
-    tryIntroAudio();
+    if (p && p.catch) {
+      p.catch(() => {
+        introVid.muted = true;
+        const p2 = introVid.play();
+        if (p2 && p2.catch) p2.catch(() => finishIntro());
+      });
+    }
   }
 
   if (introSkip) {
@@ -114,7 +121,9 @@
     introSkip.addEventListener('pointerup', doSkip);
   }
   if (introEl) {
-    introEl.addEventListener('pointerdown', () => { tryIntroAudio(); }, { passive: true });
+    introEl.addEventListener('pointerdown', () => {
+      if (introVid && introVid.muted) { introVid.muted = false; try { introVid.play(); } catch (e) { } }
+    }, { passive: true });
     addEventListener('keydown', e => {
       if (!introFinished && introEl.classList.contains('show')) {
         if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') {

@@ -515,18 +515,32 @@ function tryMelee(f, opp, a) {
 function dealHit(f, opp, h) {
   let dmg = h.dmg * f.dmgMul, crit = false;
   if (f.crit && Math.random() < f.crit) { dmg *= 1.55; crit = true; }
+  const moveLabel = h.tag || (h.chaos ? 'SUPER' : (h.isSummon ? 'SUMMON' : (h.grab ? 'BANTING' : (h.trip ? 'SAPUAN' : (h.launch ? 'UPPERCUT' : (h.melee ? (f.state === 'kick' || f.state === 'kick2' || f.state === 'airkick' ? 'TENDANG' : 'PUKUL') : 'SKILL'))))));
   const pkt = {
     dmg, kb: h.kb, hs: h.hs, launch: h.launch || 0, dir: h.dir,
     ub: h.ub ? 1 : 0, low: h.low ? 1 : 0, over: h.over ? 1 : 0,
     trip: h.trip ? 1 : 0, grab: h.grab ? 1 : 0, big: h.big ? 1 : 0, crit: crit ? 1 : 0,
-    chaos: h.chaos ? 1 : 0, isSummon: h.isSummon ? 1 : 0, melee: h.melee ? 1 : 0
+    chaos: h.chaos ? 1 : 0, isSummon: h.isSummon ? 1 : 0, melee: h.melee ? 1 : 0,
+    moveLabel
   };
   let res;
+  const hpBefore = opp.hp;
   if (opp.remote) {
     Net.send(Object.assign({ t: 'hit' }, pkt)); res = 'hit';
     spark(opp.x, opp.y - 36, '#fff', 10, 3.5); hitstop = Math.max(hitstop, crit || h.big ? 8 : 4); sfx('hit');
   } else {
     res = receiveHit(opp, pkt); if (!res) return false;
+  }
+  const actualDmg = Math.max(0, hpBefore - opp.hp);
+  if (typeof window !== 'undefined' && typeof window.onPracticeHit === 'function' && f.side === 0) {
+    window.onPracticeHit({
+      dmg: actualDmg > 0 ? actualDmg : dmg,
+      res,
+      crit,
+      guardBreak: opp.guardBroken > 85,
+      move: moveLabel,
+      combo: res === 'block' ? 0 : (f.combo + 1)
+    });
   }
   if (h.melee) f.hitDone = true;
   if (res === 'fatality') {
@@ -2494,11 +2508,12 @@ function separate(a, b) {
   }
 }
 
-// ---------- AI ala KOF / Mortal Kombat ----------
-function aiInput(f, opp) {
+// ---------- AI ala KOF / Mortal Kombat (Mendukung 4 Tingkat Kesulitan: MUDAH / NORMAL / SULIT / MASTER) ----------
+function aiInput(f, opp, diffId) {
   const a = f.ch.ai || { react: [18, 36], block: .35, power: .015, aggr: .65 };
-  const ai = f.aiS || (f.aiS = { cool: 32, blockT: 0, mode: 0, modeT: 0, chain: 0, chargeT: 0 });
-  const inp = { l: 0, r: 0, u: 0, d: 0, blk: 0, punch: 0, kick: 0, throw: 0, charge: 0, super: 0, taunt: 0, p1: 0, p2: 0, tapL: 0, tapR: 0 };
+  const d = (typeof getCpuDiffInfo === 'function') ? getCpuDiffInfo(diffId) : { reactMul: 1, blockMul: 1, powerMul: 1, aggrMul: 1, chainProb: 0.62, throwProb: 0.45, superMul: 1, aaMul: 1 };
+  const ai = f.aiS || (f.aiS = { cool: Math.round(30 * d.reactMul), blockT: 0, mode: 0, modeT: 0, chain: 0, chargeT: 0 });
+  const inp = { l: 0, r: 0, u: 0, d: 0, blk: 0, punch: 0, kick: 0, throw: 0, charge: 0, super: 0, taunt: 0, p1: 0, p2: 0, p3: 0, tapL: 0, tapR: 0 };
   if (f.state === 'ko' || f.state === 'dizzy' || opp.state === 'ko') return inp;
   const dx = opp.x - f.x, dist = Math.abs(dx), dir = sign(dx);
 
@@ -2520,50 +2535,51 @@ function aiInput(f, opp) {
 
   const threat = ['punch', 'punch2', 'punch3', 'kick', 'kick2', 'uppercut', 'sweep', 'airkick', 'airpunch', 'super'].includes(opp.state) ||
     (opp.state === 'cast' && dist < 95) ||
-    projs.some(p => p.owner === opp && p.k !== 'quake' && Math.abs(p.x - f.x) < 80 && sign(p.vx) === sign(f.x - p.x));
-  if (threat && ai.blockT <= 0 && Math.random() < a.block * 0.14) ai.blockT = rndi(14, 28);
+    projs.some(p => p.owner === opp && p.k !== 'quake' && Math.abs(p.x - f.x) < 88 && sign(p.vx) === sign(f.x - p.x));
+  if (threat && ai.blockT <= 0 && Math.random() < Math.min(0.65, a.block * 0.14 * d.blockMul)) ai.blockT = rndi(12, 26);
   if (ai.blockT > 0 && f.y >= GROUND) { inp.blk = 1; if (opp.state === 'sweep') inp.d = 1; return inp; }
 
-  // Lepaskan Bola Caos Super jika energi cukup & jarak aman!
-  if (f.en >= 100 && dist > 65 && dist < 240 && f.y >= GROUND && Math.random() < 0.012) { inp.super = 1; ai.cool = 42; return inp; }
-  // Charge energi sesekali jika jauh sekali (jarang, utamakan duel jarak dekat tangan-kaki!)
-  if (dist > 195 && f.en < 75 && ai.chargeT <= 0 && Math.random() < 0.003) ai.chargeT = 26;
+  // Lepaskan Jurus Super jika energi cukup & jarak aman!
+  if (f.en >= 100 && dist > 60 && dist < 245 && f.y >= GROUND && Math.random() < 0.012 * d.superMul) { inp.super = 1; ai.cool = Math.round(38 * d.reactMul); return inp; }
+  // Charge energi sesekali jika jauh sekali
+  if (dist > 195 && f.en < 75 && ai.chargeT <= 0 && Math.random() < 0.003 * d.powerMul) ai.chargeT = 26;
   if (ai.chargeT > 0 && dist > 135) { inp.charge = 1; return inp; }
 
-  if (opp.y < GROUND - 20 && dist < 46 && ai.cool <= 6 && f.y >= GROUND && Math.random() < 0.14) {
-    inp.d = 1; inp.punch = 1; ai.cool = rndi(26, 42); return inp;
+  // Anti-air Uppercut saat lawan melompat mendekat
+  if (opp.y < GROUND - 20 && dist < 48 && ai.cool <= 8 && f.y >= GROUND && Math.random() < Math.min(0.45, 0.14 * d.aaMul)) {
+    inp.d = 1; inp.punch = 1; ai.cool = Math.max(10, Math.round(rndi(22, 38) * d.reactMul)); return inp;
   }
-  if (--ai.modeT <= 0) { ai.mode = Math.random() < a.aggr ? 0 : (Math.random() < .5 ? 1 : 2); ai.modeT = rndi(28, 70); }
+  const aggr = clamp(a.aggr * d.aggrMul, 0.35, 0.94);
+  if (--ai.modeT <= 0) { ai.mode = Math.random() < aggr ? 0 : (Math.random() < .5 ? 1 : 2); ai.modeT = rndi(24, 62); }
   if (ai.mode === 0 && dist > 32) {
     if (dir > 0) inp.r = 1; else inp.l = 1;
-    if (dist > 110 && f.dashCool <= 0 && Math.random() < 0.02) { if (dir > 0) inp.tapR = 1; else inp.tapL = 1; f.tapL = dir < 0 ? 10 : 0; f.tapR = dir > 0 ? 10 : 0; }
+    if (dist > 105 && f.dashCool <= 0 && Math.random() < 0.02 * d.aggrMul) { if (dir > 0) inp.tapR = 1; else inp.tapL = 1; f.tapL = dir < 0 ? 10 : 0; f.tapR = dir > 0 ? 10 : 0; }
   } else if (ai.mode === 2 && dist < 120) { if (dir > 0) inp.l = 1; else inp.r = 1; }
 
   if (ai.cool <= 0 && dist < 44) {
     const r = Math.random();
-    if ((opp.state === 'block' || opp.state === 'cblock') && dist < 32 && r < 0.45) inp.throw = 1;
-    else if (r < 0.34) { inp.punch = 1; ai.chain = Math.random() < 0.65 ? 2 : 1; }
-    else if (r < 0.60) { inp.kick = 1; ai.chain = Math.random() < 0.55 ? 1 : 0; }
+    if ((opp.state === 'block' || opp.state === 'cblock') && dist < 32 && r < d.throwProb) inp.throw = 1;
+    else if (r < 0.34) { inp.punch = 1; ai.chain = Math.random() < d.chainProb ? 2 : (Math.random() < d.chainProb ? 1 : 0); }
+    else if (r < 0.60) { inp.kick = 1; ai.chain = Math.random() < d.chainProb ? 1 : 0; }
     else if (r < 0.80) { inp.d = 1; inp.kick = 1; }
     else { inp.d = 1; inp.punch = 1; }
-    ai.cool = rndi(a.react[0], a.react[1]);
+    ai.cool = Math.max(7, Math.round(rndi(a.react[0], a.react[1]) * d.reactMul));
   }
   if ((f.state === 'idle' || f.state === 'walk') && ai.cool < 22) {
-    // AI sesekali memanggil Summon Uniknya saat energi cukup & tidak sedang cooldown!
     const sm = f.summon || getSummonSkill(f.id);
-    if (sm && !(f.sumCd > 0) && f.en >= sm.cost + 12 && dist > 65 && Math.random() < a.power * 0.22) {
-      inp.p3 = 1; ai.cool = rndi(54, 84); return inp;
+    if (sm && !(f.sumCd > 0) && f.en >= sm.cost + 10 && dist > 62 && Math.random() < a.power * 0.22 * d.powerMul) {
+      inp.p3 = 1; ai.cool = Math.max(22, Math.round(rndi(50, 80) * d.reactMul)); return inp;
     }
     for (let i = 0; i < 2; i++) {
       const p = f.powers[i];
-      if (!p || f.en < p.cost || (f.skillCd && f.skillCd[i] > 0) || Math.random() > a.power * 0.65) continue;
+      if (!p || f.en < p.cost || (f.skillCd && f.skillCd[i] > 0) || Math.random() > a.power * 0.65 * d.powerMul) continue;
       const melee = p.id === 'garuda' || p.id === 'naga' || p.id === 'kabut';
       const ok = p.id === 'tameng' ? f.hp < f.maxhp * .65 : melee ? dist < 92 : (p.id === 'gempa' || p.id === 'bayangan') ? dist < 135 : dist > 38;
-      if (ok) { inp[i ? 'p2' : 'p1'] = 1; ai.cool = rndi(32, 52); break; }
+      if (ok) { inp[i ? 'p2' : 'p1'] = 1; ai.cool = Math.max(14, Math.round(rndi(30, 50) * d.reactMul)); break; }
     }
   }
-  if (Math.random() < .006 && dist > 48 && f.y >= GROUND) inp.u = 1;
-  if (f.y < GROUND - 16 && dist < 46 && Math.random() < 0.08) inp.kick = 1;
+  if (Math.random() < .006 * d.aggrMul && dist > 48 && f.y >= GROUND) inp.u = 1;
+  if (f.y < GROUND - 16 && dist < 46 && Math.random() < 0.08 * d.aggrMul) inp.kick = 1;
   return inp;
 }
 

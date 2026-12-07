@@ -220,10 +220,12 @@ function MenuScene() {
   const items = [
     { t: 'STORY MODE (5 BAB)', ic: '★', f: () => { sfx('ok'); go(SelectScene('campaign')); } },
     { t: 'P1 VS COM', ic: '⚡', f: () => { sfx('ok'); go(SelectScene('vs_p1')); } },
+    { t: 'PRAKTIK (TRAINING)', ic: '🎯', f: () => { sfx('ok'); go(SelectScene('practice_p1')); } },
     { t: 'PVP ONLINE', ic: '◉', f: () => { sfx('ok'); go(SelectScene('online')); } },
     { t: 'CARA MAIN', ic: '?', f: () => { sfx('ok'); howto = true; howtoT = 0; } }
   ];
-  const iy = i => 110 + i * 29;
+  const iy = i => 104 + i * 26;
+  const btnH = 21;
   const resetEntrance = () => { enterT = 0; };
   return {
     enter() {
@@ -245,7 +247,7 @@ function MenuScene() {
       if (mouse.x !== lastMx || mouse.y !== lastMy) {
         lastMx = mouse.x; lastMy = mouse.y;
         items.forEach((it, i) => {
-          if (mouse.x > 146 && mouse.x < 334 && mouse.y > iy(i) && mouse.y < iy(i) + 23 && sel !== i) sel = i;
+          if (mouse.x > 146 && mouse.x < 334 && mouse.y > iy(i) && mouse.y < iy(i) + btnH && sel !== i) sel = i;
         });
       }
       if (mouse.click) {
@@ -268,7 +270,7 @@ function MenuScene() {
       if (hit('up')) { sel = (sel + items.length - 1) % items.length; sfx('select'); }
       if (hit('down')) { sel = (sel + 1) % items.length; sfx('select'); }
       items.forEach((it, i) => {
-        if (mouse.click && mouse.x > 146 && mouse.x < 334 && mouse.y > iy(i) && mouse.y < iy(i) + 23) { sel = i; items[i].f(); }
+        if (mouse.click && mouse.x > 146 && mouse.x < 334 && mouse.y > iy(i) && mouse.y < iy(i) + btnH) { sel = i; items[i].f(); }
       });
       if (hit('ok')) items[sel].f();
     },
@@ -351,19 +353,19 @@ function MenuScene() {
         TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 12 ARENA', 240, 82 + by, 5.4, '#e6f4ff', 'center');
       });
 
-      // Bingkai dek menu tengah + 4 tombol meluncur elastis bergantian kiri-kanan!
+      // Bingkai dek menu tengah + 5 tombol meluncur elastis bergantian kiri-kanan!
       const deckP = easeOutCubic(animP(enterT, 16, 18));
       withUIAnim(deckP, 0, (1 - deckP) * 14, 0.94 + deckP * 0.06, 240, 168, () => {
-        RR(vGrad(136, 102, 134, 'rgba(10,16,34,.85)', 'rgba(8,12,26,.92)'), 136, 102, 208, 134, 10, 'rgba(255,210,100,.48)', 1.4);
+        RR(vGrad(136, 98, 140, 'rgba(10,16,34,.85)', 'rgba(8,12,26,.92)'), 136, 98, 208, 140, 10, 'rgba(255,210,100,.48)', 1.4);
       });
       items.forEach((it, i) => {
-        const bp = animP(enterT, 20 + i * 5, 18);
+        const bp = animP(enterT, 20 + i * 4, 18);
         const bEase = easeOutBack(bp);
         const dir = i % 2 === 0 ? -1 : 1;
         const bdx = dir * (1 - bEase) * 44;
         const bsc = (i === sel ? 1.025 + Math.sin(tick * 0.14) * 0.012 : 1.0) * (0.88 + easeOutCubic(bp) * 0.12);
-        withUIAnim(easeOutCubic(bp), bdx, 0, bsc, 240, iy(i) + 11.5, () => {
-          gBtn(146, iy(i), 188, 23, i === sel, it.t, it.ic);
+        withUIAnim(easeOutCubic(bp), bdx, 0, bsc, 240, iy(i) + btnH * 0.5, () => {
+          gBtn(146, iy(i), 188, btnH, i === sel, it.t, it.ic, it.t.startsWith('PRAKTIK') ? 'purple' : null);
         });
       });
 
@@ -1335,7 +1337,10 @@ function SelectScene(mode, opts) {
   const ids = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
   const grid = [...ids, 'random'];
   const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.JAS', kratos_old: 'KRAT.T', kratos_yng: 'KRAT.M', uzero: 'U.ZERO', random: 'ACAK PETARUNG (RANDOM)' };
-  let sel = mode === 'vs_com' ? (ids.indexOf(opts.p1) + 1) % ids.length : 0;
+  const isPickOpp = mode === 'vs_com' || mode === 'practice_dummy';
+  const isPracticeSel = mode === 'practice_p1' || mode === 'practice_dummy';
+  const isVsSel = mode === 'vs_p1' || mode === 'vs_com';
+  let sel = isPickOpp ? (ids.indexOf(opts.p1) + 1) % ids.length : 0;
   let lastCol = sel % 7;
   let showMoves = false, enterT = 0, swapT = 20;
 
@@ -1364,13 +1369,17 @@ function SelectScene(mode, opts) {
     if (mode === 'campaign') go(StoryScene(chosen, 0, false));
     else if (mode === 'online') go(LobbyScene(chosen));
     else if (mode === 'vs_p1') go(SelectScene('vs_com', { p1: chosen }));
-    else if (mode === 'vs_com') go(StageSelectScene(opts.p1, chosen));
+    else if (mode === 'vs_com') go(StageSelectScene(opts.p1, chosen, { mode: 'vs' }));
+    else if (mode === 'practice_p1') go(SelectScene('practice_dummy', { p1: chosen }));
+    else if (mode === 'practice_dummy') go(StageSelectScene(opts.p1, chosen, { mode: 'practice' }));
   }
   const subMap = {
     campaign: 'STORY MODE (5 BAB)  •  PILIH PAHLAWAN',
     online: 'PVP ONLINE  •  PILIH PETARUNG',
     vs_p1: 'VERSUS CPU (1/3)  •  PILIH PLAYER 1',
-    vs_com: 'VERSUS CPU (2/3)  •  PILIH LAWAN CPU'
+    vs_com: 'VERSUS CPU (2/3)  •  PILIH LAWAN CPU',
+    practice_p1: 'PRAKTIK (1/3)  •  PILIH KARAKTERMU',
+    practice_dummy: 'PRAKTIK (2/3)  •  PILIH DUMMY LATIHAN'
   };
 
   return {
@@ -1396,10 +1405,16 @@ function SelectScene(mode, opts) {
         else sel = sel - 21;
         onSelChange();
       }
-      if (hit('back')) { go(mode === 'vs_com' ? SelectScene('vs_p1') : MenuScene()); return; }
+      if (hit('back')) { go(mode === 'vs_com' ? SelectScene('vs_p1') : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
+      if (isVsSel && (pressed['KeyQ'] || pressed['Tab'])) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
 
       if (mouse.click) {
-        // Klik kartu di grid 5x2 atau bar RANDOM penuh di bawahnya
+        // Klik tombol Difficulty Bot (khusus P1 vs COM) di kanan atas header (x: 362..474, y: 20..35)
+        if (isVsSel && mouse.x >= 362 && mouse.x <= 474 && mouse.y >= 20 && mouse.y <= 35) {
+          if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); }
+          return;
+        }
+        // Klik kartu di grid 7x4 atau bar RANDOM penuh di bawahnya
         for (let i = 0; i < grid.length; i++) {
           const c = cellRect(i);
           if (mouse.x >= c.x && mouse.x <= c.x + c.w && mouse.y >= c.y && mouse.y <= c.y + c.h) {
@@ -1408,7 +1423,7 @@ function SelectScene(mode, opts) {
           }
         }
         // Tombol BACK kiri bawah (x: 6..58, y: 236..260)
-        if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 236 && mouse.y <= 260) { go(mode === 'vs_com' ? SelectScene('vs_p1') : MenuScene()); return; }
+        if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 236 && mouse.y <= 260) { go(mode === 'vs_com' ? SelectScene('vs_p1') : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
         // Tombol MOVES kuning kiri bawah (x: 62..118, y: 236..260)
         if (mouse.x >= 62 && mouse.x <= 118 && mouse.y >= 236 && mouse.y <= 260) { showMoves = true; sfx('select'); return; }
         // Tombol SELECT hijau kanan bawah (x: 362..474, y: 236..260)
@@ -1420,8 +1435,8 @@ function SelectScene(mode, opts) {
       drawSplitRedBlue(false);
 
       const curId = resolvedId(sel);
-      const p1Id = mode === 'vs_com' ? opts.p1 : curId;
-      const p2Id = mode === 'vs_com' ? curId : ids[(ids.indexOf(p1Id) + 1) % ids.length];
+      const p1Id = isPickOpp ? opts.p1 : curId;
+      const p2Id = isPickOpp ? curId : ids[(ids.indexOf(p1Id) + 1) % ids.length];
       const hdP = easeOutBack(animP(enterT, 0, 18));
       const wingP = easeOutCubic(animP(enterT, 3, 20));
       const midP = easeOutCubic(animP(enterT, 6, 18));
@@ -1445,7 +1460,7 @@ function SelectScene(mode, opts) {
       };
 
       // Sayap Kiri PLAYER 1 — meluncur dari kiri + pop-in saat ganti karakter!
-      const p1Pop = mode !== 'vs_com' ? (1 - Math.min(1, swP)) * -14 : 0;
+      const p1Pop = !isPickOpp ? (1 - Math.min(1, swP)) * -14 : 0;
       withUIAnim(wingP, -(1 - wingP) * 68 + p1Pop, 0, 1, 62, 130, () => {
         outlined('PLAYER 1', 62, 8, 8.5, '#ffffff', 'center', '#520608');
         drawFighterBust(p1Id, 62, 148, 114, 1);
@@ -1453,10 +1468,15 @@ function SelectScene(mode, opts) {
         drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
       });
 
-      // Sayap Kanan CPU/RIVAL — meluncur dari kanan + pop-in saat ganti lawan!
-      const p2Pop = mode === 'vs_com' ? (1 - Math.min(1, swP)) * 14 : 0;
+      // Sayap Kanan CPU/DUMMY — meluncur dari kanan + pop-in + tombol Tingkat Kesulitan Bot!
+      const p2Pop = isPickOpp ? (1 - Math.min(1, swP)) * 14 : 0;
       withUIAnim(wingP, (1 - wingP) * 68 + p2Pop, 0, 1, 418, 130, () => {
-        outlined(mode === 'vs_com' ? 'CPU' : 'RIVAL', 418, 8, 8.5, '#ffffff', 'center', '#061a68');
+        outlined(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 8, 8.5, '#ffffff', 'center', '#061a68');
+        if (isVsSel && typeof getCpuDiffInfo === 'function') {
+          const di = getCpuDiffInfo();
+          RR('rgba(8,16,38,.92)', 362, 20, 112, 14, 4, di.col, 1.2);
+          TU('BOT: ' + di.label + ' ▸', 418, 23.4, 5.3, di.col, 'center', null);
+        }
         drawFighterBust(p2Id, 418, 148, 114, -1);
         drawNameplate(362, 150, 112, '#1868e8', '#0c2c9c', CH[p2Id].name, CH[p2Id].title);
         drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
@@ -1470,17 +1490,17 @@ function SelectScene(mode, opts) {
         RR('rgba(8,14,30,.94)', 124, 53, 232, 116, 6, '#5084e0', 1.6);
         for (let i = 0; i < 23; i++) {
           const g = grid[i], c = cellRect(i), on = i === sel;
-          const isP1 = mode === 'vs_com' ? g === opts.p1 : on;
-          const isCPU = mode === 'vs_com' && on;
+          const isP1 = isPickOpp ? g === opts.p1 : on;
+          const isCPU = isPickOpp && on;
           const bord = isCPU ? '#4cc8ff' : (isP1 ? '#ff4444' : 'rgba(130,165,220,.42)');
           RR(on ? 'rgba(32,48,92,.98)' : 'rgba(14,24,48,.96)', c.x, c.y, c.w, c.h, 3.5, bord, on || isP1 ? 1.8 : 1);
           drawPortrait(g, c.x + 8.1, c.y + 1.8, 14.5, on ? '#ffe058' : '#587098');
           TU(shortName[g], c.x + c.w / 2, c.y + 18.8, 3.6, on ? '#ffe858' : '#e4efff', 'center', null);
           if (isP1) { RR('#e6242a', c.x + 1, c.y + 1, 9, 5.8, 2); TU('1P', c.x + 5.5, c.y + 1.4, 3.4, '#fff', 'center', null); }
-          if (isCPU) { RR('#2488ff', c.x + c.w - 12, c.y + 1, 11, 5.8, 2); TU('CPU', c.x + c.w - 6.5, c.y + 1.4, 3.3, '#fff', 'center', null); }
+          if (isCPU) { RR('#2488ff', c.x + c.w - 12, c.y + 1, 11, 5.8, 2); TU(isPracticeSel ? 'DUM' : 'CPU', c.x + c.w - 6.5, c.y + 1.4, 3.3, '#fff', 'center', null); }
         }
         const rcS = cellRect(23), rOn = sel === 23;
-        const rBord = rOn ? (mode === 'vs_com' ? '#4cc8ff' : '#ffe058') : 'rgba(130,175,235,.52)';
+        const rBord = rOn ? (isPickOpp ? '#4cc8ff' : '#ffe058') : 'rgba(130,175,235,.52)';
         RR(rOn ? vGrad(rcS.x, rcS.y, rcS.h, '#2864c8', '#143884') : 'rgba(18,32,64,.96)', rcS.x, rcS.y, rcS.w, rcS.h, 4, rBord, rOn ? 1.8 : 1);
         TU('★  ' + shortName.random + '  ★', rcS.x + rcS.w / 2, rcS.y + 9.5, 4.9, rOn ? '#ffe868' : '#96d4ff', 'center', null);
 
@@ -1506,9 +1526,9 @@ function SelectScene(mode, opts) {
 
         RR('rgba(8,14,30,.86)', 124, 236, 232, 24, 5, 'rgba(130,175,240,.35)', 1);
         TU(mob ? 'SENTUH KARTU : PILIH   •   TAP LAGI : KONFIRMASI' : 'WASD / PANAH : GESER   •   ENTER / KLIK : PILIH', 240, 241, 5.1, '#eaf4ff', 'center', null);
-        TU(mob ? 'TAP [MOVES] UNTUK LIHAT DAFTAR JURUS KHAS' : 'ESC : KEMBALI   •   KLIK [MOVES] LIHAT DETAIL JURUS', 240, 250.5, 4.7, '#98ccff', 'center', null);
+        TU(isVsSel ? 'KLIK [BOT: ...] / [Q] GANTI KESULITAN BOT' : (mob ? 'TAP [MOVES] UNTUK LIHAT DAFTAR JURUS KHAS' : 'ESC : KEMBALI   •   KLIK [MOVES] LIHAT DETAIL JURUS'), 240, 250.5, 4.7, '#98ccff', 'center', null);
 
-        const selTxt = mode === 'vs_com' ? 'PILIH ARENA ▶' : 'PILIH ▶';
+        const selTxt = isPickOpp ? 'PILIH ARENA ▶' : 'PILIH ▶';
         RR(vGrad(362, 236, 24, '#28c858', '#148434'), 362, 236, 112, 24, 5, '#a8ffbe', 1.5);
         outlined(selTxt, 418, 244, 7.6, '#ffffff', 'center', '#083a16');
       });
@@ -1548,7 +1568,9 @@ function SelectScene(mode, opts) {
 }
 
 // ================= PILIH ARENA NUSANTARA & MULTIVERSE (P1 VS COM STEP 3/3 — 10 ARENA 5x2!) =================
-function StageSelectScene(p1, opp) {
+function StageSelectScene(p1, opp, opts) {
+  opts = opts || {};
+  const isPractice = opts.mode === 'practice';
   let sel = Math.max(0, STAGE_LIST.indexOf(STAGE_BY_FOE[opp] || 'alun')), enterT = 0, swapT = 20;
   let previewWarlok = createArenaWarlok(STAGE_LIST[sel], [p1, opp]);
   const cols = 6, cardW = 73, cardH = 31, gapX = 4, gapY = 4;
@@ -1569,7 +1591,8 @@ function StageSelectScene(p1, opp) {
   function launch() {
     sfx('ok');
     voiceLine(p1, 'taunt');
-    go(FightScene({ mode: 'vs', me: p1, opp, stage: STAGE_LIST[sel], bonus: 0 }));
+    const diff = typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal';
+    go(FightScene({ mode: isPractice ? 'practice' : 'vs', me: p1, opp, stage: STAGE_LIST[sel], bonus: 0, diff }));
   }
 
   return {
@@ -1579,11 +1602,19 @@ function StageSelectScene(p1, opp) {
       if (hit('left')) setStage(sel - 1);
       if (hit('right')) setStage(sel + 1);
       if (hit('up') || hit('down')) setStage((sel + cols) % STAGE_LIST.length);
-      if (hit('back')) { go(SelectScene('vs_com', { p1 })); return; }
+      if (!isPractice && (pressed['KeyQ'] || pressed['Tab'])) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
+      if (hit('back')) { go(SelectScene(isPractice ? 'practice_dummy' : 'vs_com', { p1 })); return; }
       previewWarlok.update(W / 2);
 
       if (mouse.click) {
-        if (mouse.x > 8 && mouse.x < 72 && mouse.y > 4 && mouse.y < 24) { go(SelectScene('vs_com', { p1 })); return; }
+        if (mouse.x > 8 && mouse.x < 72 && mouse.y > 4 && mouse.y < 24) { go(SelectScene(isPractice ? 'practice_dummy' : 'vs_com', { p1 })); return; }
+        // Bar 4 tombol Difficulty Bot (MUDAH / NORMAL / SULIT / MASTER) di P1 VS COM (x:10..144, y:100..118)
+        if (!isPractice && mouse.x >= 10 && mouse.x <= 144 && mouse.y >= 100 && mouse.y <= 118 && typeof CPU_DIFF_LIST !== 'undefined') {
+          const bw = 134 / 4;
+          const idx = clamp(Math.floor((mouse.x - 10) / bw), 0, 3);
+          if (typeof setCpuDiff === 'function') { setCpuDiff(CPU_DIFF_LIST[idx]); sfx('select'); }
+          return;
+        }
         for (let i = 0; i < STAGE_LIST.length; i++) {
           const r = cardRect(i);
           if (mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h) {
@@ -1608,22 +1639,34 @@ function StageSelectScene(p1, opp) {
       const hdP = easeOutCubic(animP(enterT, 0, 15));
       withUIAnim(hdP, 0, -(1 - hdP) * 24, 1, 240, 13, () => {
         RR(vGrad(0, 0, 26, 'rgba(14,22,44,.94)', 'rgba(8,14,30,.86)'), 0, 0, W, 26, 0);
-        R('#ffd258', 0, 25, W, 1.4);
+        R(isPractice ? '#d868ff' : '#ffd258', 0, 25, W, 1.4);
         RR('rgba(255,255,255,.16)', 8, 5, 62, 16, 6, 'rgba(255,255,255,.45)', 1);
         TU('◀ BACK', 39, 8.5, 7.4, '#fff', 'center');
-        TU('P1 VS COM (3/3)  •  PILIH ARENA MULTIVERSE (12 MAP)', 260, 7.5, 8.4, '#ffd85a', 'center');
+        TU(isPractice ? 'PRAKTIK (3/3)  •  PILIH ARENA LATIHAN (12 MAP)' : 'P1 VS COM (3/3)  •  PILIH ARENA MULTIVERSE (12 MAP)', 260, 7.5, 8.2, isPractice ? '#f0a8ff' : '#ffd85a', 'center');
       });
 
-      // Mini-matchup banner kiri atas + tombol MULAI LAGA — meluncur dari kiri
+      // Mini-matchup banner kiri atas + tombol MULAI + pemilih Difficulty Bot — meluncur dari kiri
       const lp = easeOutCubic(animP(enterT, 5, 18));
       withUIAnim(lp, -(1 - lp) * 58, 0, 1, 77, 65, () => {
-        RR('rgba(12,20,38,.9)', 10, 32, 134, 34, 7, '#6ec8ff', 1.2);
+        RR('rgba(12,20,38,.9)', 10, 32, 134, 34, 7, isPractice ? '#d868ff' : '#6ec8ff', 1.2);
         drawPortrait(p1, 15, 36, 26, '#58c8ff');
         TU('VS', 77, 44, 8.5, '#ffe45a', 'center');
         drawPortrait(opp, 113, 36, 26, '#ff6a6a');
         TU('1P', 46, 39, 6.2, '#78dcff'); TU(CH[p1].name.slice(0, 6), 46, 49, 6.4, '#fff');
-        TU('CPU', 108, 39, 6.2, '#ff8e8e', 'right'); TU(CH[opp].name.slice(0, 6), 108, 49, 6.4, '#fff', 'right');
-        gBtn(10, 72, 134, 24, true, 'MULAI LAGA! ▶', '⚔', 'red');
+        TU(isPractice ? 'DUM' : 'CPU', 108, 39, 6.2, '#ff8e8e', 'right'); TU(CH[opp].name.slice(0, 6), 108, 49, 6.4, '#fff', 'right');
+        gBtn(10, 72, 134, 24, true, isPractice ? 'MULAI PRAKTIK! ▶' : 'MULAI LAGA! ▶', isPractice ? '🎯' : '⚔', isPractice ? 'purple' : 'red');
+        if (!isPractice && typeof CPU_DIFF_LIST !== 'undefined' && typeof getCpuDiff === 'function') {
+          const curD = getCpuDiff();
+          RR('rgba(8,14,32,.92)', 10, 100, 134, 18, 5, 'rgba(255,212,100,.48)', 1.1);
+          const bw = 130 / 4;
+          CPU_DIFF_LIST.forEach((did, i) => {
+            const info = getCpuDiffInfo(did);
+            const active = did === curD;
+            const bx = 12 + i * bw;
+            if (active) RR(info.col, bx, 102, bw - 1.5, 14, 3.5);
+            TU(info.label.slice(0, 5), bx + bw * 0.5 - 0.5, 105.6, 4.3, active ? '#100c14' : '#b8d0f0', 'center', null);
+          });
+        }
       });
 
       // Panel info arena terpilih di kanan atas — meluncur dari kanan + pop halus saat ganti map!
@@ -1678,15 +1721,35 @@ function StageSelectScene(p1, opp) {
 
 // ================= DUEL KOF ARCADE (SPRITE 2D PIXEL + ARENA 2.5D INDONESIA + WARLOK SOLID ACAK) =================
 function FightScene(cfg) {
-  const online = cfg.mode === 'online', vsCom = cfg.mode === 'vs', isCamp = cfg.mode === 'campaign', side = online ? cfg.side : 0;
+  const online = cfg.mode === 'online', vsCom = cfg.mode === 'vs', isCamp = cfg.mode === 'campaign', isPractice = cfg.mode === 'practice', side = online ? cfg.side : 0;
+  const cpuDiff = cfg.diff || (typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal');
   const me = newFighter(cfg.me, side), opp = newFighter(cfg.opp, 1 - side);
   opp.remote = online; me.opp = opp; opp.opp = me;
   const FS = [null, null]; FS[side] = me; FS[1 - side] = opp;
   const stageName = cfg.stage || 'alun';
   let warlok = createArenaWarlok(stageName, [cfg.me, cfg.opp]);
-  let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
+  let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundStartMs = 0, fightElapsedMs = 0, lastClockTs = 0;
+  let roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
   let camX3d = 0, camZoom = 1.0, fatalityDone = false, finishWinner = -1, finishX = 240, crowdCool = 0;
   let finData = null;
+
+  // Statistik & Kontrol Khusus Mode PRAKTIK (TRAINING)
+  const pStats = {
+    lastDmg: 0, lastMove: '-', lastTag: '', comboHits: 0, comboDmg: 0,
+    maxCombo: 0, totalDmg: 0, dummyMode: 'stand', idleT: 0, testFin: false
+  };
+  function resetPractice(clearStats) {
+    projs = []; parts = []; texts = []; ghosts = []; rings = []; cutIn = null; superFreeze = 0;
+    resetFighter(FS[0], 148, 1); resetFighter(FS[1], 320, -1);
+    me.en = MAX_EN; me.skillCd = [0, 0]; me.sumCd = 0;
+    opp.hp = opp.maxhp; opp.lag = opp.maxhp; opp.guard = MAX_GUARD; opp.guardBroken = 0; opp.aiS = null;
+    pStats.idleT = 0; pStats.testFin = false;
+    phase = 'fight'; pt = 0; fatalityDone = false; finishWinner = -1;
+    if (clearStats) {
+      pStats.lastDmg = 0; pStats.lastMove = '-'; pStats.lastTag = '';
+      pStats.comboHits = 0; pStats.comboDmg = 0; pStats.maxCombo = 0; pStats.totalDmg = 0;
+    }
+  }
 
   function crowdReact(kind) {
     if (crowdCool > 0 && kind !== 'ko' && kind !== 'finish') return;
@@ -2437,8 +2500,12 @@ function FightScene(cfg) {
     resetFighter(FS[0], 118, 1); resetFighter(FS[1], 362, -1);
     if (typeof setFighterHudIcons === 'function') setFighterHudIcons(me);
     me.aiS = opp.aiS = null; opp.tx = opp.x; opp.ty = opp.y;
-    // Ronde 1 tampilkan kartu VS & Skill Spesial; ronde 2+ langsung masuk Ronde!
-    phase = round === 1 ? 'vs' : 'intro'; pt = 0; clock = 60; clockT = 0; roundW = -1; fatalityDone = false; finishWinner = -1; musicMode = 'calm';
+    // Ronde 1 tampilkan kartu VS & Skill Spesial; mode Praktik langsung siap bertarung!
+    phase = isPractice ? 'intro' : (round === 1 ? 'vs' : 'intro');
+    pt = isPractice ? 55 : 0;
+    clock = isPractice ? 99 : 60; clockT = 0; roundStartMs = 0; fightElapsedMs = 0; lastClockTs = 0;
+    roundW = -1; fatalityDone = false; finishWinner = -1; musicMode = 'calm';
+    if (isPractice) { me.en = MAX_EN; pStats.testFin = false; pStats.idleT = 0; }
     camX3d = 0; camZoom = 1.0;
   }
   function endRound(w) {
@@ -2454,24 +2521,26 @@ function FightScene(cfg) {
     announce(resultWin ? 'Kamu menang!' : 'Kamu kalah!');
   }
   function leave() {
-    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null;
-    if (online || vsCom) { if (online) Net.close(); go(MenuScene()); }
-    else cfg.onEnd(phase === 'end' && resultWin);
+    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; window.onPracticeHit = null;
+    if (online || vsCom || isPractice) {
+      if (online) { Net.send({ t: 'leave_match' }); Net.close(); }
+      go(MenuScene());
+    } else cfg.onEnd(phase === 'end' && resultWin);
   }
   function goCharSelect() {
-    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; sfx('ok');
-    if (online) Net.close();
-    go(SelectScene(vsCom ? 'vs_p1' : online ? 'online' : 'campaign'));
+    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; window.onPracticeHit = null; sfx('ok');
+    if (online) { Net.send({ t: 'leave_match' }); Net.close(); }
+    go(SelectScene(isPractice ? 'practice_p1' : vsCom ? 'vs_p1' : online ? 'online' : 'campaign'));
   }
   function goMenuNow() {
-    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; sfx('select');
-    if (online) Net.close();
+    if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; window.onPracticeHit = null; sfx('select');
+    if (online) { Net.send({ t: 'leave_match' }); Net.close(); }
     go(MenuScene());
   }
   function rematch() {
-    if (ended) return; ended = true; sfx('ok'); window.onFightEvent = null;
-    if (online) { Net.close(); go(LobbyScene(cfg.me, { action: 'quick' })); return; }
-    go(FightScene({ mode: 'vs', me: cfg.me, opp: cfg.opp, stage: stageName, bonus: 0 }));
+    if (ended) return; ended = true; sfx('ok'); window.onFightEvent = null; window.onPracticeHit = null;
+    if (online) { Net.send({ t: 'leave_match' }); Net.close(); go(LobbyScene(cfg.me, { action: 'quick' })); return; }
+    go(FightScene({ mode: isPractice ? 'practice' : 'vs', me: cfg.me, opp: cfg.opp, stage: stageName, bonus: 0, diff: cpuDiff }));
   }
   function getEndItems() {
     if (vsCom) {
@@ -2514,6 +2583,7 @@ function FightScene(cfg) {
       gd: Math.round(me.guard == null ? 100 : me.guard),
       pg: typeof Net !== 'undefined' ? Net.ping : null
     };
+    if (side === 0) pkt.clk = Math.max(0, clock);
     if (me.shield > 0) pkt.sh = 1;
     if (me.pw && me.pw.id) pkt.pw = me.pw.id;
     if (myProjs.length) pkt.pr = myProjs.map(p => [p.k, Math.round(p.x), Math.round(p.y), +p.vx.toFixed(2), p.t, p.face, p.warn, p.summonKind || '']);
@@ -2522,10 +2592,29 @@ function FightScene(cfg) {
     lastSentAt = tick;
   }
   function onNet(m) {
+    if (m.t === 'rgo') {
+      if (side === 1 && m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
+      if (m.rd === round && (phase === 'vs' || phase === 'intro')) {
+        phase = 'fight'; pt = 0; musicMode = 'fight';
+        clock = typeof m.clk === 'number' ? m.clk : 60;
+        roundStartMs = Date.now() - Math.max(0, 60 - clock) * 1000;
+        lastClockTs = Date.now();
+        sfx('go');
+      }
+      return;
+    }
     if (m.t === 's') {
       if (typeof m.pg === 'number') opp.netPing = m.pg;
       if (typeof m.gd === 'number') opp.guard = clamp(m.gd, 0, MAX_GUARD);
-      if (m.rd !== round || phase === 'vs' || phase === 'intro') return;
+      if (side === 1 && m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
+      if (m.rd !== round) return;
+      // Jika Host sudah masuk fase fight & mengirim clock, Guest langsung sinkron masuk fight & samakan detiknya 100%!
+      if (side === 1 && typeof m.clk === 'number') {
+        if (phase === 'vs' || phase === 'intro') { phase = 'fight'; pt = 0; musicMode = 'fight'; }
+        clock = m.clk;
+        roundStartMs = Date.now() - Math.max(0, 60 - clock) * 1000;
+      }
+      if (phase === 'vs' || phase === 'intro') return;
       opp.tx = m.x; opp.ty = m.y;
       opp.tvx = typeof m.vx === 'number' ? m.vx : 0;
       opp.tvy = typeof m.vy === 'number' ? m.vy : 0;
@@ -2536,8 +2625,8 @@ function FightScene(cfg) {
     } else if (m.t === 'hit') {
       if (phase === 'fight') { receiveHit(me, m); sendState(true); }
     }
-    else if (m.t === 'ko') { if (phase === 'fight' && m.rd === round) endRound(side); }
-    else if (m.t === 'time') { if (phase === 'fight' && m.rd === round) endRound(m.w); }
+    else if (m.t === 'ko') { if ((phase === 'fight' || phase === 'intro') && m.rd === round) endRound(side); }
+    else if (m.t === 'time') { if ((phase === 'fight' || phase === 'intro') && m.rd === round) { clock = 0; endRound(m.w); } }
     else if (m.t === 'left') { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } }
   }
   function lagUpdate(f) { if (f.hp < f.lag) f.lag = Math.max(f.hp, f.lag - .5); else f.lag = f.hp; }
@@ -2545,7 +2634,24 @@ function FightScene(cfg) {
   return {
     enter() {
       window.onFightEvent = kind => crowdReact(kind);
-      if (online) { Net.onmsg = onNet; Net.onclose = () => { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } }; }
+      window.onPracticeHit = isPractice ? (info => {
+        pStats.lastDmg = info.dmg || 0;
+        pStats.lastMove = String(info.move || 'HIT').slice(0, 14);
+        pStats.lastTag = info.guardBreak ? 'GUARD BREAK!' : (info.res === 'block' ? 'BLOK' : (info.crit ? 'CRIT!' : ''));
+        pStats.totalDmg += info.dmg || 0;
+        pStats.idleT = 0;
+        if (info.res === 'block') {
+          pStats.comboHits = 0; pStats.comboDmg = 0;
+        } else {
+          if (info.combo <= 1) { pStats.comboHits = 1; pStats.comboDmg = info.dmg || 0; }
+          else { pStats.comboHits = info.combo; pStats.comboDmg += info.dmg || 0; }
+          if (pStats.comboHits > pStats.maxCombo) pStats.maxCombo = pStats.comboHits;
+        }
+      }) : null;
+      if (online) {
+        Net.attachHandler(onNet);
+        Net.onclose = () => { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } };
+      }
       startRound();
     },
     update() {
@@ -2562,7 +2668,30 @@ function FightScene(cfg) {
         const lbl3 = cdSum > 0 ? Math.ceil(cdSum / 60) + 's' : smCost;
         setPowerReadyUI(cd1 <= 0 && me.en >= me.powers[0].cost, cd2 <= 0 && me.en >= me.powers[1].cost, me.en >= 100, lbl1, lbl2, cdSum <= 0 && me.en >= smCost, lbl3, finReady);
       }
-      // Klik tombol II (Pause), CHAT (Taunt), atau 🔊/🔇 (Silent Musik BGM) di HUD atas (jarak lega, anti dempet!)
+      // Klik tombol II (Pause), CHAT (Taunt), 🔊/🔇 (Silent Musik BGM), & Toolbar Mode PRAKTIK!
+      if (isPractice && (phase === 'fight' || phase === 'finish')) {
+        const cycleDummy = () => {
+          pStats.dummyMode = pStats.dummyMode === 'stand' ? 'block' : (pStats.dummyMode === 'block' ? 'cpu' : 'stand');
+          sfx('select');
+        };
+        const setFinTest = () => {
+          opp.hp = Math.max(2, Math.round(opp.maxhp * 0.20)); opp.lag = opp.hp;
+          me.en = MAX_EN; pStats.testFin = true; pStats.idleT = 0; sfx('ok');
+        };
+        const fillEn = () => {
+          me.en = MAX_EN; me.skillCd = [0, 0]; me.sumCd = 0; sfx('ok');
+        };
+        if (pressed['Digit1']) cycleDummy();
+        if (pressed['Digit2']) setFinTest();
+        if (pressed['Digit3']) fillEn();
+        if (pressed['Digit4']) { resetPractice(true); sfx('select'); }
+        if (mouse.click) {
+          if (mouse.x >= 326 && mouse.x <= 400 && mouse.y >= 62 && mouse.y <= 78) { cycleDummy(); return; }
+          if (mouse.x >= 404 && mouse.x <= 474 && mouse.y >= 62 && mouse.y <= 78) { setFinTest(); return; }
+          if (mouse.x >= 326 && mouse.x <= 400 && mouse.y >= 82 && mouse.y <= 98) { fillEn(); return; }
+          if (mouse.x >= 404 && mouse.x <= 474 && mouse.y >= 82 && mouse.y <= 98) { resetPractice(true); sfx('select'); return; }
+        }
+      }
       if (mouse.click && (phase === 'fight' || phase === 'finish')) {
         if (mouse.x >= 197 && mouse.x <= 219 && mouse.y >= 28 && mouse.y <= 42) { confirm = !confirm; sfx('select'); }
         else if (mouse.x >= 224 && mouse.x <= 254 && mouse.y >= 28 && mouse.y <= 42 && me.state === 'idle') startTaunt(me);
@@ -2614,16 +2743,21 @@ function FightScene(cfg) {
       switch (phase) {
         case 'vs':
           if (pt === 10) sfx('lock');
-          if (pt >= 105 || (pt > 20 && (hit('ok') || mouse.click))) { phase = 'intro'; pt = 0; }
+          // Di PVP Online jangan izinkan klik skip lokal agar Android APK & Chrome mulai ronde bersama!
+          if (pt >= 105 || (!online && pt > 20 && (hit('ok') || mouse.click))) { phase = 'intro'; pt = 0; }
           break;
         case 'intro':
-          if (pt === 5) announce('Ronde ' + round);
+          if (pt === 5) announce(isPractice ? 'Praktik!' : ('Ronde ' + round));
           if (pt === 60) {
-            sfx('go'); announce('Laga!');
+            sfx('go'); announce(isPractice ? 'Latihan!' : 'Laga!');
             if (round === 1 && typeof pickRandomBGM === 'function') pickRandomBGM();
             musicMode = 'fight'; crowdReact('idle');
           }
-          if (pt >= 100) { phase = 'fight'; pt = 0; }
+          if (pt >= 100) {
+            phase = 'fight'; pt = 0;
+            roundStartMs = Date.now(); lastClockTs = roundStartMs; fightElapsedMs = 0;
+            if (online && side === 0) Net.send({ t: 'rgo', rd: round, clk: clock });
+          }
           break;
         case 'fight': {
           if (hitstop > 0) { hitstop--; break; }
@@ -2636,8 +2770,26 @@ function FightScene(cfg) {
             break;
           }
           fUpdate(me, myInp, opp);
-          if (!online) fUpdate(opp, aiInput(opp, me), me);
-          else {
+          if (isPractice) {
+            const dInp = pStats.dummyMode === 'cpu'
+              ? aiInput(opp, me, cpuDiff)
+              : (pStats.dummyMode === 'block' ? { blk: 1 } : {});
+            fUpdate(opp, dInp, me);
+            // Auto-pulihkan HP & Energi di Mode Praktik saat kombo selesai (kecuali saat uji HP 20% Finishing!)
+            if (opp.hp <= 1 && !pStats.testFin) { opp.hp = 1; opp.state = 'hurt'; }
+            if (me.hp < me.maxhp * 0.35) me.hp = Math.min(me.maxhp, me.hp + 0.8);
+            if (me.comboT <= 0 && opp.state !== 'hurt' && opp.state !== 'knockdown' && opp.state !== 'dizzy') {
+              pStats.idleT++;
+              if (pStats.idleT > 65) {
+                if (!pStats.testFin && opp.hp < opp.maxhp) opp.hp = Math.min(opp.maxhp, opp.hp + 2.5);
+                if (me.en < MAX_EN) me.en = Math.min(MAX_EN, me.en + 3.0);
+              }
+            } else {
+              pStats.idleT = 0;
+            }
+          } else if (!online) {
+            fUpdate(opp, aiInput(opp, me, vsCom ? cpuDiff : 'normal'), me);
+          } else {
             // Interpolasi halus + prediksi kecepatan ringan agar gerak lawan di ping 30ms terasa 60 FPS tanpa patah!
             if (opp.tvx) opp.tx = clamp(opp.tx + opp.tvx * 0.42, STAGE_L, STAGE_R);
             if (opp.tvy) opp.ty = Math.min(GROUND, opp.ty + opp.tvy * 0.42);
@@ -2650,6 +2802,14 @@ function FightScene(cfg) {
           }
           separate(me, opp); updateProjs(); updateFX();
           if (online && (me.state !== lastSentState || (tick - lastSentAt) >= 2)) sendState();
+          if (isPractice) {
+            clock = 99;
+            if (opp.state === 'dizzy' && pStats.testFin) {
+              phase = 'finish'; pt = 0; finishWinner = side; me.en = Math.max(me.en, 100); break;
+            }
+            if (opp.state === 'ko' || me.state === 'ko') { resetPractice(false); break; }
+            break;
+          }
           if (!online && (opp.state === 'dizzy' || me.state === 'dizzy')) {
             phase = 'finish'; pt = 0; finishWinner = opp.state === 'dizzy' ? side : 1 - side;
             // Isi energi pemenang penuh agar bisa langsung memicu Ultimate Finishing dengan P / K / SUPER!
@@ -2658,11 +2818,36 @@ function FightScene(cfg) {
           }
           if (me.state === 'ko') { if (online) Net.send({ t: 'ko', rd: round }); endRound(1 - side); break; }
           if (!online && opp.state === 'ko') { endRound(side); break; }
-          if (++clockT >= 60) { clockT = 0; clock--; }
-          if (clock <= 0) {
-            const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
-            if (!online) endRound(w); else if (side === 0) { Net.send({ t: 'time', rd: round, w }); endRound(w); }
-            else if (clock < -3) endRound(w);
+
+          // Sinkronisasi Waktu Real-Time (Date.now) — Nol drift antara HP Android APK & PC Chrome!
+          const nowMs = Date.now();
+          if (!roundStartMs) { roundStartMs = nowMs; lastClockTs = nowMs; }
+          if (online) {
+            if (side === 0) {
+              clock = Math.max(0, 60 - Math.floor((nowMs - roundStartMs) / 1000));
+              if (clock <= 0) {
+                const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
+                Net.send({ t: 'time', rd: round, w });
+                endRound(w);
+              }
+            } else {
+              // Guest mengikuti clock dari Host (pkt.clk) + estimasi halus antar paket; timeout lokal hanya fallback jika Host macet >8 detik!
+              const est = 60 - Math.floor((nowMs - roundStartMs) / 1000);
+              clock = Math.max(0, est);
+              if (est <= -8) {
+                const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
+                endRound(w);
+              }
+            }
+          } else {
+            const dtMs = Math.min(80, Math.max(0, nowMs - (lastClockTs || nowMs)));
+            lastClockTs = nowMs;
+            fightElapsedMs += dtMs;
+            clock = Math.max(0, 60 - Math.floor(fightElapsedMs / 1000));
+            if (clock <= 0) {
+              const w = me.hp > opp.hp ? side : opp.hp > me.hp ? 1 - side : -1;
+              endRound(w);
+            }
           }
           break;
         }
@@ -2675,9 +2860,10 @@ function FightScene(cfg) {
             break;
           }
           fUpdate(me, myInp, opp);
-          fUpdate(opp, opp.state === 'dizzy' ? {} : aiInput(opp, me), me);
+          fUpdate(opp, opp.state === 'dizzy' ? {} : (isPractice ? {} : aiInput(opp, me, vsCom ? cpuDiff : 'normal')), me);
           separate(me, opp); updateProjs(); updateFX();
           if (pt >= 240) {
+            if (isPractice) { resetPractice(false); break; }
             const loser = FS[1 - finishWinner];
             loser.hp = 0; loser.state = 'ko'; loser.st = 0; sfx('ko');
             endRound(finishWinner);
@@ -2690,6 +2876,7 @@ function FightScene(cfg) {
           updateFX(); updateProjs();
           fUpdate(me, {}, opp); fUpdate(opp, {}, me);
           if (pt >= 170) {
+            if (isPractice) { resetPractice(false); break; }
             if (oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5) finishMatch();
             else { round++; startRound(); }
           }
@@ -2868,12 +3055,15 @@ function FightScene(cfg) {
     if (gf > 0) RR(gCol, right ? ex + ew - gf : ex, gy, gf, gh, 2);
     TU(gBroken ? 'PECAH' : ('🛡' + Math.round(gv)), right ? ex - 4 : ex + ew + 4, gy - 1.2, 4.9, gCol, right ? 'right' : 'left', null);
 
-    // Indikator Ping Sinyal rapi di bawah potret karakter masing-masing pemain (1P kiri & 2P/CPU kanan!)
+    // Indikator Ping Sinyal / Tingkat Kesulitan Bot / Dummy di bawah potret masing-masing pemain!
+    const diffInfo = typeof getCpuDiffInfo === 'function' ? getCpuDiffInfo(cpuDiff) : { label: 'NORMAL', col: '#38f48c' };
     const pInfo = f === me
       ? (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function' ? Net.getPingInfo() : null)
       : (online
         ? (typeof Net !== 'undefined' && typeof Net.pingToInfo === 'function' ? Net.pingToInfo(f.netPing != null ? f.netPing : null) : null)
-        : { ms: 1, bars: 4, col: '#38f48c', text: 'CPU', state: 'good' });
+        : (isPractice
+          ? { ms: 1, bars: 4, col: '#d878ff', text: 'DUMMY', state: 'good' }
+          : { ms: 1, bars: 4, col: vsCom ? diffInfo.col : '#38f48c', text: vsCom ? diffInfo.label.slice(0, 5) : 'CPU', state: 'good' }));
     drawPingBadge(right ? W - 56 : 8, gy + 5.8, 48, 11.5, pInfo);
 
     if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 60 : 60, gy + 7.5, 5.2, '#ffe860', right ? 'right' : 'left');
@@ -2937,16 +3127,42 @@ function FightScene(cfg) {
       }
     });
   }
+  function drawPracticeHUD() {
+    if (!isPractice || (phase !== 'fight' && phase !== 'finish')) return;
+    // Panel Kiri: Telemetri Hit, Kombo, Damage & Stat Karakter (live!)
+    RR('rgba(8,14,32,0.84)', 6, 62, 136, 67, 6, '#d878ff', 1.2);
+    RR('rgba(216,120,255,0.20)', 8, 64, 132, 11, 3);
+    TU('★ STAT HIT PRAKTIK', 74, 66.2, 5.0, '#f0b8ff', 'center', null);
+    TU('LAST HIT : ' + pStats.lastDmg.toFixed(1) + ' DMG' + (pStats.lastTag ? ' ' + pStats.lastTag : ''), 11, 78, 4.9, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
+    TU('JURUS    : ' + pStats.lastMove, 11, 87, 4.9, '#ffffff', 'left', null);
+    TU('COMBO    : ' + pStats.comboHits + ' HIT  •  ' + pStats.comboDmg.toFixed(1) + ' DMG', 11, 96, 4.9, '#ffe468', 'left', null);
+    TU('MAX CMB  : ' + pStats.maxCombo + '   |   TOT: ' + Math.round(pStats.totalDmg), 11, 105, 4.8, '#78ffb8', 'left', null);
+    const cd = CH[me.id] || {};
+    TU('CHAR: HP ' + Math.round(me.maxhp) + ' • ATK ' + Math.round((cd.dmg || 1) * 100) + '% • SPD ' + Math.round((cd.spd || 1) * 100) + '%', 11, 115.5, 4.4, '#bcd8ff', 'left', null);
+
+    // Panel Kanan: 4 Tombol Interaktif Latihan (Bisa diklik/sentuh di APK & PC + tombol 1/2/3/4!)
+    const dmLbl = pStats.dummyMode === 'stand' ? 'BOT: DIAM' : (pStats.dummyMode === 'block' ? 'BOT: BLOK' : 'BOT: CPU');
+    const dmCol = pStats.dummyMode === 'stand' ? '#58e0ff' : (pStats.dummyMode === 'block' ? '#ffe058' : '#ff6868');
+    RR('rgba(10,18,40,0.90)', 326, 62, 74, 16, 4, dmCol, 1.1);
+    TU((isMobileUI() ? '' : '[1] ') + dmLbl, 363, 66.5, 4.7, dmCol, 'center', null);
+    RR(pStats.testFin ? 'rgba(130,28,16,0.94)' : 'rgba(42,16,24,0.90)', 404, 62, 70, 16, 4, '#ff7848', 1.1);
+    TU((isMobileUI() ? '' : '[2] ') + 'HP 20%', 439, 66.5, 4.7, '#ffd088', 'center', null);
+    RR('rgba(12,34,54,0.90)', 326, 82, 74, 16, 4, '#48f0a8', 1.1);
+    TU((isMobileUI() ? '' : '[3] ') + 'EN PENUH', 363, 86.5, 4.7, '#8effc8', 'center', null);
+    RR('rgba(28,22,52,0.90)', 404, 82, 70, 16, 4, '#b8c8ff', 1.1);
+    TU((isMobileUI() ? '' : '[4] ') + 'RESET', 439, 86.5, 4.7, '#e6f0ff', 'center', null);
+  }
   function drawHUD() {
     sideHUD(FS[0], false); sideHUD(FS[1], true);
-    // Timer Retro Biru-Putih + 3 Tombol Berjarak Lega (II Pause, CHAT Taunt, 🔊/🔇 Silent BGM)
-    outlined(String(Math.max(0, clock)), 240, 6, 16.5, clock <= 10 ? '#ff4a4a' : '#ffffff', 'center', '#1634a8');
+    // Timer Retro Biru-Putih (∞ di mode Praktik) + 3 Tombol Berjarak Lega (II Pause, CHAT Taunt, 🔊/🔇 Silent BGM)
+    outlined(isPractice ? '∞' : String(Math.max(0, clock)), 240, 6, 16.5, (!isPractice && clock <= 10) ? '#ff4a4a' : '#ffffff', 'center', '#1634a8');
     const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
     RR('#162044', 197, 28, 22, 13, 4, '#dfeaff', 1); TU('II', 208, 30.8, 6.5, '#fff', 'center', null);
     RR('#1c7c94', 224, 28, 30, 13, 4, '#dfeaff', 1); TU('CHAT', 239, 30.8, 6.0, '#fff', 'center', null);
     RR(bgmOff ? '#6a1824' : '#1b5a4e', 259, 28, 24, 13, 4, bgmOff ? '#ff7878' : '#78ffd0', 1);
     TU(bgmOff ? '🔇' : '🔊', 271, 30.4, 6.8, bgmOff ? '#ffa8a8' : '#b8ffe8', 'center', null);
 
+    drawPracticeHUD();
     drawDesktopSkillDock();
 
     const drawCompactBanner = (txt, bg, border, col, stroke, alpha) => {
@@ -3124,6 +3340,7 @@ function LobbyScene(hero, opts) {
   let initJoinCode = String(opts.initCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 
   function goBack() {
+    if (found) return;
     if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
     Net.send({ t: 'cancel' });
     Net.close();
@@ -3148,6 +3365,8 @@ function LobbyScene(hero, opts) {
     if (m.t === 'match' && !found) {
       found = true; st = 'found';
       if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
+      // Tahan pesan masuk selama transisi fade agar nol paket hilang sebelum FightScene terpasang!
+      if (typeof Net.holdMessages === 'function') Net.holdMessages();
       sfx('lock');
       go(FightScene({
         mode: 'online', me: hero, opp: m.opp, side: m.side, seed: m.seed,
@@ -3212,6 +3431,7 @@ function LobbyScene(hero, opts) {
   return {
     enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; connect(); },
     update() {
+      if (found) return;
       if (copyT > 0) copyT--;
       if (hit('back')) { goBack(); return; }
       if (st === 'fail' && hit('ok')) { connect(); return; }

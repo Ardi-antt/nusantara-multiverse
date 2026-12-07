@@ -104,7 +104,8 @@ function broadcastOnline() {
   wss.clients.forEach(c => send(c, { t: 'online', n, rooms: r }));
 }
 function cleanupWaiting(ws) {
-  queue = queue.filter(q => q !== ws && q.readyState === 1);
+  const now = Date.now();
+  queue = queue.filter(q => q !== ws && q.readyState === 1 && q.isAlive !== false && !q.peer && (now - (q.lastSeen || 0)) <= 14000);
   if (ws.roomCode) {
     const rm = rooms.get(ws.roomCode);
     if (rm && rm.host === ws) rooms.delete(ws.roomCode);
@@ -122,12 +123,15 @@ function leavePeer(ws) {
 wss.on('connection', ws => {
   if (ws._socket && ws._socket.setNoDelay) { try { ws._socket.setNoDelay(true); } catch (e) { } }
   ws.isAlive = true;
+  ws.lastSeen = Date.now();
   ws.peer = null;
   ws.roomCode = null;
-  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('pong', () => { ws.isAlive = true; ws.lastSeen = Date.now(); });
   broadcastOnline();
 
   ws.on('message', raw => {
+    ws.isAlive = true;
+    ws.lastSeen = Date.now();
     const text = raw.toString();
     let m;
     try { m = JSON.parse(text); } catch (e) { return; }
@@ -137,8 +141,16 @@ wss.on('connection', ws => {
       leavePeer(ws);
       ws.ch = String(m.ch || 'ayu').slice(0, 12);
       ws.uname = cleanName(m.name);
-      if (queue.length) {
-        const other = queue.shift();
+      const now = Date.now();
+      let other = null;
+      while (queue.length) {
+        const cand = queue.shift();
+        if (cand && cand !== ws && cand.readyState === 1 && cand.isAlive !== false && !cand.peer && (now - (cand.lastSeen || 0)) <= 14000) {
+          other = cand;
+          break;
+        }
+      }
+      if (other) {
         const seed = (Math.random() * 1e9) | 0;
         const stage = (Math.random() * 12) | 0;
         ws.peer = other; other.peer = ws;
@@ -191,7 +203,11 @@ wss.on('connection', ws => {
       send(ws, { t: 'match', side: 1, seed, stage, opp: rm.ch, oppName: rm.uname || 'PENANTANG', room: code });
       broadcastOnline();
     } else if (m.t === 'cancel') {
+      if (!ws.peer) cleanupWaiting(ws);
+      broadcastOnline();
+    } else if (m.t === 'leave_match') {
       cleanupWaiting(ws);
+      leavePeer(ws);
       broadcastOnline();
     } else if (m.t === 'ping') {
       send(ws, { t: 'pong', ts: m.ts });
@@ -209,12 +225,14 @@ wss.on('connection', ws => {
 });
 
 setInterval(() => {
+  const now = Date.now();
+  queue = queue.filter(q => q && q.readyState === 1 && q.isAlive !== false && !q.peer && (now - (q.lastSeen || 0)) <= 14000);
   wss.clients.forEach(ws => {
     if (!ws.isAlive) return ws.terminate();
     ws.isAlive = false;
     ws.ping();
   });
-}, 20000);
+}, 10000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('==============================================');

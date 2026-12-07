@@ -1065,6 +1065,33 @@ function bgmKendang(hi, mul) {
   if (hi) { bgmNote(440, 0.06, 'triangle', 0.16 * mul, -165); bgmNoise(0.03, 0.08 * mul, 2500); }
   else { bgmNote(168, 0.09, 'sine', 0.22 * mul, -74); }
 }
+// ================= PENGATURAN TINGKAT KESULITAN BOT (P1 VS COM & PRAKTIK) =================
+const CPU_DIFF_LIST = ['easy', 'normal', 'hard', 'master'];
+const CPU_DIFF_INFO = {
+  easy:   { id: 'easy',   label: 'MUDAH',  col: '#48f098', reactMul: 1.75, blockMul: 0.28, powerMul: 0.35, aggrMul: 0.72, chainProb: 0.22, throwProb: 0.10, superMul: 0.30, aaMul: 0.25 },
+  normal: { id: 'normal', label: 'NORMAL', col: '#ffe058', reactMul: 1.00, blockMul: 1.00, powerMul: 1.00, aggrMul: 1.00, chainProb: 0.62, throwProb: 0.45, superMul: 1.00, aaMul: 1.00 },
+  hard:   { id: 'hard',   label: 'SULIT',  col: '#ff9638', reactMul: 0.65, blockMul: 1.65, powerMul: 1.60, aggrMul: 1.22, chainProb: 0.85, throwProb: 0.72, superMul: 1.85, aaMul: 1.80 },
+  master: { id: 'master', label: 'MASTER', col: '#ff4878', reactMul: 0.42, blockMul: 2.35, powerMul: 2.25, aggrMul: 1.38, chainProb: 0.96, throwProb: 0.90, superMul: 2.80, aaMul: 2.60 }
+};
+let _cpuDiff = 'normal';
+try {
+  const savedD = localStorage.getItem('nm_cpu_diff');
+  if (savedD && CPU_DIFF_INFO[savedD]) _cpuDiff = savedD;
+} catch (e) { }
+function getCpuDiff() { return _cpuDiff; }
+function getCpuDiffInfo(id) { return CPU_DIFF_INFO[id || _cpuDiff] || CPU_DIFF_INFO.normal; }
+function setCpuDiff(id) {
+  if (!CPU_DIFF_INFO[id]) return _cpuDiff;
+  _cpuDiff = id;
+  try { localStorage.setItem('nm_cpu_diff', id); } catch (e) { }
+  return _cpuDiff;
+}
+function cycleCpuDiff(dir) {
+  const idx = CPU_DIFF_LIST.indexOf(_cpuDiff);
+  const next = CPU_DIFF_LIST[(idx + (dir || 1) + CPU_DIFF_LIST.length) % CPU_DIFF_LIST.length];
+  return setCpuDiff(next);
+}
+
 function playIntroFanfare(offsetSec) {
   initAudio();
   if (!AC || muted || AC.state !== 'running') return false;

@@ -1,7 +1,7 @@
 'use strict';
 // ===== NET: koneksi WebSocket untuk PVP online + Monitor Ping Sinyal Real-Time =====
 const Net = {
-  ws: null, onmsg: null, onclose: null, online: 0, rooms: 0,
+  ws: null, onmsg: null, onclose: null, _held: false, _buf: [], online: 0, rooms: 0,
   ping: null, pingSrc: 'http', _pingTimer: null, _httpBusy: false, _wsPingSentAt: 0, _samples: [], _probeTick: 0,
   REMOTE_ORIGIN: 'https://nusantara-multiverse.onrender.com',
   REMOTE_WS: 'wss://nusantara-multiverse.onrender.com',
@@ -88,6 +88,20 @@ const Net = {
     return { ms, bars: 1, col: '#ff4a5a', text: ms + 'ms', state: 'bad' };
   },
   getPingInfo() { return this.pingToInfo(this.ping); },
+  holdMessages() {
+    this._held = true;
+    this._buf = [];
+    this.onmsg = null;
+  },
+  attachHandler(fn) {
+    this._held = false;
+    this.onmsg = fn;
+    const queued = this._buf;
+    this._buf = [];
+    if (fn && queued.length) {
+      for (const m of queued) fn(m);
+    }
+  },
   connect(onopen, onfail) {
     this.close();
     const u = this.url();
@@ -104,6 +118,7 @@ const Net = {
         return;
       }
       if (m.t === 'online') { Net.online = m.n || 0; Net.rooms = m.rooms || 0; return; }
+      if (Net._held) { Net._buf.push(m); if (Net._buf.length > 64) Net._buf.shift(); return; }
       if (Net.onmsg) Net.onmsg(m);
     };
     ws.onerror = () => { if (!opened) onfail('Tidak bisa terhubung ke server online'); };
@@ -118,7 +133,7 @@ const Net = {
   },
   close() {
     if (this.ws) { const w = this.ws; this.ws = null; w.onclose = w.onerror = w.onmessage = null; try { w.close(); } catch (e) { } }
-    this.onmsg = null; this.onclose = null;
+    this.onmsg = null; this.onclose = null; this._held = false; this._buf = [];
   }
 };
 if (typeof window !== 'undefined') Net.startPingMonitor();
