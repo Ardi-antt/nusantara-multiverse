@@ -1,6 +1,6 @@
 {
   "name": "nusantara-multiverse",
-  "version": "2.8.2",
+  "version": "2.8.3",
   "description": "Game fighting arcade crossover 23 petarung & 12 arena lintas semesta dengan PVP online",
   "main": "server.js",
   "scripts": {

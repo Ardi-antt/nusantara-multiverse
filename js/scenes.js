@@ -2882,21 +2882,21 @@ function FightScene(cfg) {
     const py = bandY + Math.round((bandH - pSz) * 0.5);
     drawCutInPortrait(ci.id, Math.round(px), Math.round(py), pSz, c1, isLeft ? 1 : -1, '#10142a');
 
-    // Blok Teks: Label Kategori + Nama Jurus + Kutipan Dialog Karakter Unik!
-    const tx = isLeft ? lerp(W + 80, 316, slide) : lerp(-80, 164, slide);
+    // Blok Teks: Label Kategori + Nama Jurus + Kutipan Dialog Karakter Unik (Font UI Tajam & Pas di Pita!)
+    const tx = isLeft ? lerp(W + 80, 326, slide) : lerp(-80, 154, slide);
     const chName = (ci.actor && ci.actor.ch && ci.actor.ch.name) || '';
-    const titleShort = ci.title.length > 26 ? ci.title.slice(0, 25) + '…' : ci.title;
+    const titleShort = ci.title.length > 28 ? ci.title.slice(0, 27) + '…' : ci.title;
     const quoteShort = '"' + (ci.quote.length > 46 ? ci.quote.slice(0, 45) + '…' : ci.quote) + '"';
 
-    TU(ci.tag + '  •  ' + chName, tx, bandY + (isBig ? 10 : (isSum ? 8 : 6)), isBig ? 6.6 : 5.6, c1, 'center');
-    outlined(titleShort, tx, bandY + (isBig ? 27 : (isSum ? 23 : 19)), isBig ? 10.6 : (isSum ? 9.0 : 8.0), '#ffffff', 'center', '#0c061c');
+    TU(ci.tag + '  •  ' + chName, tx, bandY + (isBig ? 10 : (isSum ? 8 : 6)), isBig ? 6.4 : 5.4, c1, 'center');
+    outlinedUI(titleShort, tx, bandY + (isBig ? 26 : (isSum ? 22 : 18)), isBig ? 9.6 : (isSum ? 8.2 : 7.4), '#ffffff', 'center', '#0c061c');
 
     // Kotak Dialog Teks Khas Karakter di bagian bawah pita!
-    const qBoxW = 266, qBoxH = isBig ? 24 : 18;
+    const qBoxW = 258, qBoxH = isBig ? 24 : 18;
     const qBoxX = Math.round(tx - qBoxW * 0.5);
     const qBoxY = bandY + bandH - qBoxH - (isBig ? 9 : 6);
-    RR('rgba(6,10,24,0.82)', qBoxX, qBoxY, qBoxW, qBoxH, 5, c1, 1.1);
-    TU(quoteShort, tx, qBoxY + (isBig ? 7.5 : 5.2), isBig ? 5.8 : 5.1, '#f4f8ff', 'center', null);
+    RR('rgba(6,10,24,0.84)', qBoxX, qBoxY, qBoxW, qBoxH, 5, c1, 1.1);
+    TU(quoteShort, tx, qBoxY + (isBig ? 7.5 : 5.2), isBig ? 5.6 : 5.0, '#f4f8ff', 'center', null);
 
     // Stempel tambahan bila ada (mis. Vonis Final / Formula)
     if (finData && finData.stampT > 0 && phase === 'fatality') {
@@ -3474,12 +3474,12 @@ function FightScene(cfg) {
       drawFX();
       ctx.restore();
       if (typeof drawStageForeground === 'function') drawStageForeground(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy });
-      drawCutInOverlay();
       if (impactFlash > 0.02) {
         R('rgba(255,252,240,' + impactFlash.toFixed(2) + ')', 0, 0, W, H);
       }
       ctx.restore();
       drawHUD();
+      drawCutInOverlay();
       overlays();
     }
   };
@@ -3664,9 +3664,7 @@ function FightScene(cfg) {
       else TU(clean, 240, 49.6, 5.5, col, 'center', null);
       G.restore();
     };
-    if (superBannerT > 0) {
-      drawCompactBanner(superBanner, 'rgba(28,8,56,.92)', '#e85aff', '#ffffff', '#6a0eb0');
-    } else if (summonBannerT > 0) {
+    if (summonBannerT > 0) {
       drawCompactBanner(summonBanner, 'rgba(10,18,40,.92)', summonBannerCol || '#ffd848', '#fff8c8', '#221004');
     } else if (typeof bgmBannerT !== 'undefined' && bgmBannerT > 0 && typeof getCurrentBGM === 'function') {
       const tr = getCurrentBGM();
@@ -3723,18 +3721,7 @@ function FightScene(cfg) {
       TU(isMobileUI() ? 'TEKAN TOMBOL [FINISH] YANG BERKOBAR!' : 'TEKAN TOMBOL [FINISH / G] (ATAU P / K / U / I / O / F)!', 240, 119, 5.6, '#ffffff', 'center');
     } else if (phase === 'fatality') {
       const fin = finData && finData.info ? finData.info : getFinisherInfo(FS[finishWinner].id);
-      if (pt < 34) {
-        // Cut-in Bust Besar Sinematik Ultimate Finishing!
-        const ease = 1 - Math.pow(1 - Math.min(1, pt / 10), 3);
-        RR(hGrad(0, 74, W, fin.cols[0], '#12061c', fin.cols[2] || fin.cols[0]), 0, 74, W, 72, 0);
-        R(fin.cols[1], 0, 72, W, 2.5); R(fin.cols[1], 0, 146, W, 2.5);
-        G.save(); G.beginPath(); G.rect(0, 74, W, 72); G.clip();
-        drawFighterBust(FS[finishWinner].id, Math.round(lerp(-52, 82, ease)), 170, 126, 1);
-        G.restore();
-        outlined('ULTIMATE FINISHING!', Math.round(lerp(W + 60, 286, ease)), 86, 12.5, fin.cols[1], 'center', '#120618');
-        outlined(fin.name, Math.round(lerp(W + 80, 286, ease)), 108, 9.6, '#ffffff', 'center', '#120618');
-        TU(FS[finishWinner].ch.name + '  •  SERANGAN PAMUNGKAS', 286, 128, 5.8, '#ffe898', 'center');
-      } else if (pt > 72) {
+      if (pt > 72) {
         outlined('PAMUNGKAS!', 240, 72, 22, '#ffe45a', 'center', '#a81018');
         TU(fin.name + '  •  ' + FS[finishWinner].ch.name + ' MENANG TELAK!', 240, 104, 7.6, '#ffffff', 'center');
       }
