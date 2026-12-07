@@ -24,7 +24,9 @@ const HERO_STORY_PROFILE = {
   amba_jas:   { motto: 'Tampil rapi dengan jas hitam dan mawar merah — pesona gentleman selalu memenangkan laga!', style: 'lemparan Mawar Merah dan pesona Rizz Gentleman' },
   kratos_old: { motto: 'Disiplin dan ketenangan lebih kuat daripada amarah buta. Kapak Leviathan siap bertempur.', style: 'kapak es Leviathan dan amarah Dewa Perang Nordik' },
   kratos_yng: { motto: 'Tak ada dewa atau penguasa mana pun yang bisa menghentikan Blades of Chaos!', style: 'rantai api Blades of Chaos dan pedang Olympus' },
-  uzero:      { motto: 'Kau 20.000 tahun terlalu cepat untuk mengalahkanku! Cahaya Nebula M78 tak akan padam!', style: 'Zero Twin Slugger dan Wide Zero Shot' }
+  uzero:      { motto: 'Kau 20.000 tahun terlalu cepat untuk mengalahkanku! Cahaya Nebula M78 tak akan padam!', style: 'Zero Twin Slugger dan Wide Zero Shot' },
+  mas_rusdi:  { motto: 'Dari Ngawi Barbershop sampai kolam kemenangan — gunting cukur & gelas segarku siap menyambut!', style: 'Cukur Rapih Barbershop dan Gelas Segar Rusdi' },
+  si_imut:    { motto: 'Jangan remehkan kuncir dua yang imut — namamu bisa langsung masuk Buku Hitam Ngawi!', style: 'Sabetan Kuncir Dua dan Buku Hitam Ngawi' }
 };
 
 function getHeroProfile(id) {
@@ -56,10 +58,12 @@ function pickStoryRivals(heroId) {
     amba_jas:   ['fajar', 'pakbos', 'arga', 'amba_psht', 'jawara'],
     kratos_old: ['bima', 'bayu', 'torga', 'kratos_yng', 'jawara'],
     kratos_yng: ['arga', 'sasuke', 'bimax', 'kratos_old', 'jawara'],
-    uzero:      ['rebirth', 'decade', 'bimax', 'naruto6', 'jawara']
+    uzero:      ['rebirth', 'decade', 'bimax', 'naruto6', 'jawara'],
+    mas_rusdi:  ['fajar', 'amba_jas', 'si_imut', 'amba_psht', 'jawara'],
+    si_imut:    ['reza', 'amba_psht', 'mas_rusdi', 'amba_jas', 'jawara']
   };
   const base = (thematic[heroId] || ['reza', 'bayu', 'bima', 'pakbos', 'jawara']).filter(id => id !== heroId);
-  const pool = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'jawara'].filter(id => id !== heroId && !base.includes(id));
+  const pool = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'mas_rusdi', 'si_imut', 'jawara'].filter(id => id !== heroId && !base.includes(id));
   while (base.length < 5 && pool.length) base.push(pool.shift());
   return base.slice(0, 5);
 }

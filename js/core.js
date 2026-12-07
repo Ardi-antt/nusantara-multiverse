@@ -581,7 +581,7 @@ function decodeClip(file) {
 function loadSoundBank() {
   if (SoundBankData || SoundBankLoading || typeof fetch !== 'function') return;
   SoundBankLoading = true;
-  fetch('assets/audio/soundbank.json?v=23')
+  fetch('assets/audio/soundbank.json?v=24')
     .then(r => r.ok ? r.json() : null)
     .then(data => {
       if (!data) return;
@@ -769,6 +769,10 @@ const SFX = {
   kratosOlympus()        { if (!playSample('sfx_kratos_olympus.wav', 0.94, 1.0, 'skill', 2.6)) noise(.34, .36, 980); },
   uzeroSlugger()         { if (!playSample('sfx_uzero_slugger.wav', 0.94, 1.0, 'skill', 2.4)) tone(980, .18, 'triangle', .10, 420); },
   uzeroWide()            { if (!playSample('sfx_uzero_wide.wav', 0.94, 1.0, 'skill', 2.8)) noise(.34, .34, 2200); },
+  rusdiCukur()           { if (!playSample('sfx_rusdi_cukur.wav', 0.94, 1.0, 'skill', 2.4)) noise(.28, .32, 1600); },
+  rusdiGelas()           { if (!playSample('sfx_rusdi_gelas.wav', 0.94, 1.0, 'skill', 2.2)) noise(.26, .28, 2200); },
+  imutKuncir()           { if (!playSample('sfx_imut_kuncir.wav', 0.94, 1.0, 'skill', 2.2)) tone(680, .18, 'triangle', .10, 260); },
+  imutBuku()             { if (!playSample('sfx_imut_buku.wav', 0.94, 1.0, 'skill', 2.2)) noise(.24, .28, 1300); },
   charAtk(info) {
     const id = info && info.id, kind = (info && info.kind) || 'punch';
     if (id === 'bima') {
@@ -813,6 +817,12 @@ const SFX = {
     } else if (id === 'uzero') {
       if (!playSample(kind === 'punch' ? 'sfx_punch.wav' : 'sfx_kick.wav', 0.88, 1.12 + rnd(-0.03, 0.03))) noise(.07, .22, 1750);
       tone(740, .05, 'triangle', .045, 240);
+    } else if (id === 'mas_rusdi') {
+      if (!playSample(kind === 'punch' ? 'sfx_heavy.wav' : 'sfx_kick.wav', 0.90, 0.94 + rnd(-0.03, 0.03))) noise(.08, .24, 1050);
+      tone(210, .06, 'triangle', .05, -70);
+    } else if (id === 'si_imut') {
+      if (!playSample(kind === 'punch' ? 'sfx_punch.wav' : 'sfx_kick.wav', 0.86, 1.14 + rnd(-0.03, 0.03))) noise(.06, .20, 1850);
+      tone(780, .045, 'sine', .045, 260);
     } else if (SFX[kind]) {
       SFX[kind]();
     }
@@ -842,7 +852,9 @@ const SFX = {
       mawar:        ['sfx_sum_mawar.wav',        'sfx_topan.wav'],
       jormungandr:  ['sfx_sum_jormungandr.wav',  'sfx_quake.wav'],
       spartan_army: ['sfx_sum_spartan_army.wav', 'sfx_fire.wav'],
-      aegis_zero:   ['sfx_sum_aegis_zero.wav',   'sfx_bolt.wav']
+      aegis_zero:   ['sfx_sum_aegis_zero.wav',   'sfx_bolt.wav'],
+      rusdi_barber: ['sfx_sum_rusdi_barber.wav', 'sfx_quake.wav'],
+      si_imut:      ['sfx_sum_si_imut.wav',      'sfx_topan.wav']
     };
     const pair = map[kind] || map.garuda;
     stopChannel('skill');
@@ -883,7 +895,9 @@ const VOICE = {
   amba_jas:   { taunts: ['Hai manis... terima mawar merah elegan ini!', 'Rizz tingkat dewa, jangan sampai terpana!'], clip: 'amba_jas', pitch: 1.0 },
   kratos_old: { taunts: ['Boy... siapkan dirimu untuk bertarung.', 'Kapak Leviathan ini akan membekukanmu!'], clip: 'kratos_old', pitch: 1.0 },
   kratos_yng: { taunts: ['ZEUUUUS!! Rasakan amarah Ghost of Sparta!', 'Blades of Chaos akan membakar segalanya!'], clip: 'kratos_yng', pitch: 1.0 },
-  uzero:      { taunts: ['Kau 20.000 tahun terlalu cepat melawanku!', 'Ultraman Zero siap melindungimu! Shuwatch!'], clip: 'uzero', pitch: 1.0 }
+  uzero:      { taunts: ['Kau 20.000 tahun terlalu cepat melawanku!', 'Ultraman Zero siap melindungimu! Shuwatch!'], clip: 'uzero', pitch: 1.0 },
+  mas_rusdi:  { taunts: ['Waduh! Mau cukur model apa nih di Barbershop Ngawi?!', 'Biwir berem berem Bang Rusdi! Minum dulu bro!'], clip: 'mas_rusdi', pitch: 1.0 },
+  si_imut:    { taunts: ['Sok imut cil! Kuncir dua siap meluncur!', 'Loh kok ilang?! Sudah kucatat di Buku Hitam Ngawi!'], clip: 'si_imut', pitch: 1.0 }
 };
 
 const _lastVoiceAt = {};

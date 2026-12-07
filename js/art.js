@@ -187,6 +187,22 @@ const CH = {
     superName: 'ULTIMATE ZERO STREAM!', superCols: ['#2898ff', '#ff2438', '#9cf8ff'],
     ai: { react: [15, 29], block: 0.44, power: 0.019, aggr: 0.76 },
     desc: 'Ksatria Ultra terkuat dari Nebula M78! Jurus Zero Twin Slugger, Wide Zero Shot & Ultimate Aegis!'
+  },
+  mas_rusdi: {
+    id: 'mas_rusdi', name: 'MAS RUSDI', title: 'Kapten Barbershop Ngawi',
+    hp: 105, spd: 1.03, dmg: 1.04, def: 1.00, tech: 1.12,
+    skills: ['rusdi_cukur', 'rusdi_gelas'], buff: 'kuat',
+    superName: 'BARBERSHOP KIAMAT!', superCols: ['#ffd438', '#ff3448', '#38a8ff'],
+    ai: { react: [16, 30], block: 0.44, power: 0.019, aggr: 0.76 },
+    desc: 'Tukang Cukur Legendaris Ngawi Barbershop! Jurus Cukur Rapih, Gelas Segar Rusdi & Kursi Barbershop Sakral!'
+  },
+  si_imut: {
+    id: 'si_imut', name: 'SI IMUT', title: 'Pendekar Kuncir Ngawi',
+    hp: 102, spd: 1.09, dmg: 1.01, def: 0.98, tech: 1.15,
+    skills: ['imut_kuncir', 'imut_buku'], buff: 'gesit',
+    superName: 'BUKU HITAM SAKRAL!', superCols: ['#ff48a8', '#38e878', '#ffd848'],
+    ai: { react: [15, 29], block: 0.42, power: 0.019, aggr: 0.78 },
+    desc: 'Si Kuncir Dua bertaring manis pembawa Buku Hitam Ngawi! Jurus Sabetan Kuncir Dua & Vonis Buku Hitam!'
   }
 };
 
@@ -422,8 +438,8 @@ function drawKO3DFx(id, st, dw, dh, face, frontPass) {
 
 const _loadedFighterFull = {};
 const _FIGHTER_POSES = ['punch', 'kick', 'upper', 'hurt', 'walk1', 'walk2', 'block', 'jump', 'crouch', 'win', 'ko'];
-const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero'];
-const _ASSET_V = '?v=23';
+const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'mas_rusdi', 'si_imut'];
+const _ASSET_V = '?v=24';
 
 function _loadImgDecode(url, onReady) {
   const img = new Image();
@@ -550,7 +566,9 @@ const FIGHTER_BUST_CROP = {
   amba_jas:   [17, 1, 118, 118],
   kratos_old: [0,  0, 174, 118],
   kratos_yng: [0,  0, 215, 118],
-  uzero:      [21, 0, 110, 118]
+  uzero:      [21, 0, 110, 118],
+  mas_rusdi:  [14, 0, 114, 118],
+  si_imut:    [0,  0, 118, 118]
 };
 
 // Renderer Upper-Body Cut-In TOP-ALIGNED (kepala utuh anti-terpotong + bahu, dada & tangan pas di dalam pita!)
@@ -641,7 +659,7 @@ function resolveFighterFrame(id, state, st, pw, o, anim) {
     const idleH = (set && set.idle && set.idle.height) || raw.height || 214;
     // Kunci skala piksel 100% seragam terhadap tinggi idle!
     // Mencegah bug karakter mendadak membesar saat lompat (jump), jongkok (crouch), uppercut, atau rebah KO!
-    const isUniformSheet = (id === 'bima' || id === 'pakbos' || id === 'reza' || id === 'fajar' || id === 'rebirth' || id === 'decade' || id === 'bimax' || id === 'torga' || id === 'naruto6' || id === 'baryon' || id === 'sasuke' || id === 'itachi' || id === 'amba_psht' || id === 'amba_jas' || id === 'kratos_old' || id === 'kratos_yng' || id === 'uzero');
+    const isUniformSheet = (id === 'bima' || id === 'pakbos' || id === 'reza' || id === 'fajar' || id === 'rebirth' || id === 'decade' || id === 'bimax' || id === 'torga' || id === 'naruto6' || id === 'baryon' || id === 'sasuke' || id === 'itachi' || id === 'amba_psht' || id === 'amba_jas' || id === 'kratos_old' || id === 'kratos_yng' || id === 'uzero' || id === 'mas_rusdi' || id === 'si_imut');
     let hMul = 1.0;
     if (hasReal) {
       if (pose === 'ko') {
@@ -946,6 +964,12 @@ function drawKofSprite(id, x, y, face, state, st, o) {
       } else if (id === 'uzero') {
         // ULTRAMAN ZERO: Pose gagah ksatria cahaya M78!
         tOy = -wEase * 2.5; tSy = 1.02 + Math.sin(t * 1.0) * 0.02; tSx = 1.0;
+      } else if (id === 'mas_rusdi') {
+        // MAS RUSDI: Angkat gelas segar penuh kemenangan & goyangan santuy!
+        tRot = -0.025 * wEase + Math.sin(t * 0.9) * 0.02; tOy = -wEase * 2.0; tSy = 1.02 + Math.sin(t * 0.85) * 0.02;
+      } else if (id === 'si_imut') {
+        // SI IMUT: Kuncir dua berayun imut sambil memamerkan Buku Hitam Ngawi!
+        tRot = 0.028 * wEase * Math.sin(t * 1.05); tOy = -wEase * 2.4; tSy = 1.02 + Math.sin(t * 1.15) * 0.022;
       } else {
         // Pak Jawara: dada membusung tertawa gagah berirama
         const laugh = Math.sin((st - 10) * 0.24);
@@ -1089,6 +1113,20 @@ function drawKofSprite(id, x, y, face, state, st, o) {
           const px = Math.sin(tick * 0.15 + i * 1.7) * 26;
           G.fillStyle = i % 2 ? '#ff4818' : '#ffe458';
           G.fillRect(px - 2, py - 2, 4, 4);
+        }
+      } else if (id === 'mas_rusdi') {
+        for (let i = 0; i < 4; i++) {
+          const py = -((tick * 1.3 + i * 21) % Math.round(dh));
+          const px = Math.sin(tick * 0.12 + i * 1.9) * 22;
+          G.fillStyle = i % 2 ? '#ffd438' : '#58d8ff';
+          G.fillRect(px - 2, py - 2, 3.6, 3.6);
+        }
+      } else if (id === 'si_imut') {
+        for (let i = 0; i < 4; i++) {
+          const py = -((tick * 1.4 + i * 20) % Math.round(dh));
+          const px = Math.cos(tick * 0.14 + i * 1.6) * 22;
+          G.fillStyle = i % 2 ? '#ff62b8' : '#38e878';
+          G.fillRect(px - 2, py - 2, 3.5, 3.5);
         }
       }
     } else if (state === 'charge') {
