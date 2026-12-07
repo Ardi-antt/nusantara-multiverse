@@ -39,6 +39,115 @@ function _rGrad(x, y, r0, r1, stops) {
   return gr;
 }
 
+// ===== PRE-BAKED SPRITE PARTIKEL ARENA 32-BIT HD (Salju Kristal, Daun, Sakura, Teratai, Bara Api, Kunang-Kunang, Plasma, Kabut!) =====
+const StageParticles = {};
+(function buildStageParticles() {
+  if (typeof document === 'undefined' || !document.createElement) return;
+  function mk(sz, fn) {
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const g = c.getContext && c.getContext('2d');
+    if (!g || !g.beginPath) return c;
+    fn(g, sz * 0.5);
+    return c;
+  }
+  function rad(g, cx, cy, r0, r1, stops) {
+    const gr = g.createRadialGradient && g.createRadialGradient(cx, cy, r0, cx, cy, r1);
+    if (!gr || !gr.addColorStop) return stops[0][1];
+    for (const [p, col] of stops) gr.addColorStop(p, col);
+    return gr;
+  }
+  // 1. Kristal Salju 6-Sisi (Midgard)
+  StageParticles.snow = mk(24, (g, c) => {
+    g.fillStyle = rad(g, c, c, 1, c, [[0, 'rgba(255,255,255,0.95)'], [0.45, 'rgba(180,238,255,0.55)'], [1, 'rgba(140,220,255,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.4; g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const a = i * (Math.PI / 3);
+      g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * 8.5, c + Math.sin(a) * 8.5); g.stroke();
+    }
+  });
+  // 2. Daun Konoha Melengkung + Tulang Daun
+  StageParticles.leaf_green = mk(24, (g, c) => {
+    g.translate(c, c);
+    g.fillStyle = '#5ee872';
+    g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -6.5, 9, 0); g.quadraticCurveTo(0, 6.5, -9, 0); g.closePath(); g.fill();
+    g.fillStyle = '#a8ff9e';
+    g.beginPath(); g.moveTo(-6, -1); g.quadraticCurveTo(0, -4.5, 6, -1); g.quadraticCurveTo(0, -1, -6, -1); g.closePath(); g.fill();
+    g.strokeStyle = '#1b6c30'; g.lineWidth = 1.0;
+    g.beginPath(); g.moveTo(-8, 0); g.lineTo(8, 0); g.stroke();
+  });
+  // 3. Kelopak Sakura (Konoha)
+  StageParticles.sakura = mk(22, (g, c) => {
+    g.translate(c, c);
+    g.fillStyle = '#ffb8d4';
+    g.beginPath(); g.moveTo(-7, 0); g.quadraticCurveTo(-2, -6, 7, -2); g.lineTo(4.5, 0); g.lineTo(7, 2); g.quadraticCurveTo(-2, 6, -7, 0); g.closePath(); g.fill();
+    g.fillStyle = '#fff0f6';
+    g.beginPath(); g.ellipse(-1, -1, 3.5, 1.8, -0.2, 0, Math.PI * 2); g.fill();
+  });
+  // 4. Kelopak Kamboja Putih-Emas (Bali)
+  StageParticles.kamboja = mk(22, (g, c) => {
+    g.translate(c, c);
+    g.fillStyle = '#fffdf0';
+    g.beginPath(); g.ellipse(0, 0, 7.5, 4.2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffd43b';
+    g.beginPath(); g.ellipse(-3, 0, 3.2, 2.2, 0, 0, Math.PI * 2); g.fill();
+  });
+  // 5. Kelopak Teratai Putih-Emas (Padepokan PSHT)
+  StageParticles.lotus = mk(24, (g, c) => {
+    g.translate(c, c);
+    g.fillStyle = '#fff8e8';
+    g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(0, -6, 8, 0); g.quadraticCurveTo(0, 6, -8, 0); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,212,96,0.75)';
+    g.beginPath(); g.ellipse(-2.5, 0, 3.5, 2.0, 0, 0, Math.PI * 2); g.fill();
+  });
+  // 6. Bara Api Berpijar + Ekor Cahaya (Marvel War, Borobudur, Satria, Bromo)
+  StageParticles.ember = mk(24, (g, c) => {
+    g.fillStyle = rad(g, c, c, 1, c, [[0, 'rgba(255,255,235,1)'], [0.28, 'rgba(255,204,64,0.92)'], [0.62, 'rgba(255,88,24,0.45)'], [1, 'rgba(255,40,0,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+  });
+  // 7. Kunang-Kunang / Cahaya Emas Berpendar (Padepokan, Candi, Alun, IKN)
+  StageParticles.firefly = mk(24, (g, c) => {
+    g.fillStyle = rad(g, c, c, 1, c, [[0, 'rgba(255,255,240,1)'], [0.3, 'rgba(255,232,102,0.85)'], [0.65, 'rgba(255,180,48,0.28)'], [1, 'rgba(255,160,20,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+  });
+  // 8. Bintang Plasma Zamrud (Nebula M78 & Kastil Latveria)
+  StageParticles.plasma_green = mk(26, (g, c) => {
+    g.fillStyle = rad(g, c, c, 1, c, [[0, 'rgba(255,255,255,1)'], [0.28, 'rgba(110,255,205,0.88)'], [0.62, 'rgba(32,224,148,0.32)'], [1, 'rgba(16,180,110,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.fillRect(c - 7, c - 0.8, 14, 1.6); g.fillRect(c - 0.8, c - 7, 1.6, 14);
+  });
+  // 9. Kilau Bintang Cyan & Magenta (Skywall & IKN)
+  StageParticles.cyan_star = mk(24, (g, c) => {
+    g.fillStyle = rad(g, c, c, 1, c, [[0, 'rgba(255,255,255,1)'], [0.32, 'rgba(88,236,255,0.86)'], [0.7, 'rgba(32,168,255,0.25)'], [1, 'rgba(0,120,255,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(c - 6, c - 0.7, 12, 1.4); g.fillRect(c - 0.7, c - 6, 1.4, 12);
+  });
+  StageParticles.magenta_star = mk(24, (g, c) => {
+    g.fillStyle = rad(g, c, c, 1, c, [[0, 'rgba(255,255,255,1)'], [0.32, 'rgba(255,88,204,0.86)'], [0.7, 'rgba(200,32,255,0.25)'], [1, 'rgba(160,0,220,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(c - 6, c - 0.7, 12, 1.4); g.fillRect(c - 0.7, c - 6, 1.4, 12);
+  });
+  // 10. Gumpalan Kabut / Asap Halus (Bromo, Bali, Awan)
+  StageParticles.mist = mk(36, (g, c) => {
+    g.fillStyle = rad(g, c, c, 2, c, [[0, 'rgba(255,250,244,0.52)'], [0.55, 'rgba(236,242,255,0.22)'], [1, 'rgba(220,232,255,0)']]);
+    g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+  });
+})();
+
+function drawStagePart(kind, x, y, sz, rot, alpha, additive) {
+  const sp = StageParticles[kind];
+  if (!sp || !sp.width) return;
+  G.save();
+  if (additive) G.globalCompositeOperation = 'lighter';
+  if (alpha != null) G.globalAlpha = alpha;
+  G.translate(Math.round(x), Math.round(y));
+  if (rot) G.rotate(rot);
+  G.imageSmoothingEnabled = true;
+  G.drawImage(sp, -sz * 0.5, -sz * 0.5, sz, sz);
+  G.restore();
+}
+
 function resolveStageKey(name) {
   return (name === 'keraton') ? 'ikn' : (name === 'halaman') ? 'alun' : (name === 'marmer') ? 'bali' : (name === 'sunset') ? 'candi' : (name || 'ikn');
 }
@@ -80,31 +189,35 @@ function drawArcadeStage(name, opts) {
       }
       G.restore();
     };
-    const drawClouds = (col, cnt, yBase, spd) => {
-      G.fillStyle = col;
+    const drawClouds = (cnt, yBase, spd, alpha) => {
       for (let i = 0; i < cnt; i++) {
-        const cx = ((i * 155 + tick * spd + panPx * 0.35) % (W + 140)) - 70;
+        const cx = ((i * 155 + tick * spd + panPx * 0.35) % (W + 150)) - 75;
         const cy = yBase + (i % 2) * 14 + Math.sin(tick * 0.02 + i) * 2.5;
-        G.beginPath(); G.ellipse(cx, cy, 44 + (i % 3) * 12, 9 + (i % 2) * 4, 0, 0, Math.PI * 2); G.fill();
+        const w = 88 + (i % 3) * 24, h = 24 + (i % 2) * 8;
+        const sp = StageParticles.mist;
+        if (sp && sp.width) {
+          G.save(); G.globalAlpha = alpha || 0.38;
+          G.drawImage(sp, Math.round(cx - w * 0.5), Math.round(cy - h * 0.5), w, h);
+          G.restore();
+        }
       }
     };
 
     if (key === 'alun') {
-      drawClouds('rgba(255,250,240,0.16)', mobFx ? 3 : 4, 30, 0.22);
+      drawClouds(mobFx ? 3 : 4, 30, 0.22, 0.36);
       drawSunbeams(sx + sw * 0.5, 'rgba(255,232,140,{a})', mobFx ? 2 : 3, 92);
       const mx = sx + sw * 0.5;
-      const glow = 0.32 + Math.sin(tick * 0.14) * 0.18;
+      const glow = 0.34 + Math.sin(tick * 0.14) * 0.18;
       G.fillStyle = _rGrad(mx, 28, 2, 28, [[0, `rgba(255,244,160,${glow})`], [1, 'rgba(255,190,40,0)']]);
       G.beginPath(); G.arc(mx, 28, 28, 0, Math.PI * 2); G.fill();
-      // Kilatan burung/lampu kota halus melintas
-      for (let i = 0; i < (mobFx ? 3 : 5); i++) {
-        const bx = ((tick * 0.85 + i * 118) % (W + 40)) - 20;
-        const by = 46 + (i % 3) * 14 + Math.sin(tick * 0.16 + i * 2) * 3;
-        G.fillStyle = 'rgba(255,248,220,0.48)';
-        G.fillRect(Math.round(bx), Math.round(by), 3, 1.2);
+      for (let i = 0; i < (mobFx ? 4 : 7); i++) {
+        const px = ((i * 86 + Math.sin(tick * 0.04 + i) * 14) % W);
+        const py = 186 - ((tick * 0.38 + i * 28) % 120);
+        const al = 0.45 + Math.sin(tick * 0.12 + i * 1.9) * 0.35;
+        drawStagePart('firefly', px, py, 7 + (i % 3) * 2, 0, al, true);
       }
     } else if (key === 'ikn') {
-      drawClouds('rgba(200,240,255,0.14)', mobFx ? 3 : 4, 28, 0.26);
+      drawClouds(mobFx ? 3 : 4, 28, 0.26, 0.32);
       // Sorot lampu panggung futuristik Istana Garuda menyapu langit!
       G.save(); G.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 2; i++) {
@@ -114,86 +227,78 @@ function drawArcadeStage(name, opts) {
         G.beginPath(); G.moveTo(baseX - 6, 175); G.lineTo(baseX + 6, 175); G.lineTo(baseX + sway + 34, 0); G.lineTo(baseX + sway - 34, 0); G.closePath(); G.fill();
       }
       G.restore();
-      for (let i = 0; i < (mobFx ? 5 : 9); i++) {
-        const px = Math.round(((i * 64 + Math.sin(tick * 0.03 + i) * 14) % W));
-        const py = Math.round(200 - ((tick * 0.45 + i * 26) % 150));
-        G.fillStyle = i % 2 ? 'rgba(110,238,255,0.68)' : 'rgba(255,224,110,0.65)';
-        G.fillRect(px, py, 2, 2);
+      for (let i = 0; i < (mobFx ? 6 : 10); i++) {
+        const px = ((i * 58 + Math.sin(tick * 0.03 + i) * 16) % W);
+        const py = 204 - ((tick * 0.48 + i * 24) % 156);
+        const al = 0.52 + Math.sin(tick * 0.14 + i) * 0.32;
+        drawStagePart(i % 2 ? 'cyan_star' : 'firefly', px, py, 8 + (i % 3) * 2.5, tick * 0.04 + i, al, true);
       }
     } else if (key === 'bromo') {
-      drawClouds('rgba(255,228,200,0.15)', mobFx ? 3 : 4, 34, 0.18);
+      drawClouds(mobFx ? 3 : 4, 34, 0.18, 0.42);
       drawSunbeams(sx + sw * 0.25, 'rgba(255,196,120,{a})', mobFx ? 2 : 3, 86);
       const kx = sx + Math.round(sw * 0.67);
-      for (let i = 0; i < (mobFx ? 5 : 7); i++) {
-        const p = ((tick * 0.0075 + i / 7) % 1);
-        G.fillStyle = `rgba(255,244,230,${(1 - p) * 0.26})`;
-        G.beginPath(); G.arc(kx + Math.sin(tick * 0.03 + i * 2) * 12 + p * 32, 108 - p * 68, 7 + p * 20, 0, Math.PI * 2); G.fill();
+      for (let i = 0; i < (mobFx ? 5 : 8); i++) {
+        const p = ((tick * 0.0075 + i / 8) % 1);
+        const sz = 20 + p * 46;
+        drawStagePart('mist', kx + Math.sin(tick * 0.03 + i * 2) * 12 + p * 34, 112 - p * 72, sz, i, (1 - p) * 0.56, false);
       }
-      // Lapisan kabut lembah mengalir perlahan
-      G.fillStyle = 'rgba(220,235,255,0.10)';
       for (let i = 0; i < 3; i++) {
         const mx = ((i * 190 + tick * 0.35) % (W + 180)) - 90;
-        G.beginPath(); G.ellipse(mx, 168 + i * 8, 74, 10, 0, 0, Math.PI * 2); G.fill();
+        const sp = StageParticles.mist;
+        if (sp && sp.width) { G.save(); G.globalAlpha = 0.28; G.drawImage(sp, mx - 78, 152 + i * 7, 156, 26); G.restore(); }
+      }
+      for (let i = 0; i < (mobFx ? 4 : 7); i++) {
+        const ex = ((i * 78 + tick * 0.45) % W);
+        const ey = 196 - ((tick * 0.52 + i * 26) % 130);
+        drawStagePart('ember', ex, ey, 6 + (i % 3) * 2, 0, 0.65, true);
       }
     } else if (key === 'bali') {
       drawSunbeams(sx + sw * 0.52, 'rgba(255,178,96,{a})', mobFx ? 2 : 3, 104);
-      // Kelopak kamboja berputar + asap dupa halus
-      for (let i = 0; i < (mobFx ? 7 : 12); i++) {
-        const px = ((i * 58 + tick * 0.52) % (W + 24)) - 12;
-        const py = ((i * 33 + tick * 0.36 + Math.sin(tick * 0.07 + i) * 9) % 210) + 12;
-        G.save(); G.translate(px, py); G.rotate(tick * 0.08 + i);
-        G.fillStyle = i % 3 === 0 ? 'rgba(255,220,96,0.88)' : 'rgba(255,252,232,0.88)';
-        G.fillRect(-1.8, -1.0, 3.6, 2.0); G.restore();
+      // Kelopak kamboja putih-emas melayang & berputar alami!
+      for (let i = 0; i < (mobFx ? 8 : 13); i++) {
+        const px = ((i * 54 + tick * 0.52 + Math.sin(tick * 0.05 + i) * 10) % (W + 24)) - 12;
+        const py = ((i * 31 + tick * 0.38 + Math.cos(tick * 0.06 + i) * 8) % 214) + 8;
+        const sz = 7.5 + (i % 3) * 2.2;
+        drawStagePart('kamboja', px, py, sz, tick * 0.07 + i * 1.4, 0.86, false);
       }
     } else if (key === 'candi') {
       drawSunbeams(sx + sw * 0.5, 'rgba(255,156,88,{a})', mobFx ? 2 : 3, 98);
       for (const frac of [0.203, 0.805]) {
         const tx = Math.round(sx + sw * frac);
         const flk = Math.sin(tick * 0.38 + tx) * 3;
-        const pulse = 0.38 + Math.sin(tick * 0.32 + tx) * 0.16;
-        G.fillStyle = _rGrad(tx, 156, 2, 28, [[0, `rgba(255,204,88,${pulse})`], [1, 'rgba(255,110,20,0)']]);
-        G.beginPath(); G.arc(tx, 156, 28, 0, Math.PI * 2); G.fill();
-        // Lidah api obor hidup
-        G.fillStyle = 'rgba(255,232,110,0.88)';
-        G.beginPath(); G.moveTo(tx - 3.5, 158); G.lineTo(tx + flk * 0.4, 146 - Math.abs(flk)); G.lineTo(tx + 3.5, 158); G.closePath(); G.fill();
+        const pulse = 0.40 + Math.sin(tick * 0.32 + tx) * 0.16;
+        G.fillStyle = _rGrad(tx, 156, 2, 30, [[0, `rgba(255,204,88,${pulse})`], [1, 'rgba(255,110,20,0)']]);
+        G.beginPath(); G.arc(tx, 156, 30, 0, Math.PI * 2); G.fill();
+        drawStagePart('ember', tx + flk * 0.3, 150 - Math.abs(flk) * 0.6, 15 + Math.abs(flk), 0, 0.92, true);
       }
-      for (let i = 0; i < (mobFx ? 5 : 9); i++) {
-        const fx = ((i * 72 + Math.sin(tick * 0.05 + i) * 16) % W);
-        const fy = 198 - ((tick * 0.42 + i * 24) % 116);
-        G.fillStyle = i % 2 ? 'rgba(255,226,112,0.85)' : 'rgba(255,124,48,0.78)';
-        G.fillRect(Math.round(fx), Math.round(fy), 2.2, 2.2);
+      for (let i = 0; i < (mobFx ? 6 : 11); i++) {
+        const fx = ((i * 64 + Math.sin(tick * 0.05 + i) * 18) % W);
+        const fy = 204 - ((tick * 0.44 + i * 22) % 128);
+        const al = 0.52 + Math.sin(tick * 0.14 + i * 2) * 0.35;
+        drawStagePart(i % 2 ? 'firefly' : 'ember', fx, fy, 7.5 + (i % 3) * 2.5, 0, al, true);
       }
     } else if (key === 'konoha') {
-      drawClouds('rgba(255,248,236,0.14)', mobFx ? 2 : 3, 26, 0.24);
-      // Daun Konoha tertiup angin & uap panas ramen Ichiraku!
-      for (let i = 0; i < (mobFx ? 8 : 13); i++) {
-        const lx = ((i * 58 + tick * 0.78) % (W + 24)) - 12;
-        const ly = ((i * 35 + tick * 0.42 + Math.sin(tick * 0.08 + i) * 10) % 210) + 12;
-        G.save(); G.translate(lx, ly); G.rotate(tick * 0.1 + i);
-        G.fillStyle = i % 3 === 0 ? 'rgba(255,176,204,0.85)' : (i % 2 ? 'rgba(130,238,112,0.88)' : 'rgba(255,174,72,0.85)');
-        G.fillRect(-2.0, -1.0, 4.0, 2.0); G.restore();
+      drawClouds(mobFx ? 2 : 3, 26, 0.24, 0.34);
+      // Daun Konoha hijau & kelopak sakura merah muda tertiup angin melayang!
+      for (let i = 0; i < (mobFx ? 9 : 15); i++) {
+        const lx = ((i * 52 + tick * (0.72 + (i % 3) * 0.14)) % (W + 28)) - 14;
+        const ly = ((i * 33 + tick * 0.44 + Math.sin(tick * 0.07 + i) * 11) % 216) + 8;
+        const sz = 7.5 + (i % 3) * 2.5;
+        drawStagePart(i % 3 === 0 ? 'sakura' : 'leaf_green', lx, ly, sz, tick * 0.08 + i * 1.3, 0.88, false);
       }
       const rx = sx + sw * 0.92;
       const glow = 0.28 + Math.sin(tick * 0.16) * 0.12;
       G.fillStyle = _rGrad(rx, 146, 2, 28, [[0, `rgba(255,212,110,${glow})`], [1, 'rgba(255,150,40,0)']]);
       G.beginPath(); G.arc(rx, 146, 28, 0, Math.PI * 2); G.fill();
     } else if (key === 'marvel_war') {
-      // PORTAL EMAS ENDGAME BERPUTAR HIDUP + PETIR ZAMRUD KASTIL LATVERIA + HUJAN BARA PERANG!
+      // PORTAL EMAS ENDGAME BERPUTAR HIDUP + PERCIKAN API BERSINAR + PETIR ZAMRUD KASTIL LATVERIA!
       const px0 = sx + sw * 0.65, py0 = 118;
-      const pg = 0.28 + Math.sin(tick * 0.18) * 0.12;
+      const pg = 0.30 + Math.sin(tick * 0.18) * 0.12;
       G.save(); G.globalCompositeOperation = 'lighter';
-      G.fillStyle = _rGrad(px0, py0, 4, 40, [[0, `rgba(255,212,84,${pg})`], [1, 'rgba(255,112,24,0)']]);
-      G.beginPath(); G.arc(px0, py0, 40, 0, Math.PI * 2); G.fill();
-      // Cincin percikan api Sling Ring berputar 60 FPS!
-      G.strokeStyle = 'rgba(255,204,64,0.62)'; G.lineWidth = 2.0;
+      G.fillStyle = _rGrad(px0, py0, 4, 42, [[0, `rgba(255,212,84,${pg})`], [1, 'rgba(255,112,24,0)']]);
+      G.beginPath(); G.arc(px0, py0, 42, 0, Math.PI * 2); G.fill();
+      G.strokeStyle = 'rgba(255,204,64,0.58)'; G.lineWidth = 2.0;
       G.beginPath(); G.ellipse(px0, py0, 22 + Math.sin(tick * 0.2) * 1.5, 28, 0, tick * 0.14, tick * 0.14 + 4.8); G.stroke();
-      for (let i = 0; i < (mobFx ? 5 : 8); i++) {
-        const a = tick * 0.16 + i * (Math.PI * 2 / (mobFx ? 5 : 8));
-        const spx = px0 + Math.cos(a) * 24, spy = py0 + Math.sin(a) * 29;
-        G.fillStyle = i % 2 ? '#fff098' : '#ff8818';
-        G.fillRect(Math.round(spx), Math.round(spy), 2.5, 2.5);
-      }
-      // Pendar & kilat zamrud Kastil Latveria
       const lx0 = sx + sw * 0.82, ly0 = 74;
       G.fillStyle = _rGrad(lx0, ly0, 4, 34, [[0, `rgba(56,255,148,${pg * 0.92})`], [1, 'rgba(16,180,96,0)']]);
       G.beginPath(); G.arc(lx0, ly0, 34, 0, Math.PI * 2); G.fill();
@@ -202,14 +307,19 @@ function drawArcadeStage(name, opts) {
         G.beginPath(); G.moveTo(lx0, 0); G.lineTo(lx0 - 6, 36); G.lineTo(lx0 + 4, 54); G.lineTo(lx0, ly0); G.stroke();
       }
       G.restore();
-      for (let i = 0; i < (mobFx ? 7 : 12); i++) {
-        const ex = Math.round(((i * 62 + tick * 0.85) % (W + 16)) - 8);
-        const ey = Math.round(210 - ((tick * 0.65 + i * 24) % 135));
-        G.fillStyle = i % 3 === 0 ? 'rgba(92,255,164,0.78)' : (i % 2 ? 'rgba(255,204,68,0.86)' : 'rgba(255,96,36,0.80)');
-        G.fillRect(ex, ey, 2.4, 2.4);
+      // Percikan bara menyala di sekeliling portal Sling Ring!
+      const ringN = mobFx ? 5 : 8;
+      for (let i = 0; i < ringN; i++) {
+        const a = tick * 0.16 + i * (Math.PI * 2 / ringN);
+        drawStagePart('ember', px0 + Math.cos(a) * 24, py0 + Math.sin(a) * 29, 7.5, a, 0.92, true);
+      }
+      // Hujan bara api perang & percikan energi zamrud Latveria!
+      for (let i = 0; i < (mobFx ? 8 : 14); i++) {
+        const ex = ((i * 58 + tick * 0.88) % (W + 20)) - 10;
+        const ey = 216 - ((tick * 0.68 + i * 22) % 148);
+        drawStagePart(i % 4 === 0 ? 'plasma_green' : 'ember', ex, ey, 7 + (i % 3) * 2.5, 0, 0.85, true);
       }
     } else if (key === 'skywall') {
-      // Aurora tirai dimensi magenta-cyan bergelombang hidup + sinyal energi menara!
       G.save(); G.globalCompositeOperation = 'lighter';
       for (let i = 0; i < (mobFx ? 4 : 6); i++) {
         const ax = sx + sw * (0.14 + i * 0.15) + Math.sin(tick * 0.04 + i) * 8;
@@ -220,9 +330,13 @@ function drawArcadeStage(name, opts) {
       const scanY = (tick * 1.6) % 180;
       G.fillStyle = 'rgba(110,236,255,0.14)'; G.fillRect(0, scanY, W, 2.5);
       G.restore();
+      for (let i = 0; i < (mobFx ? 6 : 10); i++) {
+        const dx = ((i * 62 + Math.sin(tick * 0.04 + i) * 14) % W);
+        const dy = 204 - ((tick * 0.52 + i * 24) % 162);
+        drawStagePart(i % 2 ? 'magenta_star' : 'cyan_star', dx, dy, 8.5 + (i % 3) * 2, tick * 0.05 + i, 0.80, true);
+      }
     } else if (key === 'satria_city') {
       drawSunbeams(sx + sw * 0.5, 'rgba(255,96,48,{a})', mobFx ? 2 : 3, 94);
-      // Cincin gelombang Power Stone Merah-Emas memancar dari puncak menara!
       const cx = sx + sw * 0.50;
       const g = 0.34 + Math.sin(tick * 0.16) * 0.15;
       G.save(); G.globalCompositeOperation = 'lighter';
@@ -232,8 +346,12 @@ function drawArcadeStage(name, opts) {
       G.strokeStyle = `rgba(255,168,72,${(1 - rp) * 0.58})`; G.lineWidth = 1.8;
       G.beginPath(); G.arc(cx, 44, 12 + rp * 54, 0, Math.PI * 2); G.stroke();
       G.restore();
+      for (let i = 0; i < (mobFx ? 6 : 10); i++) {
+        const px = ((i * 64 + tick * 0.55) % W);
+        const py = 206 - ((tick * 0.58 + i * 24) % 156);
+        drawStagePart(i % 2 ? 'ember' : 'firefly', px, py, 8 + (i % 3) * 2.2, 0, 0.82, true);
+      }
     } else if (key === 'nebula_m78') {
-      // Sinar berputar Menara Plasma Spark M78 + hujan cahaya bintang kosmik!
       const cx = sx + sw * 0.50;
       const g = 0.38 + Math.sin(tick * 0.14) * 0.15;
       G.save(); G.globalCompositeOperation = 'lighter';
@@ -245,14 +363,14 @@ function drawArcadeStage(name, opts) {
         G.beginPath(); G.moveTo(cx, 40); G.lineTo(cx + Math.cos(ang) * 180, 40 + Math.sin(ang) * 120); G.stroke();
       }
       G.restore();
-      for (let i = 0; i < (mobFx ? 7 : 12); i++) {
-        const mx = Math.round(((i * 54 + Math.sin(tick * 0.04 + i) * 16) % W));
-        const my = Math.round(204 - ((tick * 0.55 + i * 20) % 175));
-        G.fillStyle = i % 2 ? 'rgba(136,255,220,0.88)' : 'rgba(255,255,255,0.82)';
-        G.fillRect(mx, my, 2.2, 2.2);
+      for (let i = 0; i < (mobFx ? 8 : 14); i++) {
+        const mx = ((i * 48 + Math.sin(tick * 0.04 + i) * 16) % W);
+        const my = 208 - ((tick * 0.56 + i * 19) % 180);
+        const al = 0.55 + Math.sin(tick * 0.12 + i * 1.5) * 0.35;
+        drawStagePart(i % 3 === 0 ? 'cyan_star' : 'plasma_green', mx, my, 8.5 + (i % 3) * 2.8, tick * 0.04 + i, al, true);
       }
     } else if (key === 'midgard') {
-      // TIRAI AURORA NORDIK BERGELOMBANG + SALJU MULTI-DEPTH + TUNGKU API OLYMPUS!
+      // TIRAI AURORA NORDIK BERGELOMBANG + KRISTAL SALJU 6-SISI BERPUTAR + BARA OLYMPUS!
       G.save(); G.globalCompositeOperation = 'lighter';
       for (let i = 0; i < (mobFx ? 3 : 5); i++) {
         const ax = sx + sw * (0.14 + i * 0.14) + Math.sin(tick * 0.03 + i) * 16;
@@ -261,17 +379,17 @@ function drawArcadeStage(name, opts) {
         G.beginPath(); G.ellipse(ax, 42, 54, 24, -0.15, 0, Math.PI * 2); G.fill();
       }
       const fx0 = sx + sw * 0.92;
-      const fg = 0.30 + Math.sin(tick * 0.30) * 0.14;
+      const fg = 0.32 + Math.sin(tick * 0.30) * 0.14;
       G.fillStyle = _rGrad(fx0, 140, 3, 32, [[0, `rgba(255,178,56,${fg})`], [1, 'rgba(255,88,18,0)']]);
       G.beginPath(); G.arc(fx0, 140, 32, 0, Math.PI * 2); G.fill();
       G.restore();
-      G.fillStyle = 'rgba(232,248,255,0.86)';
-      for (let i = 0; i < (mobFx ? 10 : 18); i++) {
-        const spd = i % 2 ? 0.65 : 0.42;
-        const fx = Math.round(((i * 42 + tick * (spd * 0.9) + Math.sin(tick * 0.05 + i) * 12) % (W + 16)) - 8);
-        const fy = Math.round(((i * 27 + tick * spd) % 224));
-        const sz = i % 3 === 0 ? 2.5 : 1.8;
-        G.fillRect(fx, fy, sz, sz);
+      drawStagePart('ember', fx0 + Math.sin(tick * 0.25) * 3, 134, 14, 0, 0.85, true);
+      for (let i = 0; i < (mobFx ? 11 : 20); i++) {
+        const spd = 0.42 + (i % 3) * 0.18;
+        const fx = ((i * 38 + tick * (spd * 0.95) + Math.sin(tick * 0.05 + i) * 14) % (W + 20)) - 10;
+        const fy = ((i * 25 + tick * spd) % 230);
+        const sz = 5.5 + (i % 3) * 2.6;
+        drawStagePart('snow', fx, fy, sz, tick * 0.05 + i, 0.78 + (i % 2) * 0.16, true);
       }
     } else if (key === 'padepokan') {
       drawSunbeams(sx + sw * 0.5, 'rgba(255,212,110,{a})', mobFx ? 2 : 3, 108);
@@ -282,12 +400,12 @@ function drawArcadeStage(name, opts) {
         G.fillStyle = _rGrad(lx, ly, 2, 30, [[0, `rgba(255,214,98,${pulse})`], [1, 'rgba(255,120,24,0)']]);
         G.beginPath(); G.arc(lx, ly, 30, 0, Math.PI * 2); G.fill();
       }
-      // Kelopak teratai & kunang-kunang senja berayun lembut
-      for (let i = 0; i < (mobFx ? 6 : 10); i++) {
-        const ex = Math.round(((i * 68 + tick * 0.40 + Math.sin(tick * 0.06 + i) * 14) % W));
-        const ey = Math.round(202 - ((tick * 0.42 + i * 24) % 116));
-        G.fillStyle = i % 3 === 0 ? 'rgba(255,250,240,0.88)' : (i % 2 ? 'rgba(255,232,120,0.88)' : 'rgba(255,164,64,0.82)');
-        G.fillRect(ex, ey, 2.4, 2.4);
+      // Kelopak teratai putih-emas & kunang-kunang senja bersinar lembut!
+      for (let i = 0; i < (mobFx ? 7 : 12); i++) {
+        const ex = ((i * 58 + tick * 0.42 + Math.sin(tick * 0.06 + i) * 14) % W);
+        const ey = 208 - ((tick * 0.44 + i * 22) % 124);
+        const isLotus = i % 3 === 0;
+        drawStagePart(isLotus ? 'lotus' : 'firefly', ex, ey, isLotus ? 9.5 : 8.0, isLotus ? tick * 0.07 + i : 0, 0.85, !isLotus);
       }
     }
   } else {
@@ -303,42 +421,37 @@ function drawArcadeStage(name, opts) {
 }
 
 function drawStageForeground(name, opts) {
-  // Lapisan kedalaman parallax depan (daun/salju/bara/partikel cahaya melintas lebih cepat dari latar -> efek video 2.5D hidup!)
+  // Lapisan kedalaman parallax depan memakai sprite partikel HD bercahaya (1.45x kecepatan kamera -> depth-of-field hidup!)
   opts = opts || {};
   const key = resolveStageKey(name);
   const panPx = getStagePanPx(opts.camX || 0) * 1.45;
   const mobFx = typeof isMobileUI === 'function' && isMobileUI();
   const cnt = mobFx ? 3 : 6;
-  G.save();
   if (key === 'midgard') {
-    G.fillStyle = 'rgba(235,250,255,0.52)';
     for (let i = 0; i < cnt; i++) {
       const x = ((i * 110 + tick * 1.45 + panPx) % (W + 40) + W + 40) % (W + 40) - 20;
       const y = ((i * 49 + tick * 1.15) % H);
-      G.fillRect(Math.round(x), Math.round(y), 3.2, 3.2);
+      drawStagePart('snow', x, y, 11 + (i % 2) * 3, tick * 0.08 + i, 0.72, true);
     }
   } else if (key === 'konoha' || key === 'bali' || key === 'padepokan') {
-    const col = key === 'konoha' ? 'rgba(138,242,118,0.58)' : (key === 'bali' ? 'rgba(255,246,210,0.55)' : 'rgba(255,232,140,0.58)');
-    G.fillStyle = col;
+    const kind = key === 'konoha' ? 'leaf_green' : (key === 'bali' ? 'kamboja' : 'lotus');
     for (let i = 0; i < cnt; i++) {
       const x = ((i * 124 + tick * 1.35 + panPx) % (W + 40) + W + 40) % (W + 40) - 20;
       const y = ((i * 53 + tick * 0.75 + Math.sin(tick * 0.08 + i) * 12) % (H - 20)) + 10;
-      G.beginPath(); G.ellipse(x, y, 3.6, 1.7, tick * 0.09 + i, 0, Math.PI * 2); G.fill();
+      drawStagePart(key === 'konoha' && i % 2 === 0 ? 'sakura' : kind, x, y, 12 + (i % 2) * 3, tick * 0.09 + i, 0.74, false);
     }
   } else if (key === 'marvel_war' || key === 'candi' || key === 'bromo' || key === 'satria_city') {
     for (let i = 0; i < cnt; i++) {
       const x = ((i * 108 + tick * 1.1 + panPx) % (W + 40) + W + 40) % (W + 40) - 20;
       const y = H - ((tick * 1.2 + i * 44) % H);
-      G.fillStyle = i % 2 ? 'rgba(255,198,68,0.56)' : 'rgba(255,98,38,0.52)';
-      G.fillRect(Math.round(x), Math.round(y), 2.8, 2.8);
+      drawStagePart(key === 'marvel_war' && i % 3 === 0 ? 'plasma_green' : 'ember', x, y, 11 + (i % 2) * 3, 0, 0.72, true);
     }
   } else if (key === 'nebula_m78' || key === 'skywall' || key === 'ikn') {
     for (let i = 0; i < cnt; i++) {
       const x = ((i * 116 + tick * 0.9 + panPx) % (W + 40) + W + 40) % (W + 40) - 20;
       const y = H - ((tick * 0.95 + i * 48) % H);
-      G.fillStyle = key === 'skywall' ? (i % 2 ? 'rgba(255,88,200,0.48)' : 'rgba(88,236,255,0.48)') : 'rgba(136,255,228,0.50)';
-      G.fillRect(Math.round(x), Math.round(y), 2.6, 2.6);
+      const kind = key === 'skywall' ? (i % 2 ? 'magenta_star' : 'cyan_star') : (key === 'nebula_m78' ? 'plasma_green' : 'cyan_star');
+      drawStagePart(kind, x, y, 11 + (i % 2) * 3, tick * 0.06 + i, 0.68, true);
     }
   }
-  G.restore();
 }
