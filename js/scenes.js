@@ -1175,7 +1175,6 @@ function OnlineSelectScene() {
         if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 7 && mouse.y <= 27) { if (typeof setNameInputUI === 'function') setNameInputUI(false); if (typeof closeFriendsUI === 'function') closeFriendsUI(); sfx('select'); Net.close(); go(MenuScene()); return; }
         // Pill Username + ID di header kiri (x:63..184, y:7..27) -> Ganti Username
         if (mouse.x >= 63 && mouse.x <= 184 && mouse.y >= 7 && mouse.y <= 27) { openNamePrompt(); sfx('select'); return; }
-        if (mouse.x >= 406 && mouse.x <= 466 && mouse.y >= 42 && mouse.y <= 57) { pickSel(rndi(0, ids.length - 1)); return; }
         if (mouse.x >= 18 && mouse.x <= 150 && mouse.y >= 237 && mouse.y <= 254) { showMoves = true; sfx('ok'); return; }
         for (let i = 0; i < ids.length; i++) {
           const r = cellRect(i);
@@ -1271,8 +1270,6 @@ function OnlineSelectScene() {
       withUIAnim(rp, (1 - rp) * 56, 0, 1, 318, 100, () => {
         RR('rgba(6,16,38,.90)', 166, 40, 304, 120, 8, 'rgba(72,240,255,.45)', 1.2);
         TU('PILIH PETARUNG ONLINE (27 KARAKTER)', 174, 46, 6.4, '#7ceeff');
-        RR(vGrad(406, 42, 15, '#2a4a8a', '#162854'), 406, 42, 60, 15, 4, '#7ceeff', 1);
-        TU('★ ACAK', 436, 46, 5.8, '#ffe45a', 'center');
 
         for (let i = 0; i < ids.length; i++) {
           const r = cellRect(i), id = ids[i], isSel = i === sel;
@@ -1794,20 +1791,48 @@ function SelectScene(mode, opts) {
         TU(sub.toUpperCase(), x + w / 2, y + 18, 5.0, '#ffe898', 'center');
       };
 
-      // Sayap Kiri PLAYER 1 — meluncur dari kiri + pop-in saat ganti karakter!
+      // Sayap Kiri PLAYER 1 — full-body KOF beranimasi hidup (napas kuda-kuda + aksi siap tempur!)
       const p1Pop = !isPickOpp ? (1 - Math.min(1, swP)) * -14 : 0;
+      const p1Cycle = tick % 210;
+      const p1SwapAct = !isPickOpp && swapT < 18;
+      const p1Pose = p1SwapAct ? 'taunt' : (p1Cycle >= 164 && p1Cycle < 184 ? 'punch' : (p1Cycle >= 184 && p1Cycle < 198 ? 'taunt' : 'idle'));
+      const p1St = p1SwapAct ? swapT : (p1Cycle >= 164 && p1Cycle < 184 ? (p1Cycle - 164) : (p1Cycle >= 184 && p1Cycle < 198 ? (p1Cycle - 184) : tick));
+      const p1Breath = Math.sin(tick * 0.095);
       withUIAnim(wingP, -(1 - wingP) * 68 + p1Pop, 0, 1, 62, 130, () => {
         outlined('PLAYER 1', 62, 8, 8.5, '#ffffff', 'center', '#520608');
-        drawFighterBust(p1Id, 62, 148, 114, 1);
+        // Pendar aura & bayangan lantai dinamis P1
+        G.fillStyle = `rgba(255,96,68,${0.18 + Math.sin(tick * 0.08) * 0.07})`;
+        G.beginPath(); G.ellipse(62, 145, 36 + p1Breath * 2.5, 6.5, 0, 0, Math.PI * 2); G.fill();
+        G.fillStyle = 'rgba(0,0,0,0.48)';
+        G.beginPath(); G.ellipse(62, 145, 25, 4.2, 0, 0, Math.PI * 2); G.fill();
+        G.save();
+        G.translate(62, 144 + p1Breath * 0.9);
+        G.scale(1 - p1Breath * 0.012, 1 + p1Breath * 0.022);
+        drawKofSprite(p1Id, 0, 0, 1, p1Pose, p1St, { h: 102, seed: 11 });
+        G.restore();
         drawNameplate(6, 150, 112, '#e8222a', '#9c0c14', CH[p1Id].name, CH[p1Id].title);
         drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
       });
 
-      // Sayap Kanan CPU/DUMMY — meluncur dari kanan + pop-in (kesulitan bot diatur khusus di layar Pilih Arena!)
+      // Sayap Kanan CPU/DUMMY — full-body KOF beranimasi hidup bergantian dengan P1!
       const p2Pop = isPickOpp ? (1 - Math.min(1, swP)) * 14 : 0;
+      const p2Cycle = (tick + 105) % 210;
+      const p2SwapAct = isPickOpp && swapT < 18;
+      const p2Pose = p2SwapAct ? 'taunt' : (p2Cycle >= 164 && p2Cycle < 184 ? 'kick' : (p2Cycle >= 184 && p2Cycle < 198 ? 'taunt' : 'idle'));
+      const p2St = p2SwapAct ? swapT : (p2Cycle >= 164 && p2Cycle < 184 ? (p2Cycle - 164) : (p2Cycle >= 184 && p2Cycle < 198 ? (p2Cycle - 184) : tick));
+      const p2Breath = Math.sin(tick * 0.095 + 2.2);
       withUIAnim(wingP, (1 - wingP) * 68 + p2Pop, 0, 1, 418, 130, () => {
         outlinedUI(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 8, 8.2, '#ffffff', 'center', '#061a68');
-        drawFighterBust(p2Id, 418, 148, 114, -1);
+        // Pendar aura & bayangan lantai dinamis CPU/Rival
+        G.fillStyle = `rgba(72,188,255,${0.18 + Math.sin(tick * 0.08 + 2.2) * 0.07})`;
+        G.beginPath(); G.ellipse(418, 145, 36 + p2Breath * 2.5, 6.5, 0, 0, Math.PI * 2); G.fill();
+        G.fillStyle = 'rgba(0,0,0,0.48)';
+        G.beginPath(); G.ellipse(418, 145, 25, 4.2, 0, 0, Math.PI * 2); G.fill();
+        G.save();
+        G.translate(418, 144 + p2Breath * 0.9);
+        G.scale(1 - p2Breath * 0.012, 1 + p2Breath * 0.022);
+        drawKofSprite(p2Id, 0, 0, -1, p2Pose, p2St, { h: 102, seed: 23 });
+        G.restore();
         drawNameplate(362, 150, 112, '#1868e8', '#0c2c9c', CH[p2Id].name, CH[p2Id].title);
         drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
       });

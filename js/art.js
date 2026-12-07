@@ -539,20 +539,23 @@ function drawPortrait(id, x, y, size, border) {
   R('#16306e', x, y, size, size);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(p, x, y, size, size);
 }
-// Potret besar setengah-badan (bust) transparan untuk layar Pilih Karakter & VS Screen!
+// Potret besar setengah-badan (bust) transparan beranimasi napas halus untuk layar VS!
 function drawFighterBust(id, cx, botY, h, face) {
   const set = Sprites[id];
   const sp = set && set.idle;
   if (!sp || !sp.width) {
-    drawKofSprite(id, cx, botY + h * 0.45, face || 1, 'idle', 0, { h: h * 1.45 });
+    drawKofSprite(id, cx, botY + h * 0.45, face || 1, 'idle', tick, { h: h * 1.45 });
     return;
   }
-  // Crop bagian atas 64% (kepala + dada + kepalan tangan!) untuk bust dramatis seperti referensi
   const cropH = Math.round(sp.height * 0.64);
   const dw = Math.round(h * (sp.width / cropH));
+  const ph = (typeof tick !== 'undefined' ? tick : 0) * 0.085 + (face < 0 ? 2.1 : 0);
+  const breatheY = 1 + Math.sin(ph) * 0.018;
+  const breatheX = 1 - Math.sin(ph) * 0.009;
+  const bobY = Math.sin(ph) * 1.2;
   G.save();
-  G.translate(Math.round(cx), Math.round(botY));
-  G.scale(face < 0 ? -1 : 1, 1);
+  G.translate(Math.round(cx), Math.round(botY + bobY));
+  G.scale((face < 0 ? -1 : 1) * breatheX, breatheY);
   G.imageSmoothingEnabled = false;
   G.drawImage(sp, 0, 0, sp.width, cropH, Math.round(-dw / 2), -Math.round(h), dw, Math.round(h));
   G.restore();
