@@ -84,7 +84,7 @@ function loadVfxOne(id) {
       else VfxSprites[id] = img;
     }
   };
-  img.src = 'assets/vfx/' + id + '.png?v=43';
+  img.src = 'assets/vfx/' + id + '.png?v=44';
 }
 const _SUMMON_VFX_MAP = {
   garuda: 'garuda', naga: 'summon_naga', erupsi: 'summon_erupsi', komodo: 'summon_komodo', krakatau: 'summon_krakatau',
