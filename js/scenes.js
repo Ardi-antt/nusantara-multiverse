@@ -1353,7 +1353,16 @@ function VsModeScene() {
       if (hit('ok')) { launch(sel); return; }
       if (mouse.click) {
         if (mouse.x >= 10 && mouse.x <= 72 && mouse.y >= 8 && mouse.y <= 26) { sfx('select'); go(MenuScene()); return; }
-        if (mouse.x >= 354 && mouse.x <= 470 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
+        // Bar 4 tombol Kesulitan Bot di VsModeScene (x: 122..452, y: 40..58)
+        if (mouse.y >= 40 && mouse.y <= 58 && mouse.x >= 122 && mouse.x <= 452 && typeof CPU_DIFF_LIST !== 'undefined') {
+          for (let i = 0; i < 4; i++) {
+            const bx = 122 + i * 83;
+            if (mouse.x >= bx && mouse.x <= bx + 78) {
+              if (typeof setCpuDiff === 'function') { setCpuDiff(CPU_DIFF_LIST[i]); sfx('select'); }
+              return;
+            }
+          }
+        }
         // Pill ukuran turnamen (4 vs 8 petarung) di dalam Card 2 (y: 174..194 — bebas overlap teks!)
         if (mouse.x >= 262 && mouse.x <= 346 && mouse.y >= 174 && mouse.y <= 194) { tourSize = 4; sel = 1; sfx('select'); return; }
         if (mouse.x >= 354 && mouse.x <= 442 && mouse.y >= 174 && mouse.y <= 194) { tourSize = 8; sel = 1; sfx('select'); return; }
@@ -1376,10 +1385,22 @@ function VsModeScene() {
         R('#ffd454', 0, 33, W, 1.4);
         RR(vGrad(10, 8, 18, '#5a6884', '#2c3448'), 10, 8, 62, 18, 4, '#cfd8ec', 1.1);
         TU('◀ MENU', 41, 13.5, 6.0, '#fff', 'center');
-        outlined('P1 VS COM  •  PILIH MODE', 214, 10, 9.2, '#ffe460', 'center', '#381200');
-        RR(vGrad(354, 8, 18, '#1e4288', '#0e2252'), 354, 8, 116, 18, 4, '#7ce8ff', 1.1);
-        TU('BOT: ' + diffLabel() + ' [Q]', 412, 13.5, 5.4, '#e6f8ff', 'center', null);
+        outlinedUI('P1 VS COM  •  PILIH MODE', 240, 10.5, 9.2, '#ffe460', 'center', '#381200');
       });
+
+      // Bar Pengaturan Kesulitan Bot 4-Tombol Jelas & Lega (MUDAH / NORMAL / SULIT / MASTER)
+      if (typeof CPU_DIFF_LIST !== 'undefined' && typeof getCpuDiff === 'function') {
+        const curD = getCpuDiff();
+        RR('rgba(8,14,32,.92)', 24, 38, 432, 22, 5, 'rgba(130,190,255,.45)', 1.1);
+        TU('KESULITAN BOT:', 32, 45.5, 5.2, '#9ee8ff', 'left', null);
+        CPU_DIFF_LIST.forEach((did, i) => {
+          const di = getCpuDiffInfo(did);
+          const onD = did === curD;
+          const bx = 122 + i * 83;
+          RR(onD ? di.col : 'rgba(18,28,54,.92)', bx, 41, 78, 16, 4, onD ? '#ffffff' : 'rgba(130,175,235,.42)', onD ? 1.5 : 0.9);
+          TU(di.label, bx + 39, 45.5, 5.2, onD ? '#120a14' : '#dcecff', 'center', null);
+        });
+      }
 
       cards.forEach((c, i) => {
         const on = sel === i;
@@ -1544,7 +1565,7 @@ function TournamentBracketScene(tour) {
       if (hit('ok')) { startNextMatch(); return; }
       if (mouse.click) {
         if (mouse.x >= 10 && mouse.x <= 84 && mouse.y >= 234 && mouse.y <= 258) { sfx('select'); go(VsModeScene()); return; }
-        if (mouse.x >= 354 && mouse.x <= 470 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
+        if (mouse.x >= 362 && mouse.x <= 472 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
         if (!tour.started && mouse.x >= 90 && mouse.x <= 186 && mouse.y >= 234 && mouse.y <= 258) {
           sfx('roll');
           go(TournamentBracketScene(createTournament(tour.playerId, tour.size)));
@@ -1565,9 +1586,10 @@ function TournamentBracketScene(tour) {
         : (tour.status === 'eliminated'
           ? 'GUGUR DI ' + (roundNames[tour.curRound] || 'BABAK')
           : (roundNames[tour.curRound] || 'BABAK') + '  •  ' + tour.size + ' PETARUNG');
-      TU('🏆 TURNAMEN NUSANTARA  •  ' + statusTxt, 10, 10, 7.2, tour.status === 'champion' ? '#ffe858' : '#96e8ff');
-      RR(vGrad(354, 8, 18, '#1e4288', '#0e2252'), 354, 8, 116, 18, 4, '#7ce8ff', 1.1);
-      TU('BOT: ' + diffLabel() + ' [Q]', 412, 13.5, 5.2, '#e6f8ff', 'center', null);
+      TU('🏆 TURNAMEN  •  ' + statusTxt, 10, 10.5, 6.5, tour.status === 'champion' ? '#ffe858' : '#96e8ff');
+      const tdi = typeof getCpuDiffInfo === 'function' ? getCpuDiffInfo() : { label: diffLabel(), col: '#ffe058' };
+      RR('rgba(10,20,46,.94)', 362, 8, 110, 18, 4, tdi.col, 1.3);
+      TU('◀ BOT: ' + tdi.label + ' ▶', 417, 13.5, 4.9, tdi.col, 'center', null);
 
       // Gambar Bagan Turnamen (Knockout Bracket Tree)
       const numR = tour.rounds.length;
@@ -1734,8 +1756,8 @@ function SelectScene(mode, opts) {
       if (isVsSel && (pressed['KeyQ'] || pressed['Tab'])) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
 
       if (mouse.click) {
-        // Klik tombol Difficulty Bot (khusus P1 vs COM) di kanan atas header (x: 362..474, y: 20..35)
-        if (isVsSel && mouse.x >= 362 && mouse.x <= 474 && mouse.y >= 20 && mouse.y <= 35) {
+        // Klik tombol Difficulty Bot (khusus P1 vs COM & Turnamen) di kanan atas header (x: 362..474, y: 16..32)
+        if (isVsSel && mouse.x >= 362 && mouse.x <= 474 && mouse.y >= 16 && mouse.y <= 32) {
           if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); }
           return;
         }
@@ -1793,16 +1815,16 @@ function SelectScene(mode, opts) {
         drawStatLEDs(6, 180, p1Id, '#ff4238', 'rgba(255,70,70,0.18)', 112);
       });
 
-      // Sayap Kanan CPU/DUMMY — meluncur dari kanan + pop-in + tombol Tingkat Kesulitan Bot!
+      // Sayap Kanan CPU/DUMMY — meluncur dari kanan + pop-in + tombol Tingkat Kesulitan Bot rapi (0 tumpang tindih kepala!)
       const p2Pop = isPickOpp ? (1 - Math.min(1, swP)) * 14 : 0;
       withUIAnim(wingP, (1 - wingP) * 68 + p2Pop, 0, 1, 418, 130, () => {
-        outlined(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 8, 8.5, '#ffffff', 'center', '#061a68');
+        outlinedUI(isPracticeSel ? 'DUMMY' : (mode === 'vs_com' ? 'CPU' : 'RIVAL'), 418, 4, 7.8, '#ffffff', 'center', '#061a68');
         if (isVsSel && typeof getCpuDiffInfo === 'function') {
           const di = getCpuDiffInfo();
-          RR('rgba(8,16,38,.92)', 362, 20, 112, 14, 4, di.col, 1.2);
-          TU('BOT: ' + di.label + ' ▸', 418, 23.4, 5.3, di.col, 'center', null);
+          RR('rgba(8,16,38,.94)', 362, 17, 112, 14, 4, di.col, 1.3);
+          TU('◀ BOT: ' + di.label + ' ▶', 418, 20.5, 4.9, di.col, 'center', null);
         }
-        drawFighterBust(p2Id, 418, 148, 114, -1);
+        drawFighterBust(p2Id, 418, 148, isVsSel ? 106 : 114, -1);
         drawNameplate(362, 150, 112, '#1868e8', '#0c2c9c', CH[p2Id].name, CH[p2Id].title);
         drawStatLEDs(362, 180, p2Id, '#42b8ff', 'rgba(70,180,255,0.18)', 112);
       });
@@ -1933,10 +1955,11 @@ function StageSelectScene(p1, opp, opts) {
 
       if (mouse.click) {
         if (mouse.x > 8 && mouse.x < 72 && mouse.y > 4 && mouse.y < 24) { go(SelectScene(isPractice ? 'practice_dummy' : 'vs_com', { p1 })); return; }
-        // Bar 4 tombol Difficulty Bot (MUDAH / NORMAL / SULIT / MASTER) di P1 VS COM (x:10..144, y:100..118)
-        if (!isPractice && mouse.x >= 10 && mouse.x <= 144 && mouse.y >= 100 && mouse.y <= 118 && typeof CPU_DIFF_LIST !== 'undefined') {
-          const bw = 134 / 4;
-          const idx = clamp(Math.floor((mouse.x - 10) / bw), 0, 3);
+        // Panel 2x2 Difficulty Bot (MUDAH / NORMAL / SULIT / MASTER) di P1 VS COM (x:10..144, y:100..142)
+        if (!isPractice && mouse.x >= 10 && mouse.x <= 144 && mouse.y >= 111 && mouse.y <= 142 && typeof CPU_DIFF_LIST !== 'undefined') {
+          const colD = mouse.x < 77 ? 0 : 1;
+          const rowD = mouse.y < 126 ? 0 : 1;
+          const idx = rowD * 2 + colD;
           if (typeof setCpuDiff === 'function') { setCpuDiff(CPU_DIFF_LIST[idx]); sfx('select'); }
           return;
         }
@@ -1982,14 +2005,15 @@ function StageSelectScene(p1, opp, opts) {
         gBtn(10, 72, 134, 24, true, isPractice ? 'MULAI PRAKTIK! ▶' : 'MULAI LAGA! ▶', isPractice ? '🎯' : '⚔', isPractice ? 'purple' : 'red');
         if (!isPractice && typeof CPU_DIFF_LIST !== 'undefined' && typeof getCpuDiff === 'function') {
           const curD = getCpuDiff();
-          RR('rgba(8,14,32,.92)', 10, 100, 134, 18, 5, 'rgba(255,212,100,.48)', 1.1);
-          const bw = 130 / 4;
+          RR('rgba(8,14,32,.92)', 10, 100, 134, 42, 6, 'rgba(255,212,100,.52)', 1.1);
+          TU('KESULITAN BOT', 77, 103.2, 4.4, '#ffe898', 'center', null);
           CPU_DIFF_LIST.forEach((did, i) => {
             const info = getCpuDiffInfo(did);
             const active = did === curD;
-            const bx = 12 + i * bw;
-            if (active) RR(info.col, bx, 102, bw - 1.5, 14, 3.5);
-            TU(info.label.slice(0, 5), bx + bw * 0.5 - 0.5, 105.6, 4.3, active ? '#100c14' : '#b8d0f0', 'center', null);
+            const bx = 14 + (i % 2) * 64;
+            const byD = 112 + Math.floor(i / 2) * 14;
+            RR(active ? info.col : 'rgba(18,28,54,.92)', bx, byD, 62, 12, 3.5, active ? '#ffffff' : 'rgba(130,175,235,.40)', active ? 1.2 : 0.8);
+            TU(info.label, bx + 31, byD + 3.0, 4.4, active ? '#100c14' : '#d6eaff', 'center', null);
           });
         }
       });
