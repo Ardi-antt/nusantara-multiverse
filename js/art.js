@@ -526,6 +526,74 @@ function drawFighterBust(id, cx, botY, h, face) {
   G.restore();
 }
 
+// Koordinat crop KHUSUS KEPALA SAJA [sx, sy, sw, sh] per karakter (100% kepala penuh, 0% area badan/bahu/dada!)
+const FIGHTER_HEAD_CROP = {
+  ayu:        [48, 0, 42, 41],
+  raka:       [65, 0, 39, 37],
+  bayu:       [59, 0, 41, 40],
+  dimas:      [61, 0, 38, 39],
+  arga:       [70, 0, 42, 42],
+  jawara:     [93, 0, 37, 44],
+  bima:       [45, 0, 40, 36],
+  pakbos:     [39, 0, 36, 36],
+  reza:       [36, 0, 40, 40],
+  fajar:      [37, 0, 41, 39],
+  rebirth:    [53, 0, 38, 41],
+  decade:     [46, 0, 41, 41],
+  bimax:      [43, 0, 41, 41],
+  torga:      [81, 0, 37, 40],
+  naruto6:    [43, 0, 42, 45],
+  baryon:     [62, 0, 38, 40],
+  sasuke:     [78, 0, 39, 41],
+  itachi:     [47, 0, 40, 41],
+  amba_psht:  [48, 0, 37, 37],
+  amba_jas:   [48, 0, 36, 37],
+  kratos_old: [45, 0, 36, 37],
+  kratos_yng: [102, 0, 33, 35],
+  uzero:      [46, 0, 46, 44]
+};
+
+// Renderer Close-Up KEPALA SAJA untuk Cut-In Skill, Summon, Super & Ultimate (proporsi pas kepala, 0% badan!)
+function drawFighterHead(id, cx, cy, targetH, face) {
+  const set = Sprites[id];
+  const sp = set && set.idle;
+  if (!sp || !sp.width) return;
+  const box = FIGHTER_HEAD_CROP[id];
+  let sx = 0, sy = 0, sw = sp.width, sh = Math.round(sp.height * 0.20);
+  if (box) {
+    sx = clamp(box[0], 0, Math.max(0, sp.width - 2));
+    sy = clamp(box[1], 0, Math.max(0, sp.height - 2));
+    sw = clamp(box[2], 2, sp.width - sx);
+    sh = clamp(box[3], 2, sp.height - sy);
+  }
+  const dh = Math.round(targetH);
+  const dw = Math.round(dh * (sw / Math.max(1, sh)));
+  G.save();
+  G.translate(Math.round(cx), Math.round(cy));
+  G.scale(face < 0 ? -1 : 1, 1);
+  G.imageSmoothingEnabled = false;
+  G.drawImage(sp, sx, sy, sw, sh, Math.round(-dw / 2), Math.round(-dh / 2), dw, dh);
+  G.restore();
+}
+
+// Kartu Foto Potret Berbingkai KHUSUS KEPALA SAJA untuk Cut-In Skill / Summon / Super / Ultimate!
+function drawHeadPortrait(id, x, y, size, border, face, bgCol) {
+  R('#000', x - 2.5, y - 2.5, size + 5, size + 5);
+  R(border || '#ffffff', x - 1.5, y - 1.5, size + 3, size + 3);
+  R(bgCol || '#121c3a', x, y, size, size);
+  const set = Sprites[id];
+  const sp = set && set.idle;
+  if (!sp || !sp.width) {
+    const p = Portraits[id];
+    if (p) { ctx.imageSmoothingEnabled = false; ctx.drawImage(p, x, y, size, size); }
+    return;
+  }
+  G.save();
+  G.beginPath(); G.rect(x, y, size, size); G.clip();
+  drawFighterHead(id, x + size * 0.5, y + size * 0.52, size * 0.92, face || 1);
+  G.restore();
+}
+
 // Pilih pose/frame 60 FPS mulus (6-frame siklus jalan + windup tonjok + chamber tendang + pose aksi!)
 function resolveFighterFrame(id, state, st, pw, o, anim) {
   const set = Sprites[id];

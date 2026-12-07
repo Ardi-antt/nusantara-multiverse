@@ -2184,18 +2184,18 @@ function FightScene(cfg) {
     }
     G.restore();
 
-    // Bust Besar Karakter meluncur masuk + Kartu Foto Potret Berbingkai!
+    // Close-Up KEPALA SAJA (100% kepala penuh pas tengah pita, NOL area badan/dada/lengan!)
     G.save(); G.beginPath(); G.rect(0, bandY, W, bandH); G.clip();
-    const bustX = isLeft ? lerp(-54, 114, slide) : lerp(W + 54, W - 114, slide);
-    const bustH = isBig ? 146 : (isSum ? 124 : 102);
-    drawFighterBust(ci.id, bustX, bandY + bandH + (isBig ? 26 : 18), bustH, isLeft ? 1 : -1);
+    const headX = isLeft ? lerp(-54, 118, slide) : lerp(W + 54, W - 118, slide);
+    const headH = isBig ? bandH * 0.90 : (isSum ? bandH * 0.88 : bandH * 0.86);
+    drawFighterHead(ci.id, headX, bandY + bandH * 0.52, headH, isLeft ? 1 : -1);
     G.restore();
 
-    // Foto Potret Karakter Berbingkai Emas/Aura di sisi luar pita!
+    // Kartu Foto Potret Berbingkai KHUSUS KEPALA SAJA di sisi luar pita!
     const pSz = isBig ? 54 : (isSum ? 46 : 38);
     const px = isLeft ? lerp(-pSz - 12, 14, slide) : lerp(W + 12, W - pSz - 14, slide);
     const py = bandY + Math.round((bandH - pSz) * 0.5);
-    drawPortrait(ci.id, Math.round(px), Math.round(py), pSz, c1);
+    drawHeadPortrait(ci.id, Math.round(px), Math.round(py), pSz, c1, isLeft ? 1 : -1, '#10142a');
 
     // Blok Teks: Label Kategori + Nama Jurus + Kutipan Dialog Karakter Unik!
     const tx = isLeft ? lerp(W + 80, 304, slide) : lerp(-80, 176, slide);
@@ -2550,7 +2550,7 @@ function FightScene(cfg) {
         if (superActor) {
           G.save(); G.beginPath(); G.rect(0, 68, W, 86); G.clip();
           const bx = isLeft ? lerp(-60, 96, ease) : lerp(W + 60, W - 96, ease);
-          drawFighterBust(superActor.id, bx, 178, 138, isLeft ? 1 : -1);
+          drawFighterHead(superActor.id, bx, 111, 76, isLeft ? 1 : -1);
           G.restore();
           const tx = isLeft ? lerp(W + 80, 294, ease) : lerp(-80, 186, ease);
           TU('★  JURUS PAMUNGKAS  ★', tx, 82, 7.2, '#ffe878', 'center');
