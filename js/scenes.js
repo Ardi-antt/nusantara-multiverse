@@ -323,7 +323,6 @@ function MenuScene() {
         TU('♪ ' + curTr.name.slice(0, 12), 54, 9.8, 5.1, '#8ef4ff', 'center', null);
         RR(bgmOff ? 'rgba(64,14,22,.94)' : 'rgba(12,38,44,.94)', 106, 5, 64, 16, 5, bgmOff ? '#ff6868' : '#48f0a8', 1.1);
         TU(bgmOff ? '🔇 BISU' : '🔊 MUSIK', 138, 9.8, 5.2, bgmOff ? '#ff9898' : '#96ffd0', 'center', null);
-        drawPingBadge(328, 5, 58, 16);
         RR('rgba(24,18,44,.94)', 392, 5, 80, 16, 5, '#ffe066', 1.1);
         TU('⚙ ATUR HUD', 432, 9.8, 5.2, '#ffe878', 'center', null);
       });
@@ -3157,15 +3156,15 @@ function FightScene(cfg) {
         if (pressed['Digit4']) { resetPractice(true); sfx('select'); }
         if (pressed['KeyH']) { pStats.showMenu = !pStats.showMenu; sfx('select'); }
         if (mouse.click) {
-          // Tombol HIDE / MUNCULKAN menu praktik tepat di bawah Bar Blok & DUMMY badge (x: 426..474, y: 67..79)
-          if (mouse.x >= 426 && mouse.x <= 474 && mouse.y >= 67 && mouse.y <= 79) {
+          // Tombol HIDE / MUNCULKAN menu praktik tepat di bawah Bar Blok (x: 426..474, y: 54..66)
+          if (mouse.x >= 426 && mouse.x <= 474 && mouse.y >= 54 && mouse.y <= 66) {
             pStats.showMenu = !pStats.showMenu; sfx('select'); return;
           }
           if (pStats.showMenu) {
-            if (mouse.x >= 358 && mouse.x <= 422 && mouse.y >= 67 && mouse.y <= 79) { cycleDummy(); return; }
-            if (mouse.x >= 358 && mouse.x <= 395 && mouse.y >= 82 && mouse.y <= 94) { setFinTest(); return; }
-            if (mouse.x >= 398 && mouse.x <= 435 && mouse.y >= 82 && mouse.y <= 94) { fillEn(); return; }
-            if (mouse.x >= 438 && mouse.x <= 474 && mouse.y >= 82 && mouse.y <= 94) { resetPractice(true); sfx('select'); return; }
+            if (mouse.x >= 358 && mouse.x <= 422 && mouse.y >= 54 && mouse.y <= 66) { cycleDummy(); return; }
+            if (mouse.x >= 358 && mouse.x <= 395 && mouse.y >= 69 && mouse.y <= 81) { setFinTest(); return; }
+            if (mouse.x >= 398 && mouse.x <= 435 && mouse.y >= 69 && mouse.y <= 81) { fillEn(); return; }
+            if (mouse.x >= 438 && mouse.x <= 474 && mouse.y >= 69 && mouse.y <= 81) { resetPractice(true); sfx('select'); return; }
           }
         }
       }
@@ -3530,25 +3529,23 @@ function FightScene(cfg) {
     if (gf > 0) RR(gCol, right ? ex + ew - gf : ex, gy, gf, gh, 2);
     TU(gBroken ? 'PECAH' : ('🛡' + Math.round(gv)), right ? ex - 4 : ex + ew + 4, gy - 1.2, 4.9, gCol, right ? 'right' : 'left', null);
 
-    // Indikator Ping Sinyal / Tingkat Kesulitan Bot / Dummy di bawah potret masing-masing pemain!
-    const diffInfo = typeof getCpuDiffInfo === 'function' ? getCpuDiffInfo(cpuDiff) : { label: 'NORMAL', col: '#38f48c' };
-    const pInfo = f === me
-      ? (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function' ? Net.getPingInfo() : null)
-      : (online
-        ? (typeof Net !== 'undefined' && typeof Net.pingToInfo === 'function' ? Net.pingToInfo(f.netPing != null ? f.netPing : null) : null)
-        : (isPractice
-          ? { ms: 1, bars: 4, col: '#d878ff', text: 'DUMMY', state: 'good' }
-          : { ms: 1, bars: 4, col: vsCom ? diffInfo.col : '#38f48c', text: vsCom ? diffInfo.label.slice(0, 5) : 'CPU', state: 'good' }));
-    drawPingBadge(right ? W - 56 : 8, gy + 5.8, 48, 11.5, pInfo);
+    // Indikator Ping Sinyal HANYA muncul di mode PVP Online!
+    if (online) {
+      const pInfo = f === me
+        ? (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function' ? Net.getPingInfo() : null)
+        : (typeof Net !== 'undefined' && typeof Net.pingToInfo === 'function' ? Net.pingToInfo(f.netPing != null ? f.netPing : null) : null);
+      drawPingBadge(right ? W - 56 : 8, gy + 5.8, 48, 11.5, pInfo);
+    }
 
-    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 60 : 60, gy + 7.5, 5.2, '#ffe860', right ? 'right' : 'left');
+    const rdyX = (!right && isPractice && pStats.showMenu) ? 118 : (right ? W - 60 : 60);
+    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', rdyX, gy + 7.5, 5.2, '#ffe860', right ? 'right' : 'left');
     if (f === me && isFinisherReady() && tick % 20 < 14) {
-      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 60 : 60, gy + 15.0, 5.3, '#ff7848', right ? 'right' : 'left');
+      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', rdyX, gy + 15.0, 5.3, '#ff7848', right ? 'right' : 'left');
     }
 
     // Combo Counter kuning retro besar (turun rapi di bawah panel praktik agar tidak bertabrakan!)
     if (f.combo >= 2) {
-      const cy = (isPractice && pStats.showMenu) ? 105 : 71;
+      const cy = (isPractice && pStats.showMenu) ? 92 : 71;
       outlined(f.combo + ' HITS!', right ? W - 44 : 44, cy, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
     }
   }
@@ -3607,29 +3604,29 @@ function FightScene(cfg) {
   }
   function drawPracticeHUD() {
     if (!isPractice || (phase !== 'fight' && phase !== 'finish')) return;
-    // Tombol HIDE / MUNCULKAN mini tepat DI BAWAH Bar Blok & badge DUMMY (y: 67..79 — 0 tumpang tindih HUD!)
-    RR(pStats.showMenu ? 'rgba(42,18,46,0.86)' : 'rgba(14,30,62,0.88)', 426, 67, 48, 12, 3.5, pStats.showMenu ? '#ff96c0' : '#78e8ff', 1);
-    TU(pStats.showMenu ? '✕ HIDE' : '👁 MENU', 450, 70.2, 4.1, pStats.showMenu ? '#ffd0e4' : '#b8f4ff', 'center', null);
+    // Tombol HIDE / MUNCULKAN mini tepat DI BAWAH Bar Blok (y: 54..66 — 0 tumpang tindih HUD!)
+    RR(pStats.showMenu ? 'rgba(42,18,46,0.86)' : 'rgba(14,30,62,0.88)', 426, 54, 48, 12, 3.5, pStats.showMenu ? '#ff96c0' : '#78e8ff', 1);
+    TU(pStats.showMenu ? '✕ HIDE' : '👁 MENU', 450, 57.2, 4.1, pStats.showMenu ? '#ffd0e4' : '#b8f4ff', 'center', null);
     if (!pStats.showMenu) return;
 
-    // Panel Kiri Ramping tepat DI BAWAH Bar Blok & badge Ping (y: 67..101)
-    RR('rgba(8,14,32,0.74)', 6, 67, 108, 34, 4.5, 'rgba(216,120,255,0.75)', 1);
-    TU('HIT ' + pStats.lastDmg.toFixed(1) + (pStats.lastTag ? ' ' + pStats.lastTag : '') + '  •  CMB ' + pStats.comboHits, 10, 70.5, 4.2, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
-    TU('MAX ' + pStats.maxCombo + '  •  TOT ' + Math.round(pStats.totalDmg), 10, 80.0, 4.2, '#78ffb8', 'left', null);
-    TU('JURUS: ' + String(pStats.lastMove || '-').slice(0, 15), 10, 89.5, 4.0, '#e6f0ff', 'left', null);
+    // Panel Kiri Ramping tepat DI BAWAH Bar Blok (y: 54..88)
+    RR('rgba(8,14,32,0.74)', 6, 54, 108, 34, 4.5, 'rgba(216,120,255,0.75)', 1);
+    TU('HIT ' + pStats.lastDmg.toFixed(1) + (pStats.lastTag ? ' ' + pStats.lastTag : '') + '  •  CMB ' + pStats.comboHits, 10, 57.5, 4.2, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
+    TU('MAX ' + pStats.maxCombo + '  •  TOT ' + Math.round(pStats.totalDmg), 10, 67.0, 4.2, '#78ffb8', 'left', null);
+    TU('JURUS: ' + String(pStats.lastMove || '-').slice(0, 15), 10, 76.5, 4.0, '#e6f0ff', 'left', null);
 
-    // Panel Kanan Ramping tepat DI BAWAH Bar Blok & badge DUMMY (y: 67..94)
+    // Panel Kanan Ramping tepat DI BAWAH Bar Blok (y: 54..81)
     const dmLbl = pStats.dummyMode === 'stand' ? 'BOT:DIAM' : (pStats.dummyMode === 'block' ? 'BOT:BLOK' : 'BOT:CPU');
     const dmCol = pStats.dummyMode === 'stand' ? '#58e0ff' : (pStats.dummyMode === 'block' ? '#ffe058' : '#ff6868');
-    RR('rgba(10,18,40,0.84)', 358, 67, 64, 12, 3.5, dmCol, 1);
-    TU(dmLbl, 390, 70.2, 4.1, dmCol, 'center', null);
+    RR('rgba(10,18,40,0.84)', 358, 54, 64, 12, 3.5, dmCol, 1);
+    TU(dmLbl, 390, 57.2, 4.1, dmCol, 'center', null);
 
-    RR(pStats.testFin ? 'rgba(130,28,16,0.90)' : 'rgba(42,16,24,0.84)', 358, 82, 37, 12, 3.5, '#ff7848', 1);
-    TU('HP20%', 376.5, 85.2, 3.9, '#ffd088', 'center', null);
-    RR('rgba(12,34,54,0.84)', 398, 82, 37, 12, 3.5, '#48f0a8', 1);
-    TU('EN MAX', 416.5, 85.2, 3.9, '#8effc8', 'center', null);
-    RR('rgba(28,22,52,0.84)', 438, 82, 36, 12, 3.5, '#b8c8ff', 1);
-    TU('RESET', 456, 85.2, 3.9, '#e6f0ff', 'center', null);
+    RR(pStats.testFin ? 'rgba(130,28,16,0.90)' : 'rgba(42,16,24,0.84)', 358, 69, 37, 12, 3.5, '#ff7848', 1);
+    TU('HP20%', 376.5, 72.2, 3.9, '#ffd088', 'center', null);
+    RR('rgba(12,34,54,0.84)', 398, 69, 37, 12, 3.5, '#48f0a8', 1);
+    TU('EN MAX', 416.5, 72.2, 3.9, '#8effc8', 'center', null);
+    RR('rgba(28,22,52,0.84)', 438, 69, 36, 12, 3.5, '#b8c8ff', 1);
+    TU('RESET', 456, 72.2, 3.9, '#e6f0ff', 'center', null);
   }
   function drawHUD() {
     sideHUD(FS[0], false); sideHUD(FS[1], true);
