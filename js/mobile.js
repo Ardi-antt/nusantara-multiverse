@@ -7,7 +7,6 @@
   const forceDesktop = qs.get('mobile') === '0';
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isIPhone = /iPhone|iPod/.test(ua);
   const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk/i.test(ua) || isIOS;
   const isTouch = !forceDesktop && (forceMobile || isMobileUA || matchMedia('(pointer: coarse) and (hover: none)').matches);
   if (isTouch) document.body.classList.add('is-mobile');
@@ -120,7 +119,6 @@
   function hideStart() { if (startEl) startEl.classList.remove('show'); }
   if (startEl && isTouch && !isStandalone && !fsEl()) {
     startEl.classList.add('show');
-    if (isIPhone) startEl.classList.add('is-iphone');
     let started = false;
     const begin = e => {
       if (started) return;

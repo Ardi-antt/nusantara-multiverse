@@ -61,9 +61,9 @@ jobs:
           zip -r -y NusantaraMultiverse.ipa Payload
           ls -lh NusantaraMultiverse.ipa
 
-      - name: Upload iOS IPA Artifact
+      - name: Upload IPA Artifact
         uses: actions/upload-artifact@v5
         with:
-          name: NusantaraMultiverse-iOS-IPA
+          name: NusantaraMultiverse-IPA
           path: dist-ios/NusantaraMultiverse.ipa
           retention-days: 30
