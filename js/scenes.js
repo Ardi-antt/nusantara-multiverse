@@ -2076,6 +2076,7 @@ function FightScene(cfg) {
   let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundStartMs = 0, fightElapsedMs = 0, lastClockTs = 0;
   let readySentRd = 0, sendSeq = 0, lastOppSeq = 0, oppLastPktAt = 0, lastSentVxSign = 0, finQueued = 0;
   let roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
+  let pvpPausedBy = -1, pvpPauseRem = [60, 60], pvpPauseMsg = '', pvpPauseMsgT = 0, surrenderBy = -1;
   let oppAddedFriend = !!(online && cfg.oppUid && typeof isFriend === 'function' && isFriend(cfg.oppUid));
   function addOppAsFriend() {
     if (!online || !cfg.oppUid || oppAddedFriend) return;
@@ -2083,6 +2084,25 @@ function FightScene(cfg) {
       oppAddedFriend = true;
       sfx('ok');
     }
+  }
+  function triggerPauseToggle() {
+    if (!online) { confirm = !confirm; sfx('select'); return; }
+    if (pvpPausedBy === side) { Net.send({ t: 'pause_resume' }); return; }
+    if (pvpPausedBy === 1 - side) { sfx('hurt'); return; }
+    if (phase !== 'fight') return;
+    if (pvpPauseRem[side] <= 0) {
+      confirm = !confirm;
+      pvpPauseMsg = 'JATAH PAUSE 60 DETIKMU SUDAH HABIS!';
+      pvpPauseMsgT = 120;
+      sfx('hurt');
+      return;
+    }
+    Net.send({ t: 'pause_req' });
+  }
+  function triggerSurrender() {
+    if (!online) return;
+    sfx('lose');
+    Net.send({ t: 'surrender' });
   }
   let camX3d = 0, camZoom = 1.0, fatalityDone = false, finishWinner = -1, finishX = 240, crowdCool = 0;
   let finData = null;
@@ -2961,8 +2981,9 @@ function FightScene(cfg) {
     if (w < 0) sfx('lose');
   }
   function finishMatch() {
-    phase = 'end'; pt = 0; endSel = 0; setTouchMode('none');
-    resultWin = oppLeft || me.wins > opp.wins; sfx(resultWin ? 'win' : 'lose'); musicMode = 'calm';
+    phase = 'end'; pt = 0; endSel = 0; confirm = false; pvpPausedBy = -1; setTouchMode('none');
+    resultWin = oppLeft || (surrenderBy === 1 - side) || (surrenderBy !== side && me.wins > opp.wins);
+    sfx(resultWin ? 'win' : 'lose'); musicMode = 'calm';
     announce(resultWin ? 'Kamu menang!' : 'Kamu kalah!');
   }
   function leave() {
@@ -2975,6 +2996,7 @@ function FightScene(cfg) {
   function goCharSelect() {
     if (ended) return; ended = true; setTouchMode('none'); window.onFightEvent = null; window.onPracticeHit = null; sfx('ok');
     if (online) { Net.send({ t: 'leave_match' }); Net.close(); }
+    if (isTour) { go(SelectScene('tourney_p1', { size: (cfg.tourSize || 8) })); return; }
     go(SelectScene(isPractice ? 'practice_p1' : vsCom ? 'vs_p1' : online ? 'online' : 'campaign'));
   }
   function goMenuNow() {
@@ -3050,6 +3072,36 @@ function FightScene(cfg) {
     lastSentAt = tick;
   }
   function onNet(m) {
+    if (m.t === 'pause_state') {
+      pvpPausedBy = m.paused ? m.by : -1;
+      if (Array.isArray(m.rem) && m.rem.length >= 2) pvpPauseRem = [m.rem[0], m.rem[1]];
+      confirm = (pvpPausedBy === side);
+      sfx(m.paused ? 'select' : 'go');
+      if (m.autoResume) {
+        pvpPauseMsg = 'JATAH PAUSE HABIS — LAGA DILANJUTKAN!';
+        pvpPauseMsgT = 120;
+      }
+      return;
+    }
+    if (m.t === 'pause_tick') {
+      if (Array.isArray(m.rem) && m.rem.length >= 2) pvpPauseRem = [m.rem[0], m.rem[1]];
+      return;
+    }
+    if (m.t === 'pause_denied') {
+      if (Array.isArray(m.rem) && m.rem.length >= 2) pvpPauseRem = [m.rem[0], m.rem[1]];
+      pvpPauseMsg = m.msg || 'JATAH PAUSE 60 DETIKMU SUDAH HABIS!';
+      pvpPauseMsgT = 130;
+      sfx('hurt');
+      return;
+    }
+    if (m.t === 'surrender_end') {
+      pvpPausedBy = -1; confirm = false;
+      surrenderBy = m.loser;
+      if (m.winner === side) { me.wins = Math.max(me.wins, 2); oppLeft = false; }
+      else { opp.wins = Math.max(opp.wins, 2); }
+      finishMatch();
+      return;
+    }
     if (m.t === 'rgo') {
       if (m.rd > round && phase === 'ko') { round = m.rd; startRound(); }
       if (m.rd === round && (phase === 'vs' || phase === 'intro')) {
@@ -3209,27 +3261,50 @@ function FightScene(cfg) {
           }
         }
       }
-      if (mouse.click && (phase === 'fight' || phase === 'finish')) {
-        if (mouse.x >= 197 && mouse.x <= 219 && mouse.y >= 28 && mouse.y <= 42) { confirm = !confirm; sfx('select'); }
+      if (pvpPauseMsgT > 0) pvpPauseMsgT--;
+      if (mouse.click && (phase === 'fight' || phase === 'finish') && !(online && pvpPausedBy >= 0)) {
+        if (mouse.x >= 197 && mouse.x <= 219 && mouse.y >= 28 && mouse.y <= 42) { triggerPauseToggle(); return; }
         else if (mouse.x >= 224 && mouse.x <= 254 && mouse.y >= 28 && mouse.y <= 42 && me.state === 'idle') startTaunt(me);
         else if (mouse.x >= 259 && mouse.x <= 283 && mouse.y >= 28 && mouse.y <= 42) { if (typeof toggleBGM === 'function') toggleBGM(); }
       }
-      if (hit('back')) { if (phase === 'end') { leave(); return; } confirm = !confirm; sfx('select'); }
-      if (confirm) {
+      if (hit('back')) {
+        if (phase === 'end') { leave(); return; }
+        triggerPauseToggle();
+        return;
+      }
+      // ===== PENANGANAN MENU PAUSE: DIBEDAKAN TEGAS ANTARA PVP ONLINE vs OFFLINE (P1 vs COM) =====
+      if (online && (pvpPausedBy >= 0 || confirm)) {
         if (mouse.click) {
-          // Row 1: LANJUT (110..234) & KELUAR (246..370) di y: 94..118
-          if (mouse.x >= 110 && mouse.x <= 234 && mouse.y >= 94 && mouse.y <= 118) { confirm = false; sfx('select'); return; }
-          if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 94 && mouse.y <= 118) { confirm = false; leave(); return; }
-          // Row 2: ATUR HUD (110..234) & GANTI BGM (246..370) di y: 124..148
-          if (mouse.x >= 110 && mouse.x <= 234 && mouse.y >= 124 && mouse.y <= 148) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
-          if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 124 && mouse.y <= 148) { if (typeof nextBGM === 'function') nextBGM(); return; }
-          // Row 3: SILENT / NYALAKAN MUSIK BGM (110..370) di y: 154..176
-          if (mouse.x >= 110 && mouse.x <= 370 && mouse.y >= 154 && mouse.y <= 176) { if (typeof toggleBGM === 'function') toggleBGM(); return; }
-          // Row 4 (khusus PVP Online): TAMBAH LAWAN SEBAGAI TEMAN (110..370) di y: 180..200
-          if (online && cfg.oppUid && mouse.x >= 110 && mouse.x <= 370 && mouse.y >= 180 && mouse.y <= 200) { addOppAsFriend(); return; }
+          if (pvpPausedBy === side) {
+            // Hanya 2 tombol: LANJUT (98..234, y:140..168) & SURRENDER (246..382, y:140..168)
+            if (mouse.x >= 98 && mouse.x <= 234 && mouse.y >= 140 && mouse.y <= 168) { Net.send({ t: 'pause_resume' }); return; }
+            if (mouse.x >= 246 && mouse.x <= 382 && mouse.y >= 140 && mouse.y <= 168) { triggerSurrender(); return; }
+          } else if (pvpPausedBy === 1 - side) {
+            // POV Lawan sedang pause: opsional SURRENDER (172..308, y:162..188)
+            if (mouse.x >= 172 && mouse.x <= 308 && mouse.y >= 162 && mouse.y <= 188) { triggerSurrender(); return; }
+          } else if (confirm) {
+            // Jatah pause 60 dtk sudah habis (0 dtk) -> tidak membekukan laga, hanya TUTUP / SURRENDER
+            if (mouse.x >= 110 && mouse.x <= 234 && mouse.y >= 134 && mouse.y <= 160) { confirm = false; sfx('select'); return; }
+            if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 134 && mouse.y <= 160) { confirm = false; triggerSurrender(); return; }
+          }
         }
-        if (hit('ok')) { confirm = false; leave(); return; }
-        if (!online) return;
+        if (pvpPausedBy >= 0) return; // Bekukan laga PVP sepenuhnya selama timer pause berlangsung!
+      }
+      if (!online && confirm) {
+        if (mouse.click) {
+          // Grid lega 2x3 (col1: 86..234, col2: 246..394):
+          // Row 1 (y: 76..100): LANJUTKAN | GANTI KARAKTER
+          if (mouse.x >= 86 && mouse.x <= 234 && mouse.y >= 76 && mouse.y <= 100) { confirm = false; sfx('select'); return; }
+          if (mouse.x >= 246 && mouse.x <= 394 && mouse.y >= 76 && mouse.y <= 100) { confirm = false; goCharSelect(); return; }
+          // Row 2 (y: 110..134): ATUR HUD | GANTI BGM
+          if (mouse.x >= 86 && mouse.x <= 234 && mouse.y >= 110 && mouse.y <= 134) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
+          if (mouse.x >= 246 && mouse.x <= 394 && mouse.y >= 110 && mouse.y <= 134) { if (typeof nextBGM === 'function') nextBGM(); return; }
+          // Row 3 (y: 144..168): MUSIK AKTIF/BISU | KELUAR MENU
+          if (mouse.x >= 86 && mouse.x <= 234 && mouse.y >= 144 && mouse.y <= 168) { if (typeof toggleBGM === 'function') toggleBGM(); return; }
+          if (mouse.x >= 246 && mouse.x <= 394 && mouse.y >= 144 && mouse.y <= 168) { confirm = false; leave(); return; }
+        }
+        if (hit('ok')) { confirm = false; sfx('select'); return; }
+        return;
       }
 
       if (crowdCool > 0) crowdCool--;
@@ -3404,25 +3479,41 @@ function FightScene(cfg) {
           updateFinisherCinematic();
           updateFX(); updateProjs();
           fUpdate(me, {}, opp); fUpdate(opp, {}, me);
-          if (pt >= 170) {
+          const finMatchDone = oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5;
+          if (!finMatchDone) {
+            if (pt === 145 || pt === 175) sfx('select');
+            if (pt === 205) sfx('ok');
+          }
+          if (pt >= (finMatchDone ? 225 : 235)) {
             if (isPractice) { resetPractice(false); break; }
-            if (oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5) finishMatch();
+            if (finMatchDone) finishMatch();
             else { round++; startRound(); }
           }
           break;
         }
-        case 'ko':
+        case 'ko': {
           if (hitstop > 0) { hitstop--; break; }
           updateFX();
           if (slowMoT > 0 && (tick & 1)) break;
           updateProjs();
           if (!online) { fUpdate(me, {}, opp); fUpdate(opp, {}, me); } else { fUpdate(me, {}, opp); sendState(); opp.x += (opp.tx - opp.x) * .45; opp.y += (opp.ty - opp.y) * .45; opp.st++; lagUpdate(opp); }
           lagUpdate(me);
-          if (pt >= 150) {
-            if (oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5) finishMatch();
-            else { round++; startRound(); }
+          const matchDone = oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5;
+          if (!matchDone) {
+            // Bunyi hitungan 1 -> 2 -> 3 saat jeda menuju ronde berikutnya
+            if (pt === 68 || pt === 102) sfx('select');
+            if (pt === 136) sfx('ok');
+            if (pt >= 172) { round++; startRound(); }
+          } else {
+            // Jeda selebrasi kemenangan sebelum menu hasil muncul!
+            if (pt === 76 && roundW >= 0) {
+              FS[roundW].state = 'win'; FS[roundW].st = 0;
+              sfx('win');
+            }
+            if (pt >= 180) finishMatch();
           }
           break;
+        }
         case 'end': {
           const items = getEndItems();
           if (pt >= 14) {
@@ -3430,12 +3521,12 @@ function FightScene(cfg) {
             if (hit('down') || hit('right')) { endSel = (endSel + 1) % items.length; sfx('select'); }
           }
           if (mouse.click) {
-            const stepY = items.length >= 4 ? 23 : 30;
-            const startY = items.length >= 4 ? 134 : 138;
-            const btnH = items.length >= 4 ? 20 : 24;
+            const stepY = items.length >= 4 ? 22 : 27;
+            const startY = items.length >= 4 ? 124 : 128;
+            const btnH = items.length >= 4 ? 19 : 23;
             for (let i = 0; i < items.length; i++) {
               const by = startY + i * stepY;
-              if (mouse.x >= 188 && mouse.x <= 434 && mouse.y >= by && mouse.y <= by + btnH) {
+              if (mouse.x >= 184 && mouse.x <= 408 && mouse.y >= by && mouse.y <= by + btnH) {
                 endSel = i; items[i].fn(); break;
               }
             }
@@ -3917,86 +4008,208 @@ function FightScene(cfg) {
       TU(isMobileUI() ? 'TEKAN TOMBOL [FINISH] YANG BERKOBAR!' : 'TEKAN TOMBOL [FINISH / G] (ATAU P / K / U / I / O / F)!', 240, 119, 5.6, '#ffffff', 'center');
     } else if (phase === 'fatality') {
       const fin = finData && finData.info ? finData.info : getFinisherInfo(FS[finishWinner].id);
-      if (pt > 72) {
+      const finMatchDone = oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5;
+      if (pt > 72 && (finMatchDone || pt < 142)) {
         outlined('PAMUNGKAS!', 240, 72, 22, '#ffe45a', 'center', '#a81018');
         TU(fin.name + '  •  ' + FS[finishWinner].ch.name + ' MENANG TELAK!', 240, 104, 7.6, '#ffffff', 'center');
+      } else if (!finMatchDone && pt >= 142) {
+        const cdNum = pt < 175 ? 1 : (pt < 205 ? 2 : 3);
+        const cdP = clamp(((pt - 142) % 30) / 10, 0, 1);
+        const sc = 1.45 - easeOutBack(cdP) * 0.45;
+        RR('rgba(8,14,34,0.86)', 136, 84, 208, 72, 8, '#ffe066', 1.4);
+        TU('RONDE ' + (round + 1) + ' DIMULAI DALAM HITUNGAN', 240, 92, 5.6, '#8ee8ff', 'center');
+        G.save(); G.translate(240, 126); G.scale(sc, sc);
+        outlined(String(cdNum), 0, -14, 24, cdNum === 3 ? '#78ffb8' : '#ffe458', 'center', '#102048');
+        G.restore();
       }
     } else if (phase === 'ko') {
-      if (pt > 10) {
+      const matchDone = oppLeft || me.wins >= 2 || opp.wins >= 2 || round >= 5;
+      if (pt > 10 && pt < (matchDone ? 74 : 66)) {
         const txt = roundW < 0 ? 'SERI!' : (oppLeft ? 'LAWAN KABUR!' : 'K.O.');
         outlined(txt, 240, 86, oppLeft ? 16 : 30, '#ff4232', 'center', '#fff');
         if (roundW >= 0 && !oppLeft) {
           TU(FS[roundW].ch.name + ' MENANG RONDE!', 240, 128, 9.5, '#ffe45a', 'center');
           if (FS[roundW].hp >= FS[roundW].maxhp) TU('KEMENANGAN SEMPURNA!', 240, 144, 8.5, '#7affd0', 'center');
         }
+      } else if (!matchDone && pt >= 66) {
+        // Jeda pergantian ronde berikut + hitungan 1, 2, 3 yang jelas!
+        const cdNum = pt < 102 ? 1 : (pt < 136 ? 2 : 3);
+        const localT = pt < 102 ? (pt - 66) : (pt < 136 ? (pt - 102) : (pt - 136));
+        const sc = 1.55 - Math.min(1.06, easeOutBack(clamp(localT / 11, 0, 1))) * 0.55;
+        RR('rgba(8,14,34,0.88)', 132, 80, 216, 82, 9, '#58e8ff', 1.5);
+        TU('BERSIAP MENUJU RONDE ' + (round + 1), 240, 88, 6.2, '#ffe458', 'center');
+        TU('SKOR SEMENTARA:  ' + FS[0].wins + '  -  ' + FS[1].wins, 240, 100, 5.2, '#b8e8ff', 'center', null);
+        // Lingkaran angka 1, 2, 3 berdenyut di tengah
+        G.save(); G.translate(240, 129); G.scale(sc, sc);
+        G.fillStyle = cdNum === 3 ? 'rgba(40,200,110,0.22)' : 'rgba(255,212,72,0.18)';
+        G.beginPath(); G.arc(0, 0, 18, 0, Math.PI * 2); G.fill();
+        G.strokeStyle = cdNum === 3 ? '#68ffaa' : '#ffe458'; G.lineWidth = 2;
+        G.beginPath(); G.arc(0, 0, 18, 0, Math.PI * 2); G.stroke();
+        outlined(String(cdNum), 0, -12, 22, cdNum === 3 ? '#78ffb8' : '#ffe858', 'center', '#0c1c48');
+        G.restore();
+        // 3 titik progres hitungan 1 - 2 - 3
+        for (let k = 1; k <= 3; k++) {
+          const onDot = k <= cdNum;
+          G.fillStyle = onDot ? (cdNum === 3 ? '#68ffaa' : '#ffe458') : 'rgba(255,255,255,0.22)';
+          G.beginPath(); G.arc(240 + (k - 2) * 14, 154, 3.2, 0, Math.PI * 2); G.fill();
+        }
+      } else if (matchDone && pt >= 74) {
+        // Jeda selebrasi kemenangan sebelum kartu menu hasil muncul!
+        const winF = (oppLeft || me.wins > opp.wins) ? me : (opp.wins > me.wins ? opp : (roundW >= 0 ? FS[roundW] : me));
+        const celP = easeOutCubic(clamp((pt - 74) / 14, 0, 1));
+        G.save();
+        G.globalAlpha = celP;
+        RR('rgba(8,14,34,0.86)', 106, 62, 268, 36, 8, '#ffd84a', 1.5);
+        outlined('★ ' + winF.ch.name + ' MEMENANGKAN LAGA! ★', 240, 69, 8.6, '#ffe868', 'center', '#381200');
+        TU('MENYIAPKAN HASIL PERTANDINGAN...', 240, 84, 5.2, '#b8e8ff', 'center', null);
+        G.restore();
       }
     } else if (phase === 'end') {
       const isDraw = !resultWin && me.wins === opp.wins;
       const winF = resultWin ? me : opp;
       const borderCol = resultWin ? '#ffd84a' : (isDraw ? '#68c8ff' : '#ff5a5a');
       const items = getEndItems();
+      const pop = easeOutBack(animP(pt, 0, 14));
 
-      dim(.76);
-      // Kartu Hasil Pertandingan Lebar & Terstruktur (Kiri: Showcase Pemenang 32-bit | Kanan: Skor & 3 Menu)
-      box(32, 22, 416, 226, borderCol);
+      // Menu kemenangan kompak (tidak terlalu full layar — arena & pemenang tetap tampak di sekelilingnya!)
+      dim(.54);
+      withUIAnim(easeOutCubic(animP(pt, 0, 12)), 0, (1 - Math.min(1, pop)) * 16, 0.90 + Math.min(1.03, pop) * 0.10, 240, 135, () => {
+        box(64, 38, 352, 194, borderCol);
 
-      // Pita Header Atas
-      RR(vGrad(36, 26, 36, resultWin ? '#e88a12' : (isDraw ? '#2058a8' : '#a81c24'), resultWin ? '#8a3404' : (isDraw ? '#0c2458' : '#580a10')), 36, 26, 408, 36, 6, borderCol, 1.2);
-      RR('rgba(255,255,255,.16)', 38, 28, 404, 12, 4);
-      const headTxt = resultWin ? '★  KEMENANGAN!  ★' : (isDraw ? 'PERTANDINGAN SERI' : 'KALAH!');
-      outlined(headTxt, 240, 30, 14.5, resultWin ? '#fff088' : (isDraw ? '#c8ecff' : '#ffd0d0'), 'center', '#1c0804');
-      const subTxt = fatalityDone
-        ? 'PAMUNGKAS: ' + getFinisherInfo(FS[finishWinner].id).name
-        : (oppLeft ? 'LAWAN MENINGGALKAN ARENA' : (resultWin ? 'HEBAT! KEMENANGAN GEMILANG DI ' + (STAGE_SHORT[stageName] || 'ARENA') + '!' : 'JANGAN MENYERAH! BALAS KEKALAHANMU!'));
-      TU(subTxt, 240, 50, 5.8, '#ffffff', 'center');
+        // Pita Header Ramping
+        RR(vGrad(68, 42, 28, resultWin ? '#e88a12' : (isDraw ? '#2058a8' : '#a81c24'), resultWin ? '#8a3404' : (isDraw ? '#0c2458' : '#580a10')), 68, 42, 344, 28, 6, borderCol, 1.2);
+        const headTxt = resultWin ? '★  KEMENANGAN!  ★' : (isDraw ? 'PERTANDINGAN SERI' : 'KALAH!');
+        outlined(headTxt, 240, 44.5, 11.5, resultWin ? '#fff088' : (isDraw ? '#c8ecff' : '#ffd0d0'), 'center', '#1c0804');
+        const subTxt = surrenderBy === side
+          ? 'KAMU MENYERAH (SURRENDER)'
+          : surrenderBy === 1 - side
+          ? 'LAWAN MENYERAH — KAMU MENANG!'
+          : fatalityDone
+          ? 'PAMUNGKAS: ' + getFinisherInfo(FS[finishWinner].id).name
+          : (oppLeft ? 'LAWAN MENINGGALKAN ARENA' : (resultWin ? 'KEMENANGAN GEMILANG DI ' + (STAGE_SHORT[stageName] || 'ARENA') + '!' : 'BALAS KEKALAHANMU DI LAGA BERIKUTNYA!'));
+        TU(subTxt, 240, 59.5, 5.1, '#ffffff', 'center', null);
 
-      // Panel Kiri: Showcase Karakter Pemenang (Sprite 32-bit pose WIN bersih tanpa cincin bulatan!)
-      RR('rgba(10,18,38,.92)', 44, 70, 134, 166, 6, resultWin ? 'rgba(255,212,84,.65)' : 'rgba(130,175,240,.45)', 1.2);
-      G.fillStyle = 'rgba(0,0,0,0.48)';
-      G.beginPath(); G.ellipse(111, 198, 28, 5, 0, 0, Math.PI * 2); G.fill();
-      drawKofSprite(winF.id, 111, 196, 1, 'win', pt, { h: 98, seed: 0 });
-      RR(hGrad(50, 204, 122, resultWin ? '#e8222a' : '#1868e8', resultWin ? '#980c14' : '#0c2c9c'), 50, 204, 122, 16, 3, '#fff4b8', 0.9);
-      outlined(winF.ch.name, 111, 207.5, 7.2, '#ffffff', 'center', '#080c18');
-      TU(isDraw ? 'HASIL IMBANG' : (resultWin ? '★ PEMENANG ★' : '★ JUARA MATCH ★'), 111, 223, 5.4, '#ffe468', 'center');
+        // Panel Kiri Kompak: Mini Showcase Karakter Pemenang
+        RR('rgba(10,18,38,.92)', 72, 75, 104, 148, 6, resultWin ? 'rgba(255,212,84,.65)' : 'rgba(130,175,240,.45)', 1.2);
+        G.fillStyle = 'rgba(0,0,0,0.46)';
+        G.beginPath(); G.ellipse(124, 184, 22, 4, 0, 0, Math.PI * 2); G.fill();
+        drawKofSprite(winF.id, 124, 182, 1, 'win', pt, { h: 76, seed: 0 });
+        RR(hGrad(77, 188, 94, resultWin ? '#e8222a' : '#1868e8', resultWin ? '#980c14' : '#0c2c9c'), 77, 188, 94, 15, 3, '#fff4b8', 0.9);
+        outlined(winF.ch.name, 124, 191, 6.2, '#ffffff', 'center', '#080c18');
+        TU(isDraw ? 'HASIL IMBANG' : (resultWin ? '★ PEMENANG ★' : '★ JUARA MATCH ★'), 124, 208, 4.9, '#ffe468', 'center', null);
 
-      // Panel Kanan Atas: Papan Skor 1P vs CPU/2P
-      RR('rgba(10,18,38,.92)', 188, 70, 246, 58, 6, 'rgba(160,200,255,.42)', 1.2);
-      drawPortrait(me.id, 196, 78, 34, '#ff5858');
-      TU('1P', 213, 114, 5.2, '#ff9898', 'center', null);
-      drawPortrait(opp.id, 392, 78, 34, '#4cc8ff');
-      TU(online ? '2P' : 'CPU', 409, 114, 5.2, '#88d8ff', 'center', null);
+        // Panel Kanan Atas Kompak: Papan Skor 1P vs CPU/2P
+        RR('rgba(10,18,38,.92)', 184, 75, 224, 44, 6, 'rgba(160,200,255,.42)', 1.2);
+        drawPortrait(me.id, 190, 80, 26, '#ff5858');
+        TU('1P', 203, 108, 4.6, '#ff9898', 'center', null);
+        drawPortrait(opp.id, 376, 80, 26, '#4cc8ff');
+        TU(online ? '2P' : 'CPU', 389, 108, 4.6, '#88d8ff', 'center', null);
 
-      TU(me.ch.name, 266, 77, 6.0, '#ffe898', 'center', null);
-      TU(online && cfg.oppName ? cfg.oppName : opp.ch.name, 356, 77, 6.0, '#b8e4ff', 'center', null);
-      outlined(me.wins + ' - ' + opp.wins, 311, 88, 16, '#ffffff', 'center', '#1634a8');
-      TU(online && cfg.oppUid ? ('LAWAN ID: ' + cfg.oppUid + '  •  ' + (STAGE_SHORT[stageName] || 'ARENA')) : ('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA')), 311, 112, 4.9, '#9ad4ff', 'center', null);
+        const nm0 = me.ch.name.length > 10 ? me.ch.name.slice(0, 9) + '…' : me.ch.name;
+        const rawNm1 = (online && cfg.oppName ? cfg.oppName : opp.ch.name);
+        const nm1 = rawNm1.length > 10 ? rawNm1.slice(0, 9) + '…' : rawNm1;
+        TU(nm0, 250, 80, 5.2, '#ffe898', 'center', null);
+        TU(nm1, 342, 80, 5.2, '#b8e4ff', 'center', null);
+        outlined(me.wins + ' - ' + opp.wins, 296, 87, 13.5, '#ffffff', 'center', '#1634a8');
+        TU(online && cfg.oppUid ? ('LAWAN ID: ' + cfg.oppUid + ' • ' + (STAGE_SHORT[stageName] || 'ARENA')) : ('ARENA: ' + (STAGE_SHORT[stageName] || 'NUSANTARA')), 296, 107.5, 4.5, '#9ad4ff', 'center', null);
 
-      // Panel Kanan Bawah: 3–4 Tombol Aksi Interaktif (rapi anti-tumpang tindih!)
-      const stepY = items.length >= 4 ? 23 : 30;
-      const startY = items.length >= 4 ? 134 : 138;
-      const btnH = items.length >= 4 ? 20 : 24;
-      items.forEach((it, i) => {
-        gBtn(188, startY + i * stepY, 246, btnH, endSel === i, it.label, it.ic, it.acc);
+        // Panel Kanan Bawah: 2–4 Tombol Aksi Rapi (Anti Tumpang Tindih!)
+        const stepY = items.length >= 4 ? 22 : 27;
+        const startY = items.length >= 4 ? 124 : 128;
+        const btnH = items.length >= 4 ? 19 : 23;
+        items.forEach((it, i) => {
+          gBtn(184, startY + i * stepY, 224, btnH, endSel === i, it.label, it.ic, it.acc);
+        });
+        TU(isMobileUI() ? 'TAP TOMBOL UNTUK LANJUT' : 'W/S : PILIH  •  ENTER / KLIK : OK  •  ESC : KELUAR', 296, 217, 4.4, '#bcd4f4', 'center', null);
       });
-      TU(isMobileUI() ? 'SENTUH SALAH SATU TOMBOL DI ATAS' : 'W/S : PILIH MENU   •   ENTER / KLIK : KONFIRMASI   •   ESC : KELUAR', 311, 232, 4.9, '#bcd4f4', 'center', null);
     }
-    if (confirm) {
+
+    // Toast notifikasi pause PVP (misal jatah pause habis / auto-resume)
+    if (pvpPauseMsgT > 0 && pvpPauseMsg) {
+      RR('rgba(24,10,16,0.92)', 116, 48, 248, 16, 5, '#ff7878', 1.2);
+      TU(pvpPauseMsg, 240, 52.5, 5.4, '#ffd8a8', 'center', null);
+    }
+
+    // ===== MENU PAUSE PVP ONLINE (HANYA LANJUT & SURRENDER + TIMER 60 DETIK PER PEMAIN!) =====
+    if (online && (pvpPausedBy >= 0 || confirm)) {
+      const myRem = Math.max(0, Math.min(60, pvpPauseRem[side] != null ? pvpPauseRem[side] : 60));
+      const oppRem = Math.max(0, Math.min(60, pvpPauseRem[1 - side] != null ? pvpPauseRem[1 - side] : 60));
+      dim(.64);
+      if (pvpPausedBy === side) {
+        box(86, 48, 308, 168, '#48e8ff');
+        outlinedUI('⏸  JEDA PVP ONLINE', 240, 56, 9.6, '#ffe45a', 'center', '#0c1c48');
+
+        // Kartu Timer Kiri: JATAH KAMU (sedang berjalan turun!)
+        RR('rgba(40,24,8,0.94)', 98, 78, 136, 50, 6, '#ffe066', 1.6);
+        TU('JATAH PAUSE KAMU', 166, 83, 5.1, '#ffe888', 'center', null);
+        outlined(myRem + ' DTK', 166, 93, 13.5, myRem <= 10 ? '#ff6868' : '#ffffff', 'center', '#381200');
+        R('rgba(255,255,255,0.14)', 108, 113, 116, 4.5);
+        R(myRem <= 10 ? '#ff4a4a' : '#ffe048', 108, 113, Math.round(116 * (myRem / 60)), 4.5);
+        TU('● SEDANG BERJALAN', 166, 120, 4.3, '#ffd278', 'center', null);
+
+        // Kartu Timer Kanan: JATAH LAWAN (tersimpan aman, tidak terpotong!)
+        RR('rgba(10,24,48,0.94)', 246, 78, 136, 50, 6, '#58c8ff', 1.2);
+        TU('JATAH PAUSE LAWAN', 314, 83, 5.1, '#9ce8ff', 'center', null);
+        outlined(oppRem + ' DTK', 314, 93, 13.5, '#d8f4ff', 'center', '#081c48');
+        R('rgba(255,255,255,0.14)', 256, 113, 116, 4.5);
+        R('#48e8ff', 256, 113, Math.round(116 * (oppRem / 60)), 4.5);
+        TU('✓ TERSIMPAN AMAN', 314, 120, 4.3, '#78ffb8', 'center', null);
+
+        // Hanya 2 Tombol Bersih: LANJUT & SURRENDER
+        gBtn(98, 140, 136, 28, true, 'LANJUT', '▶', 'gold');
+        gBtn(246, 140, 136, 28, false, 'SURRENDER', '🏳', 'red');
+
+        TU('Sisa waktumu otomatis disimpan saat klik LANJUT.', 240, 178, 4.9, '#b8e8ff', 'center', null);
+        TU('Jatah lawan tidak terpotong selama kamu mem-pause.', 240, 190, 4.7, '#78ffb8', 'center', null);
+      } else if (pvpPausedBy === 1 - side) {
+        box(86, 52, 308, 152, '#ff9848');
+        outlinedUI('⏸  LAWAN SEDANG PAUSE', 240, 60, 9.4, '#ffe45a', 'center', '#381200');
+
+        // Kartu Kiri: JATAH KAMU (AMAN, TIDAK TERPOTONG!)
+        RR('rgba(10,36,28,0.94)', 98, 82, 136, 50, 6, '#58ff9c', 1.4);
+        TU('JATAH PAUSE KAMU', 166, 87, 5.1, '#98ffc8', 'center', null);
+        outlined(myRem + ' DTK', 166, 97, 13.5, '#ffffff', 'center', '#08341c');
+        R('rgba(255,255,255,0.14)', 108, 117, 116, 4.5);
+        R('#48ff98', 108, 117, Math.round(116 * (myRem / 60)), 4.5);
+        TU('✓ TIDAK TERPOTONG', 166, 124, 4.3, '#78ffb8', 'center', null);
+
+        // Kartu Kanan: JATAH LAWAN (berkurang live!)
+        RR('rgba(46,20,10,0.94)', 246, 82, 136, 50, 6, '#ff9448', 1.6);
+        TU('JATAH PAUSE LAWAN', 314, 87, 5.1, '#ffd0a8', 'center', null);
+        outlined(oppRem + ' DTK', 314, 97, 13.5, oppRem <= 10 ? '#ff6868' : '#ffe888', 'center', '#381004');
+        R('rgba(255,255,255,0.14)', 256, 117, 116, 4.5);
+        R('#ff8838', 256, 117, Math.round(116 * (oppRem / 60)), 4.5);
+        TU('● WAKTU LAWAN TURUN', 314, 124, 4.3, '#ffc888', 'center', null);
+
+        TU('Menunggu ' + (cfg.oppName || 'LAWAN') + ' melanjutkan laga...', 240, 143, 5.4, '#e6f4ff', 'center', null);
+        gBtn(172, 162, 136, 26, false, 'SURRENDER', '🏳', 'red');
+      } else if (confirm) {
+        // Jatah pause 60 detik sudah habis (0 dtk) -> tidak mem-pause lawan
+        box(96, 78, 288, 104, '#ff6868');
+        TU('JATAH PAUSE HABIS (0 DTK)', 240, 90, 8.6, '#ff9090', 'center');
+        TU('Laga tetap berjalan. Pilih TUTUP atau SURRENDER:', 240, 110, 5.4, '#d8ecff', 'center', null);
+        gBtn(110, 134, 124, 26, true, 'TUTUP', '▶', 'gold');
+        gBtn(246, 134, 124, 26, false, 'SURRENDER', '🏳', 'red');
+      }
+    } else if (!online && confirm) {
+      // ===== MENU PAUSE OFFLINE (P1 VS COM / PRAKTIK / STORY / TURNAMEN) — LEGA + GANTI KARAKTER! =====
       const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK', sub: '' };
       const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
-      const hasOppAdd = !!(online && cfg.oppUid);
-      dim(.68); box(96, 62, 288, hasOppAdd ? 162 : 142, '#ffd454');
-      TU('JEDA PERTANDINGAN', 240, 72, 9.5, '#ffe45a', 'center');
-      gBtn(110, 94, 124, 24, true, 'LANJUT', '▶');
-      gBtn(246, 94, 124, 24, false, 'KELUAR', '✕', 'red');
-      gBtn(110, 124, 124, 24, false, 'ATUR HUD', '⚙', 'purple');
-      gBtn(246, 124, 124, 24, false, 'GANTI BGM', '♪');
-      gBtn(110, 154, 260, 22, bgmOff, bgmOff ? 'MUSIK: BISU  (KLIK NYALAKAN)' : 'MUSIK: AKTIF  (KLIK BISUKAN)', bgmOff ? '🔇' : '🔊', bgmOff ? 'red' : 'purple');
-      if (hasOppAdd) {
-        gBtn(110, 180, 260, 20, !oppAddedFriend, oppAddedFriend ? ('✓ SUDAH TEMAN (' + cfg.oppUid + ')') : ('+ TAMBAH TEMAN: ' + (cfg.oppName || 'LAWAN') + ' (' + cfg.oppUid + ')'), oppAddedFriend ? '✓' : '👥', oppAddedFriend ? 'purple' : 'gold');
-        TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 206, 5.2, '#8ee8ff', 'center');
-      } else {
-        TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 184, 5.4, '#8ee8ff', 'center');
-      }
+      dim(.64);
+      box(72, 44, 336, 182, '#ffd454');
+      outlinedUI('JEDA PERTANDINGAN', 240, 53, 9.6, '#ffe45a', 'center', '#281000');
+
+      // Grid 2x3 lega anti-sesak (w=148, h=24, gapX=12, gapY=10)
+      gBtn(86,  76,  148, 24, true,   'LANJUTKAN',      '▶',  'gold');
+      gBtn(246, 76,  148, 24, false,  'GANTI KARAKTER', '🔄', 'purple');
+      gBtn(86,  110, 148, 24, false,  'ATUR HUD',       '⚙',  'purple');
+      gBtn(246, 110, 148, 24, false,  'GANTI BGM',      '♪');
+      gBtn(86,  144, 148, 24, bgmOff, bgmOff ? 'MUSIK: BISU' : 'MUSIK: AKTIF', bgmOff ? '🔇' : '🔊', bgmOff ? 'red' : 'purple');
+      gBtn(246, 144, 148, 24, false,  'KELUAR MENU',    '✕',  'red');
+
+      R('rgba(255,255,255,0.14)', 88, 178, 304, 1);
+      TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 187, 5.4, '#8ee8ff', 'center', null);
+      TU(isMobileUI() ? 'TAP LANJUTKAN UNTUK KEMBALI KE ARENA' : 'ESC / ENTER : LANJUTKAN PERTANDINGAN', 240, 203, 4.9, '#b8d4f4', 'center', null);
     }
   }
 }

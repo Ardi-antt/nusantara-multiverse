@@ -139,14 +139,38 @@ function stopMatch(match) {
   if (!match) return;
   if (match.timer) { clearInterval(match.timer); match.timer = null; }
   if (match.readyTimer) { clearTimeout(match.readyTimer); match.readyTimer = null; }
+  if (match.pauseTimer) { clearInterval(match.pauseTimer); match.pauseTimer = null; }
   if (match.p0 && match.p0.match === match) match.p0.match = null;
   if (match.p1 && match.p1.match === match) match.p1.match = null;
+}
+function getPauseRemSec(match) {
+  const now = Date.now();
+  return [0, 1].map(i => {
+    let ms = match.pauseRemMs[i];
+    if (match.pausedBy === i && match.pauseStartedAt) {
+      ms = Math.max(0, ms - (now - match.pauseStartedAt));
+    }
+    return Math.ceil(ms / 1000);
+  });
+}
+function resumeServerPause(match, autoResume) {
+  if (!match || match.pausedBy < 0) return;
+  const by = match.pausedBy;
+  const elapsed = match.pauseStartedAt ? (Date.now() - match.pauseStartedAt) : 0;
+  match.pauseRemMs[by] = autoResume ? 0 : Math.max(0, match.pauseRemMs[by] - elapsed);
+  match.pausedBy = -1;
+  match.pauseStartedAt = 0;
+  if (match.pauseTimer) { clearInterval(match.pauseTimer); match.pauseTimer = null; }
+  const rem = getPauseRemSec(match);
+  send(match.p0, { t: 'pause_state', paused: false, by: -1, rem, autoResume: !!autoResume });
+  send(match.p1, { t: 'pause_state', paused: false, by: -1, rem, autoResume: !!autoResume });
 }
 function createMatch(p0, p1) {
   const match = {
     p0, p1,
     round: 1, clock: 60, active: false, endedRd: 0,
     readyRd: 0, readySet: new Set(), hp: [100, 100],
+    pauseRemMs: [60000, 60000], pausedBy: -1, pauseStartedAt: 0, pauseTimer: null,
     timer: null, readyTimer: null
   };
   p0.match = match; p0.side = 0;
@@ -157,6 +181,7 @@ function startServerRound(match, rd) {
   if (!match || match.endedRd >= rd || (match.active && match.round === rd)) return;
   if (match.readyTimer) { clearTimeout(match.readyTimer); match.readyTimer = null; }
   if (match.timer) { clearInterval(match.timer); match.timer = null; }
+  if (match.pausedBy >= 0) resumeServerPause(match, false);
   match.round = rd;
   match.clock = 60;
   match.active = true;
@@ -166,6 +191,7 @@ function startServerRound(match, rd) {
   send(match.p1, { t: 'rgo', rd, clk: 60 });
   match.timer = setInterval(() => {
     if (!match.active || match.round !== rd) { clearInterval(match.timer); match.timer = null; return; }
+    if (match.pausedBy >= 0) return; // Jeda timer ronde selama PVP sedang di-pause!
     match.clock = Math.max(0, match.clock - 1);
     send(match.p0, { t: 'tick', rd, clk: match.clock });
     send(match.p1, { t: 'tick', rd, clk: match.clock });
@@ -385,10 +411,60 @@ wss.on('connection', ws => {
       } else if (!match.readyTimer) {
         match.readyTimer = setTimeout(() => startServerRound(match, rd), 1800);
       }
+    } else if (m.t === 'pause_req' && ws.match) {
+      const match = ws.match;
+      if (!match.active) return;
+      if (match.pausedBy >= 0) {
+        send(ws, { t: 'pause_state', paused: true, by: match.pausedBy, rem: getPauseRemSec(match) });
+        return;
+      }
+      const side = ws.side;
+      if (match.pauseRemMs[side] <= 250) {
+        match.pauseRemMs[side] = 0;
+        send(ws, { t: 'pause_denied', msg: 'Jatah pause 60 detikmu sudah habis!', rem: getPauseRemSec(match) });
+        return;
+      }
+      match.pausedBy = side;
+      match.pauseStartedAt = Date.now();
+      let lastSecSent = -1;
+      const initRem = getPauseRemSec(match);
+      lastSecSent = initRem[side];
+      send(match.p0, { t: 'pause_state', paused: true, by: side, rem: initRem });
+      send(match.p1, { t: 'pause_state', paused: true, by: side, rem: initRem });
+      if (match.pauseTimer) clearInterval(match.pauseTimer);
+      match.pauseTimer = setInterval(() => {
+        if (!match.active || match.pausedBy !== side) { clearInterval(match.pauseTimer); match.pauseTimer = null; return; }
+        const elapsed = Date.now() - match.pauseStartedAt;
+        const leftMs = match.pauseRemMs[side] - elapsed;
+        if (leftMs <= 0) {
+          resumeServerPause(match, true);
+          return;
+        }
+        const rem = getPauseRemSec(match);
+        if (rem[side] !== lastSecSent) {
+          lastSecSent = rem[side];
+          send(match.p0, { t: 'pause_tick', by: side, rem });
+          send(match.p1, { t: 'pause_tick', by: side, rem });
+        }
+      }, 250);
+    } else if (m.t === 'pause_resume' && ws.match) {
+      const match = ws.match;
+      if (match.pausedBy === ws.side) resumeServerPause(match, false);
+    } else if (m.t === 'surrender' && ws.match) {
+      const match = ws.match;
+      if (match.pausedBy >= 0) resumeServerPause(match, false);
+      match.active = false;
+      match.endedRd = 99;
+      const loser = ws.side;
+      const winner = 1 - loser;
+      send(match.p0, { t: 'surrender_end', loser, winner });
+      send(match.p1, { t: 'surrender_end', loser, winner });
+      stopMatch(match);
     } else if ((m.t === 'ko' || m.t === 'fin') && ws.match) {
       const match = ws.match;
       const rd = Number.isInteger(m.rd) ? m.rd : match.round;
       if (rd <= match.endedRd) return;
+      if (match.pausedBy >= 0) resumeServerPause(match, false);
       match.active = false;
       match.endedRd = rd;
       if (match.timer) { clearInterval(match.timer); match.timer = null; }
