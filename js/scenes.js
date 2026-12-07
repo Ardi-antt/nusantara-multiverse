@@ -158,20 +158,25 @@ function MenuScene() {
     { t: 'PVP ONLINE', ic: '◉', f: () => { sfx('ok'); go(SelectScene('online')); } },
     { t: 'CARA MAIN', ic: '?', f: () => { sfx('ok'); howto = true; } }
   ];
-  const iy = i => 112 + i * 28;
+  const iy = i => 110 + i * 29;
   return {
     enter() { musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; },
     update() {
       menuWarlok.update(W / 2);
       if (howto) { if (hit('ok') || hit('back') || mouse.click) { howto = false; sfx('select'); } return; }
       if (mouse.click) {
-        // Pill kiri atas: Ganti Musik BGM Random (x:8..108, y:7..25)
-        if (mouse.x >= 8 && mouse.x <= 108 && mouse.y >= 7 && mouse.y <= 25) {
+        // Pill kiri atas 1: Ganti Track BGM (x:8..100, y:5..21)
+        if (mouse.x >= 8 && mouse.x <= 100 && mouse.y >= 5 && mouse.y <= 21) {
           if (typeof nextBGM === 'function') nextBGM();
           return;
         }
-        // Pill kanan atas: Menu Setting HUD Interaktif (x:388..472, y:7..25)
-        if (mouse.x >= 388 && mouse.x <= 472 && mouse.y >= 7 && mouse.y <= 25) {
+        // Pill kiri atas 2: Silent / Nyalakan Musik BGM (x:106..170, y:5..21)
+        if (mouse.x >= 106 && mouse.x <= 170 && mouse.y >= 5 && mouse.y <= 21) {
+          if (typeof toggleBGM === 'function') toggleBGM();
+          return;
+        }
+        // Pill kanan atas: Menu Setting HUD Interaktif (x:392..472, y:5..21)
+        if (mouse.x >= 392 && mouse.x <= 472 && mouse.y >= 5 && mouse.y <= 21) {
           if (typeof openHudEditor === 'function') openHudEditor();
           return;
         }
@@ -179,7 +184,7 @@ function MenuScene() {
       if (hit('up')) { sel = (sel + items.length - 1) % items.length; sfx('select'); }
       if (hit('down')) { sel = (sel + 1) % items.length; sfx('select'); }
       items.forEach((it, i) => {
-        if (mouse.click && mouse.x > 148 && mouse.x < 332 && mouse.y > iy(i) && mouse.y < iy(i) + 22) { sel = i; items[i].f(); }
+        if (mouse.click && mouse.x > 146 && mouse.x < 334 && mouse.y > iy(i) && mouse.y < iy(i) + 23) { sel = i; items[i].f(); }
       });
       if (hit('ok')) items[sel].f();
     },
@@ -210,37 +215,39 @@ function MenuScene() {
         drawKofSprite(c.id, c.x, c.y, c.face, c.st, c.f, { h: c.h, seed: c.seed });
       }
 
-      // Emblem Judul NUSANTARA MULTIVERSE (Crest Emas-Merah-Biru Arcade Solid)
-      const by = Math.round(Math.sin(tick / 32) * 1.4);
-      // Sayap aksen emas kiri-kanan emblem
+      // Bilah Utilitas Atas Terpisah Rapi (Nol Tumpang Tindih dengan Emblem Judul!)
+      const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK' };
+      const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
+      RR('rgba(10,18,40,.92)', 8, 5, 92, 16, 5, '#58e0ff', 1.1);
+      TU('♪ ' + curTr.name.slice(0, 12), 54, 9.8, 5.1, '#8ef4ff', 'center', null);
+      RR(bgmOff ? 'rgba(64,14,22,.94)' : 'rgba(12,38,44,.94)', 106, 5, 64, 16, 5, bgmOff ? '#ff6868' : '#48f0a8', 1.1);
+      TU(bgmOff ? '🔇 BISU' : '🔊 MUSIK', 138, 9.8, 5.2, bgmOff ? '#ff9898' : '#96ffd0', 'center', null);
+      RR('rgba(24,18,44,.94)', 392, 5, 80, 16, 5, '#ffe066', 1.1);
+      TU('⚙ ATUR HUD', 432, 9.8, 5.2, '#ffe878', 'center', null);
+
+      // Emblem Judul NUSANTARA MULTIVERSE (Posisi Rapi di Bawah Bilah Atas, Nol Tabrakan!)
+      const by = Math.round(Math.sin(tick / 32) * 1.2);
       for (const s of [-1, 1]) {
         G.fillStyle = '#d49022';
-        G.beginPath(); G.moveTo(240 + s * 138, 22 + by); G.lineTo(240 + s * 160, 14 + by); G.lineTo(240 + s * 150, 32 + by); G.lineTo(240 + s * 138, 36 + by); G.closePath(); G.fill();
+        G.beginPath(); G.moveTo(240 + s * 134, 38 + by); G.lineTo(240 + s * 156, 31 + by); G.lineTo(240 + s * 146, 48 + by); G.lineTo(240 + s * 134, 52 + by); G.closePath(); G.fill();
         G.fillStyle = '#ffe060';
-        G.beginPath(); G.moveTo(240 + s * 138, 24 + by); G.lineTo(240 + s * 155, 18 + by); G.lineTo(240 + s * 147, 30 + by); G.closePath(); G.fill();
+        G.beginPath(); G.moveTo(240 + s * 134, 40 + by); G.lineTo(240 + s * 151, 35 + by); G.lineTo(240 + s * 143, 46 + by); G.closePath(); G.fill();
       }
-      RR(vGrad(98, 8 + by, 80, 'rgba(14,22,48,.92)', 'rgba(8,14,32,.88)'), 98, 8 + by, 284, 80, 12, '#ffd454', 2);
-      RR(null, 101, 11 + by, 278, 74, 10, 'rgba(255,230,140,.28)', 1);
+      RR(vGrad(102, 26 + by, 70, 'rgba(14,22,48,.93)', 'rgba(8,14,32,.90)'), 102, 26 + by, 276, 70, 11, '#ffd454', 1.8);
+      RR(null, 105, 29 + by, 270, 64, 9, 'rgba(255,230,140,.28)', 1);
       // Pita Merah-Putih
-      R('#e8242a', 132, 65 + by, 108, 3); R('#ffffff', 240, 65 + by, 108, 3);
-      outlined('NUSANTARA', 240, 16 + by, 17, '#ff4834', 'center', '#ffffff');
-      outlined('MULTIVERSE', 240, 41 + by, 13.5, '#ffd84a', 'center', '#421a00');
-      TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 10 ARENA', 240, 72 + by, 5.8, '#e6f4ff', 'center');
+      R('#e8242a', 136, 75 + by, 104, 2.5); R('#ffffff', 240, 75 + by, 104, 2.5);
+      outlined('NUSANTARA', 240, 32 + by, 16, '#ff4834', 'center', '#ffffff');
+      outlined('MULTIVERSE', 240, 54 + by, 12.5, '#ffd84a', 'center', '#421a00');
+      TU('ARCADE FIGHTER CROSSOVER  •  23 PETARUNG & 10 ARENA', 240, 82 + by, 5.4, '#e6f4ff', 'center');
 
-      // Bingkai dek menu tengah agar tombol kontras & kokoh (4 menu utama rapi!)
-      RR(vGrad(138, 102, 128, 'rgba(10,16,34,.84)', 'rgba(8,12,26,.90)'), 138, 102, 204, 128, 10, 'rgba(255,210,100,.48)', 1.4);
-      items.forEach((it, i) => gBtn(148, iy(i), 184, 23, i === sel, it.t, it.ic));
-
-      // Tombol Pill Cepat Kiri Atas (Musik Random) & Kanan Atas (Setting HUD)
-      const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK' };
-      RR('rgba(10,18,40,.92)', 8, 7, 100, 18, 5, '#58e0ff', 1.2);
-      TU('♪ ' + curTr.name.slice(0, 14), 58, 12.5, 5.4, '#8ef4ff', 'center', null);
-      RR('rgba(24,18,44,.94)', 388, 7, 84, 18, 5, '#ffe066', 1.2);
-      TU('⚙ ATUR HUD', 430, 12.5, 5.6, '#ffe878', 'center', null);
+      // Bingkai dek menu tengah lega & seimbang (4 menu utama berjarak rapi!)
+      RR(vGrad(136, 102, 134, 'rgba(10,16,34,.85)', 'rgba(8,12,26,.92)'), 136, 102, 208, 134, 10, 'rgba(255,210,100,.48)', 1.4);
+      items.forEach((it, i) => gBtn(146, iy(i), 188, 23, i === sel, it.t, it.ic));
 
       const mob = isMobileUI();
-      RR('rgba(10,16,30,.86)', 96, 246, 288, 17, 8, 'rgba(255,212,100,.38)', 1);
-      TU(mob ? 'SENTUH MENU UNTUK MAIN  •  ⚙ ATUR HUD & ♪ MUSIK DI ATAS' : 'KLIK MENU  •  W/S + ENTER  •  N GANTI MUSIK  •  M SUARA', 240, 251, 6.2, '#e6f2ff', 'center');
+      RR('rgba(10,16,30,.88)', 84, 245, 312, 17, 8, 'rgba(255,212,100,.38)', 1);
+      TU(mob ? 'SENTUH MENU UNTUK MAIN  •  🔇 MUSIK & ⚙ HUD DI ATAS' : 'KLIK MENU  •  W/S + ENTER  •  N GANTI BGM  •  M BISU', 240, 250, 5.9, '#e6f2ff', 'center');
 
       if (howto) {
         dim(.82); box(20, 12, 440, 246, '#ffb03a');
@@ -1681,7 +1688,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'uppercut'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('summon', 'bimax');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'bimax', x: dir > 0 ? -45 : W + 45, y: GROUND - 120, vx: dir * 6.4, face: dir, dmg: 0, life: 78 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'bimax', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 120, vx: dir * 6.4, face: dir, dmg: 0, life: 78 });
         spawnProj({ owner: w, k: 'helios_slash', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 32 });
         koBlast('#ff2418', '#ffe458', -6.8, 5.6);
       }
@@ -1709,7 +1716,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.rasenshuriken; w.st = 6; sfx('summon', 'kurama6');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'kurama6', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 80 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'kurama6', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 80 });
         spawnProj({ owner: w, k: 'rasenshuriken', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
         koBlast('#ffd838', '#ff6418', -6.8, 5.8);
       }
@@ -1723,7 +1730,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'uppercut'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('summon', 'baryon');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'baryon', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.6, face: dir, dmg: 0, life: 80 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'baryon', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.6, face: dir, dmg: 0, life: 80 });
         spawnProj({ owner: w, k: 'baryon_rasengan', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 34 });
         koBlast('#ff2018', '#ffe458', -7.0, 6.0);
       }
@@ -1737,7 +1744,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.amaterasu_s; w.st = 6; sfx('summon', 'susanoo_s');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_s', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_s', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 82 });
         spawnProj({ owner: w, k: 'amaterasu_s', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
         koBlast('#9842ff', '#48e8ff', -6.8, 5.8);
       }
@@ -1751,7 +1758,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.tsukuyomi; w.st = 6; sfx('summon', 'susanoo_i');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_i', x: dir > 0 ? -45 : W + 45, y: GROUND - 6, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_i', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
         spawnProj({ owner: w, k: 'tsukuyomi', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
         koBlast('#ff1828', '#ff7818', -6.6, 5.6);
       }
@@ -1765,7 +1772,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.tenaga_dalam; w.st = 6; sfx('summon', 'psht');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'psht', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'psht', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
         spawnProj({ owner: w, k: 'tenaga_dalam', x: l.x, y: l.y - 40, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
         koBlast('#fff2cc', '#ffd238', -6.8, 5.8);
       }
@@ -1779,7 +1786,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.dasi_kupu; w.st = 6; sfx('summon', 'mawar');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'mawar', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'mawar', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
         spawnProj({ owner: w, k: 'dasi_kupu', x: l.x, y: l.y - 38, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
         koBlast('#ff1e42', '#ffd858', -6.6, 5.8);
       }
@@ -1793,7 +1800,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.spartan_old; w.st = 6; sfx('summon', 'jormungandr');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'jormungandr', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'jormungandr', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 96 });
         spawnProj({ owner: w, k: 'spartan_old', x: l.x, y: l.y - 40, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
         koBlast('#48e8ff', '#ff5818', -6.8, 5.8);
       }
@@ -1807,7 +1814,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.olympus_blade; w.st = 6; sfx('summon', 'spartan_army');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'spartan_army', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.2, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'spartan_army', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.2, face: dir, dmg: 0, life: 96 });
         spawnProj({ owner: w, k: 'olympus_blade', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
         koBlast('#ff3418', '#38b8ff', -7.0, 6.0);
       }
@@ -1821,7 +1828,7 @@ function FightScene(cfg) {
       }
       if (pt === 54) {
         w.state = 'cast'; w.pw = POWER_BY_ID.wide_zero; w.st = 6; sfx('summon', 'aegis_zero');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'aegis_zero', x: dir > 0 ? -45 : W + 45, y: GROUND - 4, vx: dir * 6.4, face: dir, dmg: 0, life: 82 });
+        spawnProj({ owner: w, k: 'summon', summonKind: 'aegis_zero', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.4, face: dir, dmg: 0, life: 96 });
         spawnProj({ owner: w, k: 'wide_zero', x: l.x, y: l.y - 40, vx: dir * 2.6, face: dir, dmg: 0, life: 36 });
         koBlast('#38c8ff', '#ff2438', -6.8, 5.8);
       }
@@ -1850,7 +1857,8 @@ function FightScene(cfg) {
     assignSignatureLoadout(FS[0]); assignSignatureLoadout(FS[1]);
     applyLoadout(me, round === 1 ? cfg.bonus : 0, round === 1 ? cfg.bonusEN : 0);
     applyLoadout(opp, 0, 0);
-    resetFighter(FS[0], 150, 1); resetFighter(FS[1], 330, -1);
+    resetFighter(FS[0], 118, 1); resetFighter(FS[1], 362, -1);
+    if (typeof setFighterHudIcons === 'function') setFighterHudIcons(me);
     me.aiS = opp.aiS = null; opp.tx = opp.x; opp.ty = opp.y;
     // Ronde 1 tampilkan kartu VS & Skill Spesial; ronde 2+ langsung masuk Ronde!
     phase = round === 1 ? 'vs' : 'intro'; pt = 0; clock = 60; clockT = 0; roundW = -1; fatalityDone = false; finishWinner = -1; musicMode = 'calm';
@@ -1956,21 +1964,23 @@ function FightScene(cfg) {
         const lbl3 = cdSum > 0 ? Math.ceil(cdSum / 60) + 's' : smCost;
         setPowerReadyUI(cd1 <= 0 && me.en >= me.powers[0].cost, cd2 <= 0 && me.en >= me.powers[1].cost, me.en >= 100, lbl1, lbl2, cdSum <= 0 && me.en >= smCost, lbl3, finReady);
       }
-      // Klik tombol II (Pause), CHAT (Taunt), atau ♪ (Ganti BGM Random) di HUD atas
+      // Klik tombol II (Pause), CHAT (Taunt), atau 🔊/🔇 (Silent Musik BGM) di HUD atas (jarak lega, anti dempet!)
       if (mouse.click && (phase === 'fight' || phase === 'finish')) {
-        if (mouse.x > 210 && mouse.x < 232 && mouse.y > 29 && mouse.y < 45) { confirm = !confirm; sfx('select'); }
-        else if (mouse.x > 234 && mouse.x < 262 && mouse.y > 29 && mouse.y < 45 && me.state === 'idle') startTaunt(me);
-        else if (mouse.x > 264 && mouse.x < 284 && mouse.y > 29 && mouse.y < 45) { if (typeof nextBGM === 'function') nextBGM(); }
+        if (mouse.x >= 197 && mouse.x <= 219 && mouse.y >= 28 && mouse.y <= 42) { confirm = !confirm; sfx('select'); }
+        else if (mouse.x >= 224 && mouse.x <= 254 && mouse.y >= 28 && mouse.y <= 42 && me.state === 'idle') startTaunt(me);
+        else if (mouse.x >= 259 && mouse.x <= 283 && mouse.y >= 28 && mouse.y <= 42) { if (typeof toggleBGM === 'function') toggleBGM(); }
       }
       if (hit('back')) { if (phase === 'end') { leave(); return; } confirm = !confirm; sfx('select'); }
       if (confirm) {
         if (mouse.click) {
-          // Row 1: LANJUT (120..234) & KELUAR (246..360) di y: 108..132
-          if (mouse.x >= 120 && mouse.x <= 234 && mouse.y >= 108 && mouse.y <= 132) { confirm = false; sfx('select'); return; }
-          if (mouse.x >= 246 && mouse.x <= 360 && mouse.y >= 108 && mouse.y <= 132) { confirm = false; leave(); return; }
-          // Row 2: ATUR HUD (120..234) & GANTI BGM (246..360) di y: 138..162
-          if (mouse.x >= 120 && mouse.x <= 234 && mouse.y >= 138 && mouse.y <= 162) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
-          if (mouse.x >= 246 && mouse.x <= 360 && mouse.y >= 138 && mouse.y <= 162) { if (typeof nextBGM === 'function') nextBGM(); return; }
+          // Row 1: LANJUT (110..234) & KELUAR (246..370) di y: 94..118
+          if (mouse.x >= 110 && mouse.x <= 234 && mouse.y >= 94 && mouse.y <= 118) { confirm = false; sfx('select'); return; }
+          if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 94 && mouse.y <= 118) { confirm = false; leave(); return; }
+          // Row 2: ATUR HUD (110..234) & GANTI BGM (246..370) di y: 124..148
+          if (mouse.x >= 110 && mouse.x <= 234 && mouse.y >= 124 && mouse.y <= 148) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
+          if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 124 && mouse.y <= 148) { if (typeof nextBGM === 'function') nextBGM(); return; }
+          // Row 3: SILENT / NYALAKAN MUSIK BGM (110..370) di y: 154..176
+          if (mouse.x >= 110 && mouse.x <= 370 && mouse.y >= 154 && mouse.y <= 176) { if (typeof toggleBGM === 'function') toggleBGM(); return; }
         }
         if (hit('ok')) { confirm = false; leave(); return; }
         if (!online) return;
@@ -1981,10 +1991,11 @@ function FightScene(cfg) {
       warlok.update((me.x + opp.x) / 2);
       if (mouse.click && phase === 'fight') warlok.click(mouse.x, mouse.y, stagePanPx);
 
-      // Stage HANYA bergeser kanan-kiri jika pemain (char utama) bergerak kanan-kiri — diam total saat char diam!
-      if (Math.abs(me.vx) > 0.08 && (phase === 'fight' || phase === 'finish')) {
-        const targetCamX = (me.x - W / 2) * 0.014;
-        camX3d = lerp(camX3d, targetCamX, 0.12);
+      // Kamera mengikuti titik tengah kedua petarung dengan halus melintasi arena lebar kanan-kiri (±72px)!
+      if (phase === 'fight' || phase === 'finish' || phase === 'fatality' || phase === 'ko') {
+        const midX = (FS[0].x + FS[1].x) * 0.5;
+        const targetCamX = clamp((midX - W / 2) / 14, -72 / 14, 72 / 14);
+        camX3d = lerp(camX3d, targetCamX, 0.14);
       }
       const targetZoom = 1.0 + zoomPulse + (phase === 'finish' ? 0.10 : phase === 'fatality' ? 0.16 : 0);
       camZoom = lerp(camZoom, targetZoom, 0.12);
@@ -2110,6 +2121,7 @@ function FightScene(cfg) {
 
       ctx.save();
       if (shake) ctx.translate(Math.round(sx), Math.round(sy));
+      const stagePanPx = typeof getStagePanPx === 'function' ? getStagePanPx(camX3d) : 0;
       if (superFreeze > 0) {
         // KOF Super Cut-in Dramatis (Garis Kecepatan + Potret Besar + Lingkaran Energi!)
         R('rgba(10,6,34,.72)', 0, 0, W, H);
@@ -2121,7 +2133,7 @@ function FightScene(cfg) {
         if (superActor) {
           const sig = getSignatureLoadout(superActor.id);
           G.strokeStyle = sig.superCols[2] || '#ff68ff'; G.lineWidth = 3.5;
-          G.beginPath(); G.arc(superActor.x, superActor.y - 38, 18 + (26 - superFreeze) * 3.8, 0, Math.PI * 2); G.stroke();
+          G.beginPath(); G.arc(superActor.x + stagePanPx, superActor.y - 38, 18 + (26 - superFreeze) * 3.8, 0, Math.PI * 2); G.stroke();
           drawPortrait(superActor.id, superActor === FS[0] ? 18 : W - 78, 86, 60, '#ffe45a');
         }
       } else if (phase === 'finish') R('rgba(16,4,22,.32)', 0, 0, W, H);
@@ -2155,15 +2167,17 @@ function FightScene(cfg) {
       }
 
       // Gambar NPC Warlok Indonesia 32-bit terkunci pada posisi stage (stay saat layar bergeser!)
-      const stagePanPx = typeof getStagePanPx === 'function' ? getStagePanPx(camX3d) : 0;
       warlok.draw({ panPx: stagePanPx, zoom: camZoom });
       if (typeof drawStageForeground === 'function') drawStageForeground(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy });
 
-      // Gambar petarung 2D Pixel Art KOF + proyektil Bola Caos + efek benturan tajam!
+      // Gambar petarung 2D Pixel Art KOF + proyektil + FX dalam koordinat arena lebar yang ter-scroll halus!
+      ctx.save();
+      ctx.translate(stagePanPx, 0);
       const order = [FS[0], FS[1]].sort((a, b) => (a.state === 'ko' || a.state === 'knockdown' ? -1 : 0) - (b.state === 'ko' || b.state === 'knockdown' ? -1 : 0));
       order.forEach(drawFighter);
       projs.forEach(drawProj); remoteProjs.forEach(drawProj);
       drawFX();
+      ctx.restore();
       ctx.restore();
       drawHUD();
       overlays();
@@ -2179,8 +2193,8 @@ function FightScene(cfg) {
     const tagP = f === me ? (online && cfg.myName ? cfg.myName : '1P') : (online ? (cfg.oppName || '2P') : 'CPU');
     outlined(tagP, right ? W - 8 : 8, 2.5, online ? 6.2 : 7.5, '#ffffff', right ? 'right' : 'left', '#1634a8');
 
-    // Bar Nyawa Beveled Emas-Putih Tajam + Kilau Atas!
-    const bx = right ? 268 : 42, bw = 170, by = 13, bh = 12;
+    // Bar Nyawa Beveled Emas-Putih Tajam + Kilau Atas (Lega di tengah 92px agar tombol II/CHAT/MUSIK bebas dempet!)
+    const bx = right ? 286 : 42, bw = 152, by = 13, bh = 12;
     RR('#080c18', bx - 2.5, by - 2.5, bw + 5, bh + 5, 6);
     RR(supReady ? '#ffd84a' : '#eef4ff', bx - 1.2, by - 1.2, bw + 2.4, bh + 2.4, 5);
     RR('#261a24', bx, by, bw, bh, 4);
@@ -2218,13 +2232,68 @@ function FightScene(cfg) {
       outlined(f.combo + ' HITS!', right ? W - 44 : 44, 56, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
     }
   }
+  function drawDesktopSkillDock() {
+    if (isMobileUI() || (phase !== 'fight' && phase !== 'finish')) return;
+    const p1 = me.powers && me.powers[0], p2 = me.powers && me.powers[1];
+    if (!p1 || !p2) return;
+    const sm = me.summon || (typeof getSummonSkill === 'function' ? getSummonSkill(me.id) : null);
+    const sumId = sm && typeof _SUMMON_VFX_MAP !== 'undefined' ? _SUMMON_VFX_MAP[sm.kind] : null;
+    const supId = (typeof SUPER_VFX_MAP !== 'undefined' && SUPER_VFX_MAP[me.id]) || p1.id;
+    const sig = typeof getSignatureLoadout === 'function' ? getSignatureLoadout(me.id) : null;
+    const cd1 = (me.skillCd && me.skillCd[0]) || 0;
+    const cd2 = (me.skillCd && me.skillCd[1]) || 0;
+    const cdSum = me.sumCd || 0;
+    const smCost = (sm && sm.cost) || 75;
+    const slots = [
+      { key: 'U', vfx: p1.id, col: p1.col || '#ff9828', ready: cd1 <= 0 && me.en >= p1.cost, cd: cd1, cost: p1.cost },
+      { key: 'I', vfx: p2.id, col: p2.col || '#28a8ff', ready: cd2 <= 0 && me.en >= p2.cost, cd: cd2, cost: p2.cost },
+      { key: 'O', vfx: sumId, col: (sm && sm.col) || '#38e898', ready: cdSum <= 0 && me.en >= smCost, cd: cdSum, cost: smCost },
+      { key: 'F', vfx: supId, col: (sig && sig.superCols && sig.superCols[1]) || '#e868ff', ready: me.en >= 100, cd: 0, cost: 100 }
+    ];
+    const startX = 8, startY = 235, sw = 28, sh = 28, gap = 6;
+    RR('rgba(6,11,24,0.72)', startX - 3, startY - 3, slots.length * sw + (slots.length - 1) * gap + 6, sh + 6, 7, 'rgba(255,220,120,0.32)', 1);
+    slots.forEach((sl, idx) => {
+      const x = startX + idx * (sw + gap), y = startY;
+      const border = sl.ready ? sl.col : 'rgba(120,145,185,0.45)';
+      RR(sl.ready ? 'rgba(18,28,54,0.94)' : 'rgba(10,14,28,0.86)', x, y, sw, sh, 5, border, sl.ready ? 1.5 : 1);
+      if (sl.ready) {
+        G.save(); G.globalAlpha = 0.22;
+        RR(sl.col, x + 1, y + 1, sw - 2, sh - 2, 4);
+        G.restore();
+      }
+      const sp = sl.vfx && typeof VfxSprites !== 'undefined' ? VfxSprites[sl.vfx] : null;
+      if (sp && sp.width) {
+        G.save();
+        if (!sl.ready) G.globalAlpha = 0.42;
+        G.imageSmoothingEnabled = true;
+        const pad = 4, boxSz = sw - pad * 2;
+        const sc = Math.min(boxSz / sp.width, boxSz / sp.height);
+        const dw = sp.width * sc, dh = sp.height * sc;
+        G.drawImage(sp, x + (sw - dw) * 0.5, y + (sh - dh) * 0.5 - 1, dw, dh);
+        G.restore();
+      }
+      // Badge tombol keyboard di pojok kiri atas & biaya/cooldown di bawah
+      RR('rgba(6,10,22,0.88)', x + 1, y + 1, 9, 8, 2);
+      TU(sl.key, x + 5.5, y + 2.2, 4.8, sl.ready ? '#ffe878' : '#8fa4c8', 'center', null);
+      if (sl.cd > 0) {
+        RR('rgba(8,10,22,0.68)', x + 1, y + 1, sw - 2, sh - 2, 4);
+        outlined(Math.ceil(sl.cd / 60) + 's', x + sw * 0.5, y + 9, 7.5, '#ff8a78', 'center', '#080c18');
+      } else {
+        TU(String(sl.cost), x + sw - 2, y + sh - 7.5, 4.8, sl.ready ? '#fff098' : '#7c90b4', 'right', null);
+      }
+    });
+  }
   function drawHUD() {
     sideHUD(FS[0], false); sideHUD(FS[1], true);
-    // Timer Retro Biru-Putih + tombol II, CHAT & ♪ (Ganti BGM Random)!
-    outlined(String(Math.max(0, clock)), 240, 7, 17, clock <= 10 ? '#ff4a4a' : '#ffffff', 'center', '#1634a8');
-    RR('#162044', 211, 30, 20, 13, 4, '#dfeaff', 1); TU('II', 221, 32.5, 6.8, '#fff', 'center', null);
-    RR('#1c7c94', 234, 30, 28, 13, 4, '#dfeaff', 1); TU('CHAT', 248, 32.5, 6.2, '#fff', 'center', null);
-    RR('#4c247c', 265, 30, 18, 13, 4, '#ffe066', 1); TU('♪', 274, 32.0, 7.2, '#ffe878', 'center', null);
+    // Timer Retro Biru-Putih + 3 Tombol Berjarak Lega (II Pause, CHAT Taunt, 🔊/🔇 Silent BGM)
+    outlined(String(Math.max(0, clock)), 240, 6, 16.5, clock <= 10 ? '#ff4a4a' : '#ffffff', 'center', '#1634a8');
+    const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
+    RR('#162044', 197, 28, 22, 13, 4, '#dfeaff', 1); TU('II', 208, 30.8, 6.5, '#fff', 'center', null);
+    RR('#1c7c94', 224, 28, 30, 13, 4, '#dfeaff', 1); TU('CHAT', 239, 30.8, 6.0, '#fff', 'center', null);
+    RR(bgmOff ? '#6a1824' : '#1b5a4e', 259, 28, 24, 13, 4, bgmOff ? '#ff7878' : '#78ffd0', 1);
+    TU(bgmOff ? '🔇' : '🔊', 271, 30.4, 6.8, bgmOff ? '#ffa8a8' : '#b8ffe8', 'center', null);
+
+    drawDesktopSkillDock();
 
     if (superBannerT > 0) {
       RR('rgba(28,8,56,.9)', 32, 46, 416, 15, 5, '#e85aff', 1.4);
@@ -2362,13 +2431,15 @@ function FightScene(cfg) {
     }
     if (confirm) {
       const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK', sub: '' };
-      dim(.68); box(106, 78, 268, 110, '#ffd454');
-      TU('JEDA PERTANDINGAN', 240, 88, 9.5, '#ffe45a', 'center');
-      gBtn(120, 108, 114, 24, true, 'LANJUT', '▶');
-      gBtn(246, 108, 114, 24, false, 'KELUAR', '✕', 'red');
-      gBtn(120, 138, 114, 24, false, 'ATUR HUD', '⚙', 'purple');
-      gBtn(246, 138, 114, 24, false, 'GANTI BGM', '♪');
-      TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 170, 5.4, '#8ee8ff', 'center');
+      const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
+      dim(.68); box(96, 66, 288, 138, '#ffd454');
+      TU('JEDA PERTANDINGAN', 240, 75, 9.5, '#ffe45a', 'center');
+      gBtn(110, 94, 124, 24, true, 'LANJUT', '▶');
+      gBtn(246, 94, 124, 24, false, 'KELUAR', '✕', 'red');
+      gBtn(110, 124, 124, 24, false, 'ATUR HUD', '⚙', 'purple');
+      gBtn(246, 124, 124, 24, false, 'GANTI BGM', '♪');
+      gBtn(110, 154, 260, 22, bgmOff, bgmOff ? 'MUSIK: BISU  (KLIK NYALAKAN)' : 'MUSIK: AKTIF  (KLIK BISUKAN)', bgmOff ? '🔇' : '🔊', bgmOff ? 'red' : 'purple');
+      TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 184, 5.4, '#8ee8ff', 'center');
     }
   }
 }

@@ -1,6 +1,6 @@
 'use strict';
 // ===== FIGHTER: Duel Arcade KOF/MK (Kombo, Dash, Uppercut, Sweep, Charge, Bola Caos Super, Taunt, Suara Karakter) =====
-const STAGE_L = 22, STAGE_R = W - 22, MAX_EN = 200;
+const STAGE_L = -56, STAGE_R = W + 56, MAX_EN = 200;
 let parts = [], texts = [], projs = [], remoteProjs = [], ghosts = [], rings = [], shake = 0, hitstop = 0, zoomPulse = 0;
 let superFreeze = 0, superBanner = '', superBannerT = 0, superActor = null;
 let summonBanner = '', summonBannerT = 0, summonBannerCol = '#ffd848', summonMoodT = 0, summonMoodCol = 'rgba(20,10,40,0.35)', summonFlash = 0;
@@ -92,11 +92,19 @@ const _SUMMON_VFX_MAP = {
   psht: 'summon_psht', mawar: 'summon_mawar',
   jormungandr: 'summon_jormungandr', spartan_army: 'summon_spartan_army', aegis_zero: 'summon_aegis_zero'
 };
+const SUPER_VFX_MAP = {
+  ayu: 'garuda', raka: 'bayangan', bayu: 'topan', dimas: 'cakra', arga: 'api', jawara: 'petir',
+  bima: 'besi', pakbos: 'dana', reza: 'tongkrong', fajar: 'kopi', rebirth: 'drill', decade: 'card_slash',
+  bimax: 'helios_slash', torga: 'torga_strike', naruto6: 'rasenshuriken', baryon: 'baryon_rasengan',
+  sasuke: 'chidori', itachi: 'tsukuyomi', amba_psht: 'tenaga_dalam', amba_jas: 'mawar_merah',
+  kratos_old: 'leviathan', kratos_yng: 'olympus_blade', uzero: 'wide_zero'
+};
 function preloadVfxForFighter(chId) {
   const c = CH[chId];
   if (c && c.skills) for (const sk of c.skills) loadVfxOne(sk);
   const sm = typeof getSummonSkill === 'function' ? getSummonSkill(chId) : null;
   if (sm && _SUMMON_VFX_MAP[sm.kind]) loadVfxOne(_SUMMON_VFX_MAP[sm.kind]);
+  if (SUPER_VFX_MAP[chId]) loadVfxOne(SUPER_VFX_MAP[chId]);
 }
 (function preloadCoreVfx() {
   for (const id of ['melee_punch', 'melee_kick', 'melee_upper', 'melee_sweep']) loadVfxOne(id);
@@ -430,14 +438,14 @@ function updateProjs() {
     if (p.k === 'sandal' && p.t === 28) { p.vx = -p.vx * 0.92; p.hit = false; }
     // Lintasan dinamis & efek guncangan untuk 10 Summon Hewan & Bencana Alam Indonesia!
     if (p.k === 'summon' && (p.summonKind === 'garuda' || p.summonKind === 'bimax')) {
-      const swoop = Math.sin(clamp(p.t / 58, 0, 1) * Math.PI);
-      p.y = GROUND - 122 + swoop * 80;
+      const swoop = Math.sin(clamp(p.t / 76, 0, 1) * Math.PI);
+      p.y = GROUND - 122 + swoop * 82;
     } else if (p.k === 'summon' && (p.summonKind === 'torga' || p.summonKind === 'kurama6' || p.summonKind === 'baryon' || p.summonKind === 'susanoo_s' || p.summonKind === 'susanoo_i')) {
       p.y = GROUND - 6;
       if (p.t % 6 === 0) { shake = Math.max(shake, 4.4); summonFlash = Math.max(summonFlash, 0.25); }
     } else if (p.k === 'summon' && p.summonKind === 'krakatau') {
-      const dive = Math.sin(clamp(p.t / 54, 0, 1) * Math.PI);
-      p.y = GROUND - 108 + dive * 78;
+      const dive = Math.sin(clamp(p.t / 72, 0, 1) * Math.PI);
+      p.y = GROUND - 108 + dive * 80;
       if (p.t % 6 === 0) shake = Math.max(shake, 3.6);
     } else if (p.k === 'summon' && (p.summonKind === 'naga' || p.summonKind === 'komodo')) {
       p.y = GROUND - 8 - Math.abs(Math.sin(p.t * 0.18)) * 16;
@@ -488,8 +496,8 @@ function updateProjs() {
         }
       }
     }
-    const maxBound = p.k === 'summon' ? 125 : 50;
-    if (p.t >= p.life || p.x < -maxBound || p.x > W + maxBound) p.dead = true;
+    const maxBound = p.k === 'summon' ? 140 : 65;
+    if (p.t >= p.life || p.x < STAGE_L - maxBound || p.x > STAGE_R + maxBound) p.dead = true;
     if (p.k === 'summon' && p.t % 2 === 0) {
       const dir = sign(p.vx || p.face || 1);
       if (p.summonKind === 'garuda' || p.summonKind === 'bimax') {
@@ -571,8 +579,7 @@ function drawProj(p) {
       // JURUS PAMUNGKAS SPESIAL KHAS KARAKTER (Emblem VFX 32-bit + Cincin Plasma + Petir!)
       const cc = p.cols || ['#1c3ce8', '#e81c38', '#a822f0'];
       const r = 27 + Math.sin(t * 0.55) * 3;
-      const superVfxMap = { ayu: 'garuda', raka: 'bayangan', bayu: 'topan', dimas: 'cakra', arga: 'api', jawara: 'petir', bima: 'besi', pakbos: 'dana', reza: 'tongkrong', fajar: 'kopi', rebirth: 'drill', decade: 'card_slash', bimax: 'helios_slash', torga: 'torga_strike', naruto6: 'rasenshuriken', baryon: 'baryon_rasengan', sasuke: 'chidori', itachi: 'tsukuyomi', amba_psht: 'tenaga_dalam', amba_jas: 'mawar_merah', kratos_old: 'leviathan', kratos_yng: 'olympus_blade', uzero: 'wide_zero' };
-      const vid = superVfxMap[p.owner && p.owner.id] || 'api';
+      const vid = SUPER_VFX_MAP[p.owner && p.owner.id] || 'api';
       G.save(); G.translate(Math.round(p.x), Math.round(p.y));
       G.globalAlpha = 0.30; G.fillStyle = cc[2];
       G.beginPath(); G.arc(0, 0, r + 15, 0, Math.PI * 2); G.fill();
@@ -2057,13 +2064,13 @@ function castUpdate(f, opp) {
     case 'summon': {
       const sm = p.summon || getSummonSkill(f.id);
       if (s === 6) {
-        const startX = f.face > 0 ? Math.min(f.x - 65, -45) : Math.max(f.x + 65, W + 45);
+        const startX = f.x - f.face * 110;
         const startY = (sm.kind === 'garuda' || sm.kind === 'bimax') ? GROUND - 122 : (sm.kind === 'krakatau' ? GROUND - 108 : GROUND);
         spawnProj({
           owner: f, k: 'summon', summonKind: sm.kind, x: startX, y: startY,
           vx: sm.spd * f.face, vy: 0, face: f.face,
           dmg: sm.dmg, kb: sm.kb, hs: 26, launch: sm.launch, r: sm.r,
-          life: 165, maxHits: 2, hitCount: 0, hitCool: 0, ub: !!sm.ub,
+          life: 195, maxHits: 2, hitCount: 0, hitCool: 0, ub: !!sm.ub,
           col: sm.col, tag: sm.name + '!'
         });
         spark(f.x, f.y - 44, sm.col || '#64ffb2', 18, 3.6);
@@ -2165,10 +2172,18 @@ function fUpdate(f, inp, opp) {
   if (Math.abs(f.vx) < .05) f.vx = 0;
 }
 function separate(a, b) {
-  if (a.y < GROUND - 8 || b.y < GROUND - 8) return;
   const d = b.x - a.x;
-  if (Math.abs(d) < 18) {
-    const push = (18 - Math.abs(d)) / 2 * (d >= 0 ? 1 : -1);
+  // Batas jarak maksimum agar kedua petarung tetap nyaman terlihat di layar meski arena diperlebar!
+  const maxDist = W - 64;
+  if (Math.abs(d) > maxDist) {
+    const pull = (Math.abs(d) - maxDist) / 2 * (d >= 0 ? 1 : -1);
+    if (!a.remote) a.x = clamp(a.x + pull, STAGE_L, STAGE_R);
+    if (!b.remote) b.x = clamp(b.x - pull, STAGE_L, STAGE_R);
+  }
+  if (a.y < GROUND - 8 || b.y < GROUND - 8) return;
+  const d2 = b.x - a.x;
+  if (Math.abs(d2) < 18) {
+    const push = (18 - Math.abs(d2)) / 2 * (d2 >= 0 ? 1 : -1);
     if (!a.remote) a.x = clamp(a.x - push, STAGE_L, STAGE_R);
     if (!b.remote) b.x = clamp(b.x + push, STAGE_L, STAGE_R);
   }

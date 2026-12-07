@@ -29,7 +29,7 @@ function resolveStageKey(name) {
 }
 
 function getStagePanPx(camX) {
-  return clamp(Math.round(-(camX || 0) * 14), -28, 28);
+  return clamp(Math.round(-(camX || 0) * 14), -72, 72);
 }
 
 function drawArcadeStage(name, opts) {
@@ -45,9 +45,9 @@ function drawArcadeStage(name, opts) {
   if (opts.shakeX || opts.shakeY) G.translate(Math.round(opts.shakeX || 0), Math.round(opts.shakeY || 0));
 
   if (StageImages[key] && StageImages[key].width) {
-    // Render langsung aset arena KOF 32-bit resolusi penuh dengan pan kamera halus
-    const sx = -28 + panPx;
-    const sw = W + 56;
+    // Render langsung aset arena KOF 32-bit resolusi penuh yang diperlebar kanan-kiri dengan pan kamera halus
+    const sx = -78 + panPx;
+    const sw = W + 156;
     G.imageSmoothingEnabled = true;
     G.drawImage(StageImages[key], sx, 0, sw, H);
 

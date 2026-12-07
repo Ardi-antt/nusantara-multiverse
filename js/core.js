@@ -263,6 +263,10 @@ const btnFinEl = document.getElementById('btn-fin');
 const cP1El = document.getElementById('c-p1');
 const cP2El = document.getElementById('c-p2');
 const cP3El = document.getElementById('c-p3');
+const icP1El = document.getElementById('ic-p1');
+const icP2El = document.getElementById('ic-p2');
+const icP3El = document.getElementById('ic-p3');
+const icSupEl = document.getElementById('ic-sup');
 
 function isMobileUI() {
   try {
@@ -288,14 +292,46 @@ function setTouchMode(m) {
   if (m === 'fight' || m === 'hub') touchEl.classList.add(m);
 }
 function setPowerReadyUI(r1, r2, rSup, c1, c2, r3, c3, rFin) {
-  if (btnP1El && btnP1El.classList) btnP1El.classList.toggle('ready-p1', !!r1);
-  if (btnP2El && btnP2El.classList) btnP2El.classList.toggle('ready-p2', !!r2);
-  if (btnP3El && btnP3El.classList) btnP3El.classList.toggle('ready-p3', !!r3);
+  const cd1 = typeof c1 === 'string' && c1.endsWith('s');
+  const cd2 = typeof c2 === 'string' && c2.endsWith('s');
+  const cd3 = typeof c3 === 'string' && c3.endsWith('s');
+  if (btnP1El && btnP1El.classList) { btnP1El.classList.toggle('ready-p1', !!r1); btnP1El.classList.toggle('on-cd', cd1); }
+  if (btnP2El && btnP2El.classList) { btnP2El.classList.toggle('ready-p2', !!r2); btnP2El.classList.toggle('on-cd', cd2); }
+  if (btnP3El && btnP3El.classList) { btnP3El.classList.toggle('ready-p3', !!r3); btnP3El.classList.toggle('on-cd', cd3); }
   if (btnSupEl && btnSupEl.classList) btnSupEl.classList.toggle('ready-sup', !!rSup);
   if (btnFinEl && btnFinEl.classList) btnFinEl.classList.toggle('ready-fin', !!rFin);
   if (cP1El && c1 != null) cP1El.textContent = c1;
   if (cP2El && c2 != null) cP2El.textContent = c2;
   if (cP3El && c3 != null) cP3El.textContent = c3;
+}
+function setFighterHudIcons(f) {
+  if (!f) return;
+  const applyIcon = (btn, imgEl, vfxId, accentCol) => {
+    if (!btn || !imgEl) return;
+    if (accentCol && btn.style) btn.style.borderColor = accentCol;
+    const cls = btn.classList;
+    if (!vfxId) { if (cls) cls.remove('has-ic'); return; }
+    imgEl.onload = () => { if (cls) cls.add('has-ic'); };
+    imgEl.onerror = () => { if (cls) cls.remove('has-ic'); };
+    const nextSrc = 'assets/vfx/' + vfxId + '.png?v=27';
+    const curSrc = imgEl.getAttribute ? imgEl.getAttribute('src') : imgEl.src;
+    if (curSrc !== nextSrc) {
+      if (cls) cls.remove('has-ic');
+      imgEl.src = nextSrc;
+    } else if (imgEl.complete && imgEl.naturalWidth > 0) {
+      if (cls) cls.add('has-ic');
+    }
+  };
+  const p1 = f.powers && f.powers[0];
+  const p2 = f.powers && f.powers[1];
+  const sm = f.summon || (typeof getSummonSkill === 'function' ? getSummonSkill(f.id) : null);
+  const sumId = sm && typeof _SUMMON_VFX_MAP !== 'undefined' ? _SUMMON_VFX_MAP[sm.kind] : null;
+  const supId = (typeof SUPER_VFX_MAP !== 'undefined' && SUPER_VFX_MAP[f.id]) || (p1 && p1.id) || 'api';
+  const sig = typeof getSignatureLoadout === 'function' ? getSignatureLoadout(f.id) : null;
+  applyIcon(btnP1El, icP1El, p1 && p1.id, p1 && p1.col);
+  applyIcon(btnP2El, icP2El, p2 && p2.id, p2 && p2.col);
+  applyIcon(btnP3El, icP3El, sumId, sm && sm.col);
+  applyIcon(btnSupEl, icSupEl, supId, sig && sig.superCols && sig.superCols[1]);
 }
 
 if (touchEl && touchEl.querySelectorAll) {
@@ -609,6 +645,23 @@ function playSample(file, vol, rate, interruptChannel, maxDur) {
 }
 
 let _musicStarted = false, bgmBus = null;
+let bgmMuted = false;
+try { bgmMuted = localStorage.getItem('nm_bgm_muted') === '1'; } catch (e) { bgmMuted = false; }
+function isBgmMuted() { return !!bgmMuted || !!muted; }
+function setBgmMuted(val) {
+  bgmMuted = !!val;
+  try { localStorage.setItem('nm_bgm_muted', bgmMuted ? '1' : '0'); } catch (e) { }
+  if (bgmBus && AC) {
+    try { bgmBus.gain.setTargetAtTime(bgmMuted ? 0.0001 : 0.78, AC.currentTime, 0.02); } catch (e) { }
+  }
+  return bgmMuted;
+}
+function toggleBGM() {
+  initAudio();
+  setBgmMuted(!bgmMuted);
+  sfx('select');
+  return bgmMuted;
+}
 function initAudio() {
   if (AC) {
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
@@ -620,7 +673,7 @@ function initAudio() {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
     master = AC.createGain(); master.gain.value = 0.80; master.connect(AC.destination);
-    bgmBus = AC.createGain(); bgmBus.gain.value = 0.78;
+    bgmBus = AC.createGain(); bgmBus.gain.value = bgmMuted ? 0.0001 : 0.78;
     const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4600;
     bgmBus.connect(lp); lp.connect(master);
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
@@ -970,13 +1023,14 @@ function nextBGM() {
   mstep = 0;
   bgmBannerT = 180;
   initAudio();
+  if (bgmMuted) setBgmMuted(false);
   sfx('select');
   return getCurrentBGM();
 }
 
 let mstep = 0;
 function bgmNote(f, d, type, vol, slide) {
-  if (!AC || muted || AC.state !== 'running') return;
+  if (!AC || muted || bgmMuted || AC.state !== 'running') return;
   const t = AC.currentTime;
   const o = AC.createOscillator(), g = AC.createGain();
   o.type = type || 'sawtooth';
@@ -989,7 +1043,7 @@ function bgmNote(f, d, type, vol, slide) {
   o.start(t); o.stop(t + d + 0.02);
 }
 function bgmNoise(d, vol, hp) {
-  if (!AC || muted || AC.state !== 'running' || !noiseBuf) return;
+  if (!AC || muted || bgmMuted || AC.state !== 'running' || !noiseBuf) return;
   const t = AC.currentTime, s = AC.createBufferSource(), g = AC.createGain(), flt = AC.createBiquadFilter();
   s.buffer = noiseBuf; flt.type = 'bandpass'; flt.frequency.value = hp || 1800;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
@@ -997,7 +1051,7 @@ function bgmNoise(d, vol, hp) {
   s.start(t); s.stop(t + d + 0.01);
 }
 function bgmKick(vol) {
-  if (!AC || muted || AC.state !== 'running') return;
+  if (!AC || muted || bgmMuted || AC.state !== 'running') return;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(156, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.09);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.12);
@@ -1013,7 +1067,7 @@ function bgmKendang(hi, mul) {
 }
 function musicLoop() {
   try {
-    if (AC && !muted && AC.state === 'running') {
+    if (AC && !muted && !bgmMuted && AC.state === 'running') {
       const fight = musicMode === 'fight';
       const tr = getCurrentBGM();
       const s32 = mstep % 32, s16 = mstep % 16;
