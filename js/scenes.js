@@ -1949,23 +1949,40 @@ function FightScene(cfg) {
       tapL: hit('left'), tapR: hit('right')
     };
   }
-  function sendState() {
-    Net.send({
-      t: 's', rd: round, x: +me.x.toFixed(1), y: +me.y.toFixed(1), f: me.face, s: me.state, st: me.st, hp: +me.hp.toFixed(1), en: +me.en.toFixed(1),
+  let lastSentState = '', lastSentAt = 0;
+  function sendState(force) {
+    const myProjs = projs.filter(p => p.owner === me);
+    const pkt = {
+      t: 's', rd: round,
+      x: +me.x.toFixed(1), y: +me.y.toFixed(1),
+      vx: +me.vx.toFixed(2), vy: +me.vy.toFixed(2),
+      f: me.face, s: me.state, st: me.st,
+      hp: +me.hp.toFixed(1), en: +me.en.toFixed(1),
       gd: Math.round(me.guard == null ? 100 : me.guard),
-      pg: typeof Net !== 'undefined' ? Net.ping : null,
-      sh: me.shield > 0 ? 1 : 0, pw: me.pw ? me.pw.id : '', pr: projs.filter(p => p.owner === me).map(p => [p.k, Math.round(p.x), Math.round(p.y), p.vx, p.t, p.face, p.warn, p.summonKind || ''])
-    });
+      pg: typeof Net !== 'undefined' ? Net.ping : null
+    };
+    if (me.shield > 0) pkt.sh = 1;
+    if (me.pw && me.pw.id) pkt.pw = me.pw.id;
+    if (myProjs.length) pkt.pr = myProjs.map(p => [p.k, Math.round(p.x), Math.round(p.y), +p.vx.toFixed(2), p.t, p.face, p.warn, p.summonKind || '']);
+    Net.send(pkt);
+    lastSentState = me.state;
+    lastSentAt = tick;
   }
   function onNet(m) {
     if (m.t === 's') {
       if (typeof m.pg === 'number') opp.netPing = m.pg;
       if (typeof m.gd === 'number') opp.guard = clamp(m.gd, 0, MAX_GUARD);
       if (m.rd !== round || phase === 'vs' || phase === 'intro') return;
-      opp.tx = m.x; opp.ty = m.y; opp.face = m.f; opp.state = m.s; opp.st = m.st; opp.hp = m.hp; opp.en = m.en;
-      opp.shield = m.sh ? 60 : 0; opp.pw = POWERS.find(p => p.id === m.pw) || null; opp.flash = (m.s === 'hurt' && m.st < 8) ? 8 - m.st : 0;
+      opp.tx = m.x; opp.ty = m.y;
+      opp.tvx = typeof m.vx === 'number' ? m.vx : 0;
+      opp.tvy = typeof m.vy === 'number' ? m.vy : 0;
+      opp.face = m.f; opp.state = m.s; opp.st = m.st; opp.hp = m.hp; opp.en = m.en;
+      opp.shield = m.sh ? 60 : 0; opp.pw = m.pw ? (POWERS.find(p => p.id === m.pw) || null) : null;
+      opp.flash = (m.s === 'hurt' && m.st < 8) ? 8 - m.st : 0;
       remoteProjs = (m.pr || []).map(a => ({ k: a[0], x: a[1], y: a[2], vx: a[3], t: a[4], face: a[5], warn: a[6], summonKind: a[7] || '' }));
-    } else if (m.t === 'hit') { if (phase === 'fight') receiveHit(me, m); }
+    } else if (m.t === 'hit') {
+      if (phase === 'fight') { receiveHit(me, m); sendState(true); }
+    }
     else if (m.t === 'ko') { if (phase === 'fight' && m.rd === round) endRound(side); }
     else if (m.t === 'time') { if (phase === 'fight' && m.rd === round) endRound(m.w); }
     else if (m.t === 'left') { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } }
@@ -2060,12 +2077,18 @@ function FightScene(cfg) {
           fUpdate(me, myInp, opp);
           if (!online) fUpdate(opp, aiInput(opp, me), me);
           else {
-            opp.vx = (opp.tx - opp.x) * .3; opp.x += (opp.tx - opp.x) * .45; opp.y += (opp.ty - opp.y) * .45; opp.st++; lagUpdate(opp);
+            // Interpolasi halus + prediksi kecepatan ringan agar gerak lawan di ping 30ms terasa 60 FPS tanpa patah!
+            if (opp.tvx) opp.tx = clamp(opp.tx + opp.tvx * 0.42, STAGE_L, STAGE_R);
+            if (opp.tvy) opp.ty = Math.min(GROUND, opp.ty + opp.tvy * 0.42);
+            opp.vx = (opp.tx - opp.x) * 0.35;
+            opp.x += (opp.tx - opp.x) * 0.54;
+            opp.y += (opp.ty - opp.y) * 0.54;
+            opp.st++; lagUpdate(opp);
             if (opp.state !== 'hurt') opp.flash = 0; else if (opp.flash > 0) opp.flash--;
             if (opp.shield > 0) opp.shield = 60;
           }
           separate(me, opp); updateProjs(); updateFX();
-          if (online && tick % 2 === 0) sendState();
+          if (online && (me.state !== lastSentState || (tick - lastSentAt) >= 2)) sendState();
           if (!online && (opp.state === 'dizzy' || me.state === 'dizzy')) {
             phase = 'finish'; pt = 0; finishWinner = opp.state === 'dizzy' ? side : 1 - side;
             // Isi energi pemenang penuh agar bisa langsung memicu Ultimate Finishing dengan P / K / SUPER!

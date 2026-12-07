@@ -40,7 +40,7 @@ const Net = {
     const timer = setTimeout(() => {
       if (!done) { done = true; this._httpBusy = false; this.ping = -1; }
     }, 3500);
-    fetch(endpoint + Date.now(), { cache: 'no-store' })
+    fetch(endpoint + Date.now(), { cache: 'no-store', keepalive: true })
       .then(r => {
         const dt = this._now() - t0;
         if (!done) {
@@ -96,7 +96,12 @@ const Net = {
     ws.onclose = () => { if (!opened) onfail('Server online tidak tersedia'); else if (Net.ws === ws && Net.onclose) Net.onclose(); };
   },
   isOpen() { return !!(this.ws && this.ws.readyState === 1); },
-  send(o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); },
+  send(o) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    // Anti-rubberband: tunda paket posisi rutin 's' jika buffer jaringan HP sedang padat, tapi selalu kirim hit/ko/ping!
+    if (o && o.t === 's' && this.ws.bufferedAmount > 4096) return;
+    this.ws.send(JSON.stringify(o));
+  },
   close() {
     if (this.ws) { const w = this.ws; this.ws = null; w.onclose = w.onerror = w.onmessage = null; try { w.close(); } catch (e) { } }
     this.onmsg = null; this.onclose = null;
