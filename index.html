@@ -432,23 +432,58 @@
     line-height:1.45;
   }
 
-  /* ===== NOTIFIKASI UNDANGAN MABAR MASUK ===== */
+  /* ===== NOTIFIKASI UNDANGAN MABAR: SLIDE MASUK DARI KANAN, KARTU RAPI ===== */
   #invite-ui {
-    position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:80; display:none;
-    width:min(94vw, 390px); padding:10px 12px; box-sizing:border-box;
-    background:linear-gradient(180deg, rgba(20,34,72,0.98), rgba(10,18,42,0.99));
-    border:2px solid #ffe066; border-radius:11px;
-    box-shadow:0 8px 28px rgba(0,0,0,0.85), 0 0 18px rgba(255,212,84,0.38);
+    position:fixed; top:calc(10px + env(safe-area-inset-top, 0px)); right:calc(10px + env(safe-area-inset-right, 0px));
+    z-index:80; width:min(86vw, 292px); box-sizing:border-box; padding:9px 11px 8px;
+    background:linear-gradient(180deg, rgba(22,38,78,0.98), rgba(10,18,42,0.99));
+    border:2px solid #ffe066; border-radius:12px; overflow:hidden;
+    box-shadow:0 10px 30px rgba(0,0,0,0.85), 0 0 18px rgba(255,212,84,0.34);
     color:#fff; font-family:'Segoe UI',system-ui,sans-serif;
-    pointer-events:auto; touch-action:manipulation;
+    transform:translateX(calc(100% + 28px)); opacity:0; visibility:hidden; pointer-events:none;
+    transition:transform .38s cubic-bezier(.2,.9,.28,1.08), opacity .22s ease, visibility 0s linear .38s;
+    touch-action:manipulation;
   }
-  #invite-ui.show { display:block; }
-  .inv-top { font-size:12px; font-weight:900; color:#ffe860; margin-bottom:3px; }
-  .inv-desc { font-size:11.5px; font-weight:700; color:#dcf2ff; margin-bottom:8px; }
-  .inv-btns { display:flex; gap:8px; }
-  .inv-btns button { flex:1; padding:7px 10px; border-radius:7px; font-weight:900; font-size:11.5px; cursor:pointer; }
+  #invite-ui.show {
+    transform:translateX(0); opacity:1; visibility:visible; pointer-events:auto;
+    transition:transform .38s cubic-bezier(.2,.9,.28,1.08), opacity .22s ease, visibility 0s;
+  }
+  .inv-head { display:flex; align-items:center; gap:6px; margin-bottom:7px; }
+  .inv-ic {
+    width:20px; height:20px; border-radius:6px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#ffd858,#e68a14); color:#2a1200; font-size:12px; font-weight:900;
+  }
+  .inv-title { flex:1; min-width:0; font-size:11px; font-weight:900; letter-spacing:.6px; color:#ffe860; white-space:nowrap; }
+  .inv-x {
+    width:22px; height:22px; flex-shrink:0; padding:0; border-radius:6px; cursor:pointer;
+    border:1.2px solid rgba(255,136,144,.7); background:rgba(92,24,36,.85); color:#ffe0e4; font-size:11px; font-weight:900; line-height:1;
+  }
+  .inv-body { display:grid; grid-template-columns:38px minmax(0, 1fr); align-items:center; gap:9px; margin-bottom:7px; }
+  .inv-avatar {
+    width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#1c7ce0,#0e428c); border:1.5px solid #78f0ff;
+    font-size:17px; font-weight:900; color:#fff; text-transform:uppercase; box-sizing:border-box;
+  }
+  .inv-meta { min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .inv-name { font-size:13px; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .inv-sub { display:flex; align-items:center; gap:6px; min-width:0; font-size:10px; font-weight:800; color:#9cc8ec; }
+  .inv-chip {
+    flex-shrink:0; padding:1px 5px; border-radius:4px; background:rgba(56,232,255,0.14);
+    border:1px solid rgba(56,232,255,0.38); color:#72f0ff; font-family:monospace; font-size:10px; font-weight:900; letter-spacing:.4px;
+  }
+  .inv-sub span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .inv-room {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;
+    padding:4px 8px; border-radius:7px; background:rgba(6,14,32,0.82); border:1px solid rgba(255,224,102,0.34);
+    font-size:10px; font-weight:800; color:#cfe6ff;
+  }
+  .inv-room b { color:#ffe45a; font-family:monospace; font-size:12px; letter-spacing:2px; }
+  .inv-btns { display:grid; grid-template-columns:1.35fr 1fr; gap:7px; }
+  .inv-btns button { padding:7px 6px; border-radius:7px; font-weight:900; font-size:11px; cursor:pointer; white-space:nowrap; }
   #inv-accept { border:1.5px solid #a8ffbe; background:linear-gradient(180deg,#28c858,#147c34); color:#fff; }
   #inv-decline { border:1.5px solid #ff8890; background:#5c1824; color:#ffe0e4; }
+  .inv-timer { height:3px; margin:8px -11px -8px; background:rgba(255,255,255,0.10); }
+  .inv-timer i { display:block; height:100%; width:100%; background:linear-gradient(90deg,#ffe45a,#ff8a38); }
 </style>
 </head>
 <body>
@@ -485,8 +520,8 @@
       <button type="button" class="fr-copy" id="fr-copy-id">&#128203; SALIN ID</button>
     </div>
     <div class="fr-tabs">
-      <button type="button" class="fr-tab active" id="fr-tab-list">&#128101; DAFTAR TEMAN (<span id="fr-count">0</span>/30)</button>
-      <button type="button" class="fr-tab" id="fr-tab-search">&#128269; CARI &amp; TAMBAH</button>
+      <button type="button" class="fr-tab active" id="fr-tab-list">&#128101; TEMAN (<span id="fr-count">0</span>/30)</button>
+      <button type="button" class="fr-tab" id="fr-tab-search">&#128269; CARI</button>
     </div>
     <div class="fr-search" id="fr-search-box" style="display:none">
       <input id="fr-search-input" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Cari Username atau ID Player (cth: NM48291)...">
@@ -511,13 +546,25 @@
     </div>
   </div>
 </div>
-<div id="invite-ui" role="alertdialog" aria-label="Undangan Mabar">
-  <div class="inv-top">&#9876; UNDANGAN MABAR MASUK!</div>
-  <div class="inv-desc" id="inv-desc">Teman mengajakmu bertarung!</div>
+<div id="invite-ui" role="alertdialog" aria-live="assertive" aria-label="Undangan Mabar">
+  <div class="inv-head">
+    <div class="inv-ic">&#9876;</div>
+    <div class="inv-title">UNDANGAN MABAR</div>
+    <button type="button" class="inv-x" id="inv-close" aria-label="Tutup">&#10005;</button>
+  </div>
+  <div class="inv-body">
+    <div class="inv-avatar" id="inv-avatar">?</div>
+    <div class="inv-meta">
+      <div class="inv-name" id="inv-name">Teman</div>
+      <div class="inv-sub"><span class="inv-chip" id="inv-uid">NM00000</span><span id="inv-ch">mengajakmu bertarung</span></div>
+    </div>
+  </div>
+  <div class="inv-room"><span>KODE ROOM</span><b id="inv-code">-----</b><span id="inv-stage">ARENA ACAK</span></div>
   <div class="inv-btns">
-    <button type="button" id="inv-accept">&#10004; TERIMA &amp; MABAR</button>
+    <button type="button" id="inv-accept">&#10004; TERIMA</button>
     <button type="button" id="inv-decline">&#10005; TOLAK</button>
   </div>
+  <div class="inv-timer"><i id="inv-timer-fill"></i></div>
 </div>
 <div id="intro-overlay" aria-label="Intro Nusantara Multiverse">
   <div id="intro-bezel-l" class="intro-bezel" aria-hidden="true"><img src="assets/ui/bezel_left.jpg?v=3" alt=""></div>
@@ -614,14 +661,14 @@
       <button type="button" id="hud-save-btn">&#10004; SIMPAN</button>
     </div>
   </div>
-<script src="js/core.js?v=46"></script>
+<script src="js/core.js?v=47"></script>
 <script src="js/art.js?v=48"></script>
 <script src="js/stages.js?v=37"></script>
 <script src="js/fighter.js?v=50"></script>
 <script src="js/warlok.js?v=38"></script>
 <script src="js/story.js?v=41"></script>
 <script src="js/net.js?v=47"></script>
-<script src="js/scenes.js?v=64"></script>
+<script src="js/scenes.js?v=65"></script>
 <script src="js/mobile.js?v=28"></script>
 </body>
 </html>

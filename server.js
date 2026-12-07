@@ -238,6 +238,7 @@ wss.on('connection', ws => {
     if (m.t === 'search_user') {
       const q = String(m.q || '').trim().toLowerCase().slice(0, 24);
       const qUp = q.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (q.length < 2 && qUp.length < 2) { send(ws, { t: 'search_res', q: m.q || '', list: [] }); return; }
       const res = [];
       for (const [uid, info] of userDir.entries()) {
         if (uid === ws.uid) continue;
