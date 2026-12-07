@@ -226,7 +226,7 @@ function MenuScene() {
   const menuWarlok = createArenaWarlok('ikn', ['ayu', 'raka', 'bayu', 'dimas']);
   const items = [
     { t: 'STORY MODE (5 BAB)', ic: '★', f: () => { sfx('ok'); go(SelectScene('campaign')); } },
-    { t: 'P1 VS COM', ic: '⚡', f: () => { sfx('ok'); go(SelectScene('vs_p1')); } },
+    { t: 'P1 VS COM', ic: '⚡', f: () => { sfx('ok'); go(VsModeScene()); } },
     { t: 'PRAKTIK (TRAINING)', ic: '🎯', f: () => { sfx('ok'); go(SelectScene('practice_p1')); } },
     { t: 'PVP ONLINE', ic: '◉', f: () => { sfx('ok'); go(SelectScene('online')); } },
     { t: 'CARA MAIN', ic: '?', f: () => { sfx('ok'); howto = true; howtoT = 0; } }
@@ -1319,6 +1319,348 @@ function OnlineSelectScene() {
   };
 }
 
+// ================= PILIH MODE P1 VS COM (DUEL 1 VS 1 ATAU TURNAMEN BOT BRACKET!) =================
+function VsModeScene() {
+  let sel = 0, tourSize = 8, enterT = 0;
+  const diffLabel = () => {
+    const d = typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal';
+    const m = { easy: 'MUDAH', normal: 'NORMAL', hard: 'SULIT', master: 'MASTER' };
+    return m[d] || 'NORMAL';
+  };
+  const cards = [
+    { x: 24, y: 66, w: 208, h: 152, title: 'DUEL 1 VS 1', sub: 'SINGLE MATCH VS BOT', ic: '⚡', c1: '#c82028', c2: '#5a0a12', bd: '#ff7078', lines: ['Pilih jagoanmu, pilih lawan bot', 'bebas, lalu tentukan 1 dari', '12 arena Nusantara Multiverse!'] },
+    { x: 248, y: 66, w: 208, h: 152, title: 'TURNAMEN BOT', sub: 'SISTEM GUGUR BRACKET', ic: '🏆', c1: '#d88810', c2: '#6a3406', bd: '#ffe066', lines: ['Buat turnamen sistem gugur', 'melawan bot acak hingga', 'meraih Piala Juara Nusantara!'] }
+  ];
+  function launch(idx) {
+    sfx('ok');
+    if (idx === 0) go(SelectScene('vs_p1'));
+    else go(SelectScene('tourney_p1', { size: tourSize }));
+  }
+  return {
+    enter() { enterT = 0; musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null; },
+    update() {
+      enterT++;
+      if (hit('left') || hit('right')) { sel = 1 - sel; sfx('select'); }
+      if (pressed['KeyQ'] || pressed['Tab']) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
+      if (pressed['Digit4']) { tourSize = 4; sel = 1; sfx('select'); }
+      if (pressed['Digit8']) { tourSize = 8; sel = 1; sfx('select'); }
+      if (hit('back')) { sfx('select'); go(MenuScene()); return; }
+      if (hit('ok')) { launch(sel); return; }
+      if (mouse.click) {
+        if (mouse.x >= 10 && mouse.x <= 72 && mouse.y >= 8 && mouse.y <= 26) { sfx('select'); go(MenuScene()); return; }
+        if (mouse.x >= 354 && mouse.x <= 470 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
+        // Pill ukuran turnamen (4 vs 8 petarung) di dalam Card 2 (y: 170..190)
+        if (mouse.x >= 262 && mouse.x <= 346 && mouse.y >= 170 && mouse.y <= 190) { tourSize = 4; sel = 1; sfx('select'); return; }
+        if (mouse.x >= 354 && mouse.x <= 442 && mouse.y >= 170 && mouse.y <= 190) { tourSize = 8; sel = 1; sfx('select'); return; }
+        for (let i = 0; i < cards.length; i++) {
+          const c = cards[i];
+          if (mouse.x >= c.x && mouse.x <= c.x + c.w && mouse.y >= c.y && mouse.y <= c.y + c.h) {
+            if (sel === i) launch(i); else { sel = i; sfx('select'); }
+            return;
+          }
+        }
+        if (mouse.x >= 136 && mouse.x <= 344 && mouse.y >= 232 && mouse.y <= 258) { launch(sel); return; }
+      }
+    },
+    draw() {
+      drawSplitRedBlue(false);
+      dim(0.32);
+      const hp = easeOutCubic(animP(enterT, 0, 14));
+      withUIAnim(hp, 0, -(1 - hp) * 18, 1, 240, 18, () => {
+        RR('rgba(8,14,32,.94)', 0, 0, W, 34, 0);
+        R('#ffd454', 0, 33, W, 1.4);
+        RR(vGrad(10, 8, 18, '#5a6884', '#2c3448'), 10, 8, 62, 18, 4, '#cfd8ec', 1.1);
+        TU('◀ MENU', 41, 13.5, 6.0, '#fff', 'center');
+        outlined('P1 VS COM  •  PILIH MODE', 214, 10, 9.2, '#ffe460', 'center', '#381200');
+        RR(vGrad(354, 8, 18, '#1e4288', '#0e2252'), 354, 8, 116, 18, 4, '#7ce8ff', 1.1);
+        TU('BOT: ' + diffLabel() + ' [Q]', 412, 13.5, 5.4, '#e6f8ff', 'center', null);
+      });
+
+      cards.forEach((c, i) => {
+        const on = sel === i;
+        const cp = easeOutBack(animP(enterT, 4 + i * 4, 16));
+        const lift = (1 - Math.min(1, cp)) * 22 + (on ? -3 : 0);
+        withUIAnim(easeOutCubic(animP(enterT, 4 + i * 4, 14)), 0, lift, on ? 1.02 : 0.99, c.x + c.w / 2, c.y + c.h / 2, () => {
+          RR(vGrad(c.x, c.y, c.h, c.c1, c.c2), c.x, c.y, c.w, c.h, 8, on ? '#ffffff' : c.bd, on ? 2.4 : 1.3);
+          RR('rgba(255,255,255,.12)', c.x + 4, c.y + 4, c.w - 8, 22, 5);
+          outlined(c.ic + '  ' + c.title, c.x + c.w / 2, c.y + 12, 9.5, '#ffffff', 'center', '#1a0808');
+          TU(c.sub, c.x + c.w / 2, c.y + 34, 5.6, '#ffe898', 'center', null);
+          RR('rgba(8,14,32,.66)', c.x + 12, c.y + 48, c.w - 24, 52, 5, 'rgba(255,255,255,.22)', 1);
+          c.lines.forEach((ln, li) => TU(ln, c.x + c.w / 2, c.y + 57 + li * 12, 5.4, '#eef6ff', 'center', null));
+          if (i === 0) {
+            RR('rgba(255,255,255,.14)', c.x + 28, c.y + 112, c.w - 56, 22, 5, '#ffd4d8', 1);
+            TU('BEBAS PILIH LAWAN & 12 ARENA', c.x + c.w / 2, c.y + 119.5, 5.1, '#ffffff', 'center', null);
+          } else {
+            TU('JUMLAH PESERTA TURNAMEN:', c.x + c.w / 2, c.y + 102, 4.9, '#ffe898', 'center', null);
+            RR(tourSize === 4 ? '#28b858' : 'rgba(10,18,38,.78)', 262, 170, 84, 20, 4, tourSize === 4 ? '#c8ffd8' : '#8aa8d8', tourSize === 4 ? 1.5 : 1);
+            TU('4 PETARUNG', 304, 176.5, 5.3, '#fff', 'center', null);
+            RR(tourSize === 8 ? '#28b858' : 'rgba(10,18,38,.78)', 354, 170, 88, 20, 4, tourSize === 8 ? '#c8ffd8' : '#8aa8d8', tourSize === 8 ? 1.5 : 1);
+            TU('8 PETARUNG', 398, 176.5, 5.3, '#fff', 'center', null);
+          }
+          if (on) {
+            RR('#ffe058', c.x + c.w - 58, c.y - 7, 50, 13, 4, '#2a1200', 1);
+            TU('TERPILIH', c.x + c.w - 33, c.y - 3.5, 4.6, '#2a1200', 'center', null);
+          }
+        });
+      });
+
+      gBtn(136, 232, 208, 26, true, sel === 0 ? 'MULAI DUEL 1 VS 1 ▶' : ('BUAT TURNAMEN (' + tourSize + ' BOT) ▶'), sel === 0 ? '⚡' : '🏆');
+    }
+  };
+}
+
+function createTournament(playerId, size) {
+  const n = size === 4 ? 4 : 8;
+  const all = Object.keys(CH).filter(id => id !== playerId);
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = rndi(0, i);
+    const tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+  }
+  const roster = [playerId, ...all.slice(0, n - 1)];
+  const r0 = [];
+  for (let i = 0; i < n; i += 2) r0.push({ a: roster[i], b: roster[i + 1], win: null });
+  const rounds = [r0];
+  let cnt = r0.length / 2;
+  while (cnt >= 1) {
+    const rm = [];
+    for (let i = 0; i < cnt; i++) rm.push({ a: null, b: null, win: null });
+    rounds.push(rm);
+    cnt = Math.floor(cnt / 2);
+  }
+  return {
+    playerId, size: n, rounds, curRound: 0, status: 'ready',
+    champion: null, defeated: [], started: false
+  };
+}
+
+function advanceTournament(tour, playerWon) {
+  tour.started = true;
+  const rd = tour.rounds[tour.curRound];
+  if (!rd) return;
+  // Selesaikan laga pemain (match 0) & auto-simulasikan laga bot lainnya di babak ini!
+  for (let i = 0; i < rd.length; i++) {
+    const m = rd[i];
+    if (m.a === tour.playerId || m.b === tour.playerId) {
+      const opp = m.a === tour.playerId ? m.b : m.a;
+      m.win = playerWon ? tour.playerId : opp;
+      if (playerWon) tour.defeated.push(opp);
+    } else if (!m.win && m.a && m.b) {
+      const ca = CH[m.a] || {}, cb = CH[m.b] || {};
+      const sa = (ca.hp || 100) * 0.4 + (ca.dmg || 1) * 40 + rnd(0, 26);
+      const sb = (cb.hp || 100) * 0.4 + (cb.dmg || 1) * 40 + rnd(0, 26);
+      m.win = sa >= sb ? m.a : m.b;
+    }
+  }
+  const nextRd = tour.rounds[tour.curRound + 1];
+  if (nextRd) {
+    for (let i = 0; i < nextRd.length; i++) {
+      nextRd[i].a = rd[i * 2] ? rd[i * 2].win : null;
+      nextRd[i].b = rd[i * 2 + 1] ? rd[i * 2 + 1].win : null;
+    }
+  }
+  if (!playerWon) {
+    tour.status = 'eliminated';
+    // Simulasikan sisa babak bot sampai ada juara turnamen
+    let rIdx = tour.curRound + 1;
+    while (rIdx < tour.rounds.length) {
+      const cr = tour.rounds[rIdx];
+      for (const m of cr) {
+        if (!m.win && m.a && m.b) m.win = Math.random() < 0.5 ? m.a : m.b;
+      }
+      const nr = tour.rounds[rIdx + 1];
+      if (nr) {
+        for (let i = 0; i < nr.length; i++) {
+          nr[i].a = cr[i * 2] ? cr[i * 2].win : null;
+          nr[i].b = cr[i * 2 + 1] ? cr[i * 2 + 1].win : null;
+        }
+      }
+      rIdx++;
+    }
+    const lastM = tour.rounds[tour.rounds.length - 1][0];
+    tour.champion = lastM ? lastM.win : null;
+  } else if (tour.curRound >= tour.rounds.length - 1) {
+    tour.status = 'champion';
+    tour.champion = tour.playerId;
+  } else {
+    tour.curRound++;
+    tour.status = 'ready';
+  }
+}
+
+function TournamentBracketScene(tour) {
+  let enterT = 0;
+  const roundNames = tour.size === 4
+    ? ['SEMIFINAL', 'GRAND FINAL']
+    : ['PEREMPAT FINAL', 'SEMIFINAL', 'GRAND FINAL'];
+  const diffLabel = () => {
+    const d = typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal';
+    const m = { easy: 'MUDAH', normal: 'NORMAL', hard: 'SULIT', master: 'MASTER' };
+    return m[d] || 'NORMAL';
+  };
+  function curPlayerMatch() {
+    const rd = tour.rounds[tour.curRound];
+    return rd ? rd.find(m => m.a === tour.playerId || m.b === tour.playerId) : null;
+  }
+  function startNextMatch() {
+    if (tour.status !== 'ready') {
+      sfx('ok');
+      go(SelectScene('tourney_p1', { size: tour.size }));
+      return;
+    }
+    const m = curPlayerMatch();
+    if (!m) return;
+    const opp = m.a === tour.playerId ? m.b : m.a;
+    const stg = STAGE_BY_FOE[opp] || pick(STAGE_LIST);
+    const diff = typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal';
+    sfx('ok'); voiceLine(tour.playerId, 'taunt');
+    go(FightScene({
+      mode: 'tournament',
+      me: tour.playerId,
+      opp,
+      stage: stg,
+      bonus: 0,
+      diff,
+      tourRoundLabel: roundNames[tour.curRound] || 'BABAK TURNAMEN',
+      onEnd: won => {
+        advanceTournament(tour, won);
+        go(TournamentBracketScene(tour));
+      }
+    }));
+  }
+  return {
+    enter() {
+      enterT = 0; musicMode = 'calm'; setTouchMode('none'); window.onFightEvent = null;
+      if (tour.status === 'champion') { sfx('win'); voiceLine(tour.playerId, 'win'); }
+    },
+    update() {
+      enterT++;
+      if (pressed['KeyQ'] || pressed['Tab']) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
+      if (hit('back')) { sfx('select'); go(VsModeScene()); return; }
+      if (hit('ok')) { startNextMatch(); return; }
+      if (mouse.click) {
+        if (mouse.x >= 10 && mouse.x <= 84 && mouse.y >= 234 && mouse.y <= 258) { sfx('select'); go(VsModeScene()); return; }
+        if (mouse.x >= 354 && mouse.x <= 470 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
+        if (!tour.started && mouse.x >= 90 && mouse.x <= 186 && mouse.y >= 234 && mouse.y <= 258) {
+          sfx('roll');
+          go(TournamentBracketScene(createTournament(tour.playerId, tour.size)));
+          return;
+        }
+        if (mouse.x >= 192 && mouse.x <= 470 && mouse.y >= 234 && mouse.y <= 258) { startNextMatch(); return; }
+      }
+    },
+    draw() {
+      drawBG('candi', { camX: Math.sin(tick * 0.006) * 0.6, zoom: 1.0, fighters: [] });
+      dim(0.62);
+
+      // Header Turnamen Emas
+      RR('rgba(10,16,38,.95)', 0, 0, W, 34, 0);
+      R('#ffd454', 0, 33, W, 1.5);
+      const statusTxt = tour.status === 'champion'
+        ? '🏆 JUARA TURNAMEN NUSANTARA!'
+        : (tour.status === 'eliminated'
+          ? 'GUGUR DI ' + (roundNames[tour.curRound] || 'BABAK')
+          : (roundNames[tour.curRound] || 'BABAK') + '  •  ' + tour.size + ' PETARUNG');
+      TU('🏆 TURNAMEN NUSANTARA  •  ' + statusTxt, 10, 10, 7.2, tour.status === 'champion' ? '#ffe858' : '#96e8ff');
+      RR(vGrad(354, 8, 18, '#1e4288', '#0e2252'), 354, 8, 116, 18, 4, '#7ce8ff', 1.1);
+      TU('BOT: ' + diffLabel() + ' [Q]', 412, 13.5, 5.2, '#e6f8ff', 'center', null);
+
+      // Gambar Bagan Turnamen (Knockout Bracket Tree)
+      const numR = tour.rounds.length;
+      const colW = numR === 3 ? 104 : 138;
+      const colGap = numR === 3 ? 14 : 20;
+      const x0 = 12;
+      const boxH = 34;
+      const centers = [];
+
+      for (let r = 0; r < numR; r++) {
+        const rd = tour.rounds[r];
+        const rx = x0 + r * (colW + colGap);
+        const curC = [];
+        TU(roundNames[r] || ('BABAK ' + (r + 1)), rx + colW / 2, 40, 4.8, r === tour.curRound ? '#ffe858' : '#8cb8e8', 'center', null);
+
+        for (let mIdx = 0; mIdx < rd.length; mIdx++) {
+          const m = rd[mIdx];
+          let cy;
+          if (r === 0) {
+            const span = 166 / rd.length;
+            cy = 56 + span * mIdx + span / 2;
+          } else {
+            cy = (centers[r - 1][mIdx * 2] + centers[r - 1][mIdx * 2 + 1]) / 2;
+          }
+          curC.push(cy);
+          const by = Math.round(cy - boxH / 2);
+          const isPlayerM = (m.a === tour.playerId || m.b === tour.playerId);
+          const isActiveM = isPlayerM && r === tour.curRound && tour.status === 'ready';
+
+          // Garis penghubung bracket dari babak sebelumnya
+          if (r > 0) {
+            const px = x0 + (r - 1) * (colW + colGap) + colW;
+            const cy1 = centers[r - 1][mIdx * 2];
+            const cy2 = centers[r - 1][mIdx * 2 + 1];
+            const mx = px + colGap / 2;
+            G.strokeStyle = isActiveM ? '#ffe058' : 'rgba(130,180,240,.52)';
+            G.lineWidth = isActiveM ? 1.8 : 1.1;
+            G.beginPath();
+            G.moveTo(px, cy1); G.lineTo(mx, cy1); G.lineTo(mx, cy2); G.lineTo(px, cy2);
+            G.moveTo(mx, cy); G.lineTo(rx, cy);
+            G.stroke();
+          }
+
+          // Kotak Match
+          const bord = isActiveM ? '#ffe058' : (m.win ? '#48d882' : 'rgba(120,165,225,.42)');
+          RR(isActiveM ? 'rgba(38,48,96,.96)' : 'rgba(12,20,44,.92)', rx, by, colW, boxH, 4, bord, isActiveM ? 1.8 : 1);
+          R('rgba(255,255,255,.12)', rx + 3, by + boxH / 2, colW - 6, 0.8);
+
+          const drawSlot = (cid, sy, isWin, isLose) => {
+            if (!cid) {
+              TU('MENUNGGU...', rx + colW / 2, sy + 4.5, 4.2, '#6c82a8', 'center', null);
+              return;
+            }
+            const isMe = cid === tour.playerId;
+            if (isWin) R('rgba(40,196,96,.20)', rx + 1.5, sy + 1, colW - 3, 14.5);
+            else if (isMe) R('rgba(232,48,58,.18)', rx + 1.5, sy + 1, colW - 3, 14.5);
+            drawPortrait(cid, rx + 3, sy + 1.5, 13.5, isMe ? '#ff5258' : (isWin ? '#58ff98' : '#4a6490'));
+            const nm = (CH[cid] && CH[cid].name) || cid;
+            const col = isLose ? '#6c7c98' : (isMe ? '#ffe858' : '#eef6ff');
+            TU((isMe ? '★' : '') + nm.slice(0, numR === 3 ? 10 : 14), rx + 20, sy + 4.8, 4.4, col, 'left', null);
+            if (isWin) TU('✓', rx + colW - 5, sy + 4.5, 4.8, '#68ff98', 'right', null);
+          };
+          drawSlot(m.a, by + 1, m.win && m.win === m.a, m.win && m.win !== m.a);
+          drawSlot(m.b, by + 17.5, m.win && m.win === m.b, m.win && m.win !== m.b);
+        }
+        centers.push(curC);
+      }
+
+      // Panel Kanan: Kartu Podium Juara / Info Lawan Berikutnya
+      const px = x0 + numR * (colW + colGap) + 2;
+      const pw = Math.max(96, W - px - 10);
+      RR('rgba(12,20,46,.94)', px, 48, pw, 174, 7, tour.status === 'champion' ? '#ffe058' : '#58a8ff', 1.5);
+      const mNow = curPlayerMatch();
+      const oppNow = mNow ? (mNow.a === tour.playerId ? mNow.b : mNow.a) : null;
+      const showId = tour.status === 'champion' ? tour.playerId : (tour.status === 'eliminated' && tour.champion ? tour.champion : (oppNow || tour.playerId));
+      const pTitle = tour.status === 'champion' ? '🏆 JUARA!' : (tour.status === 'eliminated' ? '🏆 JUARA BOT' : 'LAWAN BERIKUT');
+      RR('rgba(255,204,64,.16)', px + 3, 51, pw - 6, 13, 3);
+      TU(pTitle, px + pw / 2, 54.5, 5.2, '#ffe868', 'center', null);
+      drawKofSprite(showId, px + pw / 2, 166, -1, tour.status === 'champion' ? 'win' : 'idle', tick, { h: 74, seed: 2 });
+      TU((CH[showId] && CH[showId].name) || showId, px + pw / 2, 174, 5.6, '#ffffff', 'center');
+      TU(tour.status === 'champion' ? 'TAK TERKALAHKAN!' : (tour.status === 'eliminated' ? 'COBA LAGI!' : 'ARENA: ' + (STAGE_SHORT[STAGE_BY_FOE[showId] || 'alun'] || 'ARENA')), px + pw / 2, 188, 4.6, '#96e4ff', 'center', null);
+      TU('MENANG: ' + tour.defeated.length + ' / ' + numR, px + pw / 2, 202, 4.8, '#78ffb8', 'center', null);
+
+      // Bar Tombol Bawah
+      RR(vGrad(10, 234, 24, '#6a7486', '#3d4554'), 10, 234, 74, 24, 5, '#cfd8e8', 1.2);
+      TU('◀ MODE', 47, 242, 6.2, '#fff', 'center');
+      if (!tour.started) {
+        RR(vGrad(90, 234, 24, '#2a5ec8', '#14307c'), 90, 234, 96, 24, 5, '#98d4ff', 1.2);
+        TU('🔄 ACAK BAGAN', 138, 242, 5.6, '#fff', 'center');
+      }
+      const ctaLbl = tour.status === 'ready'
+        ? ('MULAI ' + (roundNames[tour.curRound] || 'LAGA') + ' VS ' + ((CH[oppNow] && CH[oppNow].name) || 'BOT') + ' ▶')
+        : 'BUAT TURNAMEN BARU ▶';
+      gBtn(192, 234, 278, 24, true, ctaLbl, tour.status === 'ready' ? '⚔' : '🏆');
+    }
+  };
+}
+
 // ================= PILIH KARAKTER GAYA RED VS BLUE ARCADE (KHUSUS P1 VS COM!) =================
 function SelectScene(mode, opts) {
   if (mode === 'campaign') return StorySelectScene();
@@ -1329,7 +1671,7 @@ function SelectScene(mode, opts) {
   const shortName = { ayu: 'AYU', raka: 'RAKA', bayu: 'BAYU', dimas: 'DIMAS', arga: 'ARGA', jawara: 'JAWARA', bima: 'BIMA', pakbos: 'P.BOS', reza: 'REZA', fajar: 'FAJAR', rebirth: 'REBIRTH', decade: 'DECADE', bimax: 'BIMA-X', torga: 'TORGA', naruto6: 'NARUTO6', baryon: 'BARYON', sasuke: 'SASUKE', itachi: 'ITACHI', amba_psht: 'A.PSHT', amba_jas: 'A.JAS', kratos_old: 'KRAT.T', kratos_yng: 'KRAT.M', uzero: 'U.ZERO', mas_rusdi: 'M.RUSDI', si_imut: 'SI IMUT', king_nasir: 'K.NASIR', mas_gatot: 'M.GATOT', random: 'ACAK' };
   const isPickOpp = mode === 'vs_com' || mode === 'practice_dummy';
   const isPracticeSel = mode === 'practice_p1' || mode === 'practice_dummy';
-  const isVsSel = mode === 'vs_p1' || mode === 'vs_com';
+  const isVsSel = mode === 'vs_p1' || mode === 'vs_com' || mode === 'tourney_p1';
   let sel = isPickOpp ? (ids.indexOf(opts.p1) + 1) % ids.length : 0;
   let lastCol = sel % 7;
   let showMoves = false, enterT = 0, swapT = 20;
@@ -1357,6 +1699,7 @@ function SelectScene(mode, opts) {
     else if (mode === 'online') go(LobbyScene(chosen));
     else if (mode === 'vs_p1') go(SelectScene('vs_com', { p1: chosen }));
     else if (mode === 'vs_com') go(StageSelectScene(opts.p1, chosen, { mode: 'vs' }));
+    else if (mode === 'tourney_p1') go(TournamentBracketScene(createTournament(chosen, opts.size || 8)));
     else if (mode === 'practice_p1') go(SelectScene('practice_dummy', { p1: chosen }));
     else if (mode === 'practice_dummy') go(StageSelectScene(opts.p1, chosen, { mode: 'practice' }));
   }
@@ -1365,6 +1708,7 @@ function SelectScene(mode, opts) {
     online: 'PVP ONLINE  •  PILIH PETARUNG',
     vs_p1: 'VERSUS CPU (1/3)  •  PILIH PLAYER 1',
     vs_com: 'VERSUS CPU (2/3)  •  PILIH LAWAN CPU',
+    tourney_p1: 'TURNAMEN (' + (opts.size || 8) + ' PETARUNG)  •  PILIH JAGOANMU',
     practice_p1: 'PRAKTIK (1/3)  •  PILIH KARAKTERMU',
     practice_dummy: 'PRAKTIK (2/3)  •  PILIH DUMMY LATIHAN'
   };
@@ -1381,7 +1725,7 @@ function SelectScene(mode, opts) {
       if (hit('right')) { sel = (sel + 1) % grid.length; onSelChange(); }
       if (hit('up')) { sel = (sel + 21) % 28; onSelChange(); }
       if (hit('down')) { sel = (sel + 7) % 28; onSelChange(); }
-      if (hit('back')) { go(mode === 'vs_com' ? SelectScene('vs_p1') : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
+      if (hit('back')) { go(mode === 'vs_com' ? SelectScene('vs_p1') : (mode === 'vs_p1' || mode === 'tourney_p1') ? VsModeScene() : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
       if (isVsSel && (pressed['KeyQ'] || pressed['Tab'])) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } }
 
       if (mouse.click) {
@@ -1399,7 +1743,7 @@ function SelectScene(mode, opts) {
           }
         }
         // Tombol BACK kiri bawah (x: 6..58, y: 236..260)
-        if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 236 && mouse.y <= 260) { go(mode === 'vs_com' ? SelectScene('vs_p1') : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
+        if (mouse.x >= 6 && mouse.x <= 58 && mouse.y >= 236 && mouse.y <= 260) { go(mode === 'vs_com' ? SelectScene('vs_p1') : (mode === 'vs_p1' || mode === 'tourney_p1') ? VsModeScene() : mode === 'practice_dummy' ? SelectScene('practice_p1') : MenuScene()); return; }
         // Tombol MOVES kuning kiri bawah (x: 62..118, y: 236..260)
         if (mouse.x >= 62 && mouse.x <= 118 && mouse.y >= 236 && mouse.y <= 260) { showMoves = true; sfx('select'); return; }
         // Tombol SELECT hijau kanan bawah (x: 362..474, y: 236..260)
@@ -1697,7 +2041,7 @@ function StageSelectScene(p1, opp, opts) {
 
 // ================= DUEL KOF ARCADE (SPRITE 2D PIXEL + ARENA 2.5D INDONESIA + WARLOK SOLID ACAK) =================
 function FightScene(cfg) {
-  const online = cfg.mode === 'online', vsCom = cfg.mode === 'vs', isCamp = cfg.mode === 'campaign', isPractice = cfg.mode === 'practice', side = online ? cfg.side : 0;
+  const online = cfg.mode === 'online', vsCom = cfg.mode === 'vs', isTour = cfg.mode === 'tournament', isCamp = cfg.mode === 'campaign', isPractice = cfg.mode === 'practice', side = online ? cfg.side : 0;
   const cpuDiff = cfg.diff || (typeof getCpuDiff === 'function' ? getCpuDiff() : 'normal');
   const me = newFighter(cfg.me, side), opp = newFighter(cfg.opp, 1 - side);
   opp.remote = online; me.opp = opp; opp.opp = me;
@@ -1713,7 +2057,7 @@ function FightScene(cfg) {
   // Statistik & Kontrol Khusus Mode PRAKTIK (TRAINING)
   const pStats = {
     lastDmg: 0, lastMove: '-', lastTag: '', comboHits: 0, comboDmg: 0,
-    maxCombo: 0, totalDmg: 0, dummyMode: 'stand', idleT: 0, testFin: false
+    maxCombo: 0, totalDmg: 0, dummyMode: 'stand', idleT: 0, testFin: false, showMenu: true
   };
   function resetPractice(clearStats) {
     projs = []; parts = []; texts = []; ghosts = []; rings = []; cutIn = null; superFreeze = 0;
@@ -2611,6 +2955,12 @@ function FightScene(cfg) {
     go(FightScene({ mode: isPractice ? 'practice' : 'vs', me: cfg.me, opp: cfg.opp, stage: stageName, bonus: 0, diff: cpuDiff }));
   }
   function getEndItems() {
+    if (isTour) {
+      return [
+        { label: resultWin ? 'LANJUT BAGAN TURNAMEN ▶' : 'LIHAT HASIL TURNAMEN ▶', ic: '🏆', acc: 'gold', fn: leave },
+        { label: 'MENU UTAMA', ic: '◀', acc: 'red', fn: goMenuNow }
+      ];
+    }
     if (vsCom) {
       return [
         { label: 'MAIN LAGI', ic: '⚔', acc: 'gold', fn: rematch },
@@ -2805,11 +3155,18 @@ function FightScene(cfg) {
         if (pressed['Digit2']) setFinTest();
         if (pressed['Digit3']) fillEn();
         if (pressed['Digit4']) { resetPractice(true); sfx('select'); }
+        if (pressed['KeyH']) { pStats.showMenu = !pStats.showMenu; sfx('select'); }
         if (mouse.click) {
-          if (mouse.x >= 326 && mouse.x <= 400 && mouse.y >= 62 && mouse.y <= 78) { cycleDummy(); return; }
-          if (mouse.x >= 404 && mouse.x <= 474 && mouse.y >= 62 && mouse.y <= 78) { setFinTest(); return; }
-          if (mouse.x >= 326 && mouse.x <= 400 && mouse.y >= 82 && mouse.y <= 98) { fillEn(); return; }
-          if (mouse.x >= 404 && mouse.x <= 474 && mouse.y >= 82 && mouse.y <= 98) { resetPractice(true); sfx('select'); return; }
+          // Tombol HIDE / MUNCULKAN menu praktik di pojok kanan atas (x: 428..474, y: 46..58)
+          if (mouse.x >= 428 && mouse.x <= 474 && mouse.y >= 46 && mouse.y <= 58) {
+            pStats.showMenu = !pStats.showMenu; sfx('select'); return;
+          }
+          if (pStats.showMenu) {
+            if (mouse.x >= 360 && mouse.x <= 424 && mouse.y >= 46 && mouse.y <= 58) { cycleDummy(); return; }
+            if (mouse.x >= 360 && mouse.x <= 396 && mouse.y >= 60 && mouse.y <= 72) { setFinTest(); return; }
+            if (mouse.x >= 399 && mouse.x <= 436 && mouse.y >= 60 && mouse.y <= 72) { fillEn(); return; }
+            if (mouse.x >= 439 && mouse.x <= 474 && mouse.y >= 60 && mouse.y <= 72) { resetPractice(true); sfx('select'); return; }
+          }
         }
       }
       if (mouse.click && (phase === 'fight' || phase === 'finish')) {
@@ -2914,7 +3271,7 @@ function FightScene(cfg) {
               pStats.idleT = 0;
             }
           } else if (!online) {
-            fUpdate(opp, aiInput(opp, me, vsCom ? cpuDiff : 'normal'), me);
+            fUpdate(opp, aiInput(opp, me, (vsCom || isTour) ? cpuDiff : 'normal'), me);
           } else {
             // Prediksi kecepatan penuh 1:1 real-speed (anti-slowmo!) + gravitasi lompatan + snap halus
             const pktAge = oppLastPktAt ? (Date.now() - oppLastPktAt) : 999;
@@ -2978,7 +3335,7 @@ function FightScene(cfg) {
             break;
           }
           fUpdate(me, myInp, opp);
-          fUpdate(opp, opp.state === 'dizzy' ? {} : (isPractice ? {} : aiInput(opp, me, vsCom ? cpuDiff : 'normal')), me);
+          fUpdate(opp, opp.state === 'dizzy' ? {} : (isPractice ? {} : aiInput(opp, me, (vsCom || isTour) ? cpuDiff : 'normal')), me);
           separate(me, opp); updateProjs(); updateFX();
           if (pt >= 240) {
             if (isPractice) { resetPractice(false); break; }
@@ -3249,28 +3606,29 @@ function FightScene(cfg) {
   }
   function drawPracticeHUD() {
     if (!isPractice || (phase !== 'fight' && phase !== 'finish')) return;
-    // Panel Kiri: Telemetri Hit, Kombo, Damage & Stat Karakter (live!)
-    RR('rgba(8,14,32,0.84)', 6, 62, 136, 67, 6, '#d878ff', 1.2);
-    RR('rgba(216,120,255,0.20)', 8, 64, 132, 11, 3);
-    TU('★ STAT HIT PRAKTIK', 74, 66.2, 5.0, '#f0b8ff', 'center', null);
-    TU('LAST HIT : ' + pStats.lastDmg.toFixed(1) + ' DMG' + (pStats.lastTag ? ' ' + pStats.lastTag : ''), 11, 78, 4.9, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
-    TU('JURUS    : ' + pStats.lastMove, 11, 87, 4.9, '#ffffff', 'left', null);
-    TU('COMBO    : ' + pStats.comboHits + ' HIT  •  ' + pStats.comboDmg.toFixed(1) + ' DMG', 11, 96, 4.9, '#ffe468', 'left', null);
-    TU('MAX CMB  : ' + pStats.maxCombo + '   |   TOT: ' + Math.round(pStats.totalDmg), 11, 105, 4.8, '#78ffb8', 'left', null);
-    const cd = CH[me.id] || {};
-    TU('CHAR: HP ' + Math.round(me.maxhp) + ' • ATK ' + Math.round((cd.dmg || 1) * 100) + '% • SPD ' + Math.round((cd.spd || 1) * 100) + '%', 11, 115.5, 4.4, '#bcd8ff', 'left', null);
+    // Tombol HIDE / MUNCULKAN mini di kanan atas (selalu bisa diklik/tap!)
+    RR(pStats.showMenu ? 'rgba(42,18,46,0.84)' : 'rgba(14,30,62,0.88)', 428, 46, 46, 12, 3.5, pStats.showMenu ? '#ff96c0' : '#78e8ff', 1);
+    TU(pStats.showMenu ? '✕ HIDE' : '👁 MENU', 451, 49.2, 4.1, pStats.showMenu ? '#ffd0e4' : '#b8f4ff', 'center', null);
+    if (!pStats.showMenu) return;
 
-    // Panel Kanan: 4 Tombol Interaktif Latihan (Bisa diklik/sentuh di APK & PC + tombol 1/2/3/4!)
-    const dmLbl = pStats.dummyMode === 'stand' ? 'BOT: DIAM' : (pStats.dummyMode === 'block' ? 'BOT: BLOK' : 'BOT: CPU');
+    // Panel Kiri Ramping & Semi-Transparan (hemat ruang arena!)
+    RR('rgba(8,14,32,0.72)', 6, 46, 108, 36, 4.5, 'rgba(216,120,255,0.75)', 1);
+    TU('HIT ' + pStats.lastDmg.toFixed(1) + (pStats.lastTag ? ' ' + pStats.lastTag : '') + '  •  CMB ' + pStats.comboHits, 10, 49.5, 4.2, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
+    TU('MAX ' + pStats.maxCombo + '  •  TOT ' + Math.round(pStats.totalDmg), 10, 59.5, 4.2, '#78ffb8', 'left', null);
+    TU('JURUS: ' + String(pStats.lastMove || '-').slice(0, 15), 10, 69.5, 4.0, '#e6f0ff', 'left', null);
+
+    // Panel Kanan Ramping (2 baris mini di y:46..72)
+    const dmLbl = pStats.dummyMode === 'stand' ? 'BOT:DIAM' : (pStats.dummyMode === 'block' ? 'BOT:BLOK' : 'BOT:CPU');
     const dmCol = pStats.dummyMode === 'stand' ? '#58e0ff' : (pStats.dummyMode === 'block' ? '#ffe058' : '#ff6868');
-    RR('rgba(10,18,40,0.90)', 326, 62, 74, 16, 4, dmCol, 1.1);
-    TU((isMobileUI() ? '' : '[1] ') + dmLbl, 363, 66.5, 4.7, dmCol, 'center', null);
-    RR(pStats.testFin ? 'rgba(130,28,16,0.94)' : 'rgba(42,16,24,0.90)', 404, 62, 70, 16, 4, '#ff7848', 1.1);
-    TU((isMobileUI() ? '' : '[2] ') + 'HP 20%', 439, 66.5, 4.7, '#ffd088', 'center', null);
-    RR('rgba(12,34,54,0.90)', 326, 82, 74, 16, 4, '#48f0a8', 1.1);
-    TU((isMobileUI() ? '' : '[3] ') + 'EN PENUH', 363, 86.5, 4.7, '#8effc8', 'center', null);
-    RR('rgba(28,22,52,0.90)', 404, 82, 70, 16, 4, '#b8c8ff', 1.1);
-    TU((isMobileUI() ? '' : '[4] ') + 'RESET', 439, 86.5, 4.7, '#e6f0ff', 'center', null);
+    RR('rgba(10,18,40,0.82)', 360, 46, 64, 12, 3.5, dmCol, 1);
+    TU(dmLbl, 392, 49.2, 4.1, dmCol, 'center', null);
+
+    RR(pStats.testFin ? 'rgba(130,28,16,0.90)' : 'rgba(42,16,24,0.82)', 360, 60, 36, 12, 3.5, '#ff7848', 1);
+    TU('HP20%', 378, 63.2, 3.9, '#ffd088', 'center', null);
+    RR('rgba(12,34,54,0.82)', 399, 60, 37, 12, 3.5, '#48f0a8', 1);
+    TU('EN MAX', 417.5, 63.2, 3.9, '#8effc8', 'center', null);
+    RR('rgba(28,22,52,0.82)', 439, 60, 35, 12, 3.5, '#b8c8ff', 1);
+    TU('RESET', 456.5, 63.2, 3.9, '#e6f0ff', 'center', null);
   }
   function drawHUD() {
     sideHUD(FS[0], false); sideHUD(FS[1], true);
@@ -3283,6 +3641,10 @@ function FightScene(cfg) {
     TU(bgmOff ? '🔇' : '🔊', 271, 30.4, 6.8, bgmOff ? '#ffa8a8' : '#b8ffe8', 'center', null);
 
     drawPracticeHUD();
+    if (isTour && cfg.tourRoundLabel) {
+      RR('rgba(16,22,48,0.82)', 186, 44, 108, 12, 3.5, '#ffd454', 1);
+      TU('🏆 ' + cfg.tourRoundLabel, 240, 47.2, 4.3, '#ffe868', 'center', null);
+    }
     drawDesktopSkillDock();
 
     const drawCompactBanner = (txt, bg, border, col, stroke, alpha) => {

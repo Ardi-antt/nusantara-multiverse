@@ -18,14 +18,24 @@ vm.createContext(sandbox);
 const src = ['core', 'art', 'stages', 'fighter', 'warlok', 'story', 'net', 'scenes'].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n;\n');
 vm.runInContext(src + `
 ;globalThis.__t = { frameN(n) { for (let i = 0; i < n; i++) { tick++; if (fade.dir === 1) { fade.a += .09; if (fade.a >= 1) { fade.a = 1; setNow(fade.next); fade.dir = -1; } } else { if (fade.dir === -1) { fade.a -= .09; if (fade.a <= 0) { fade.a = 0; fade.dir = 0; } } scene.update(); } clearPressed(); scene.draw(); } },
- press(c) { keys[c] = true; pressed[c] = true; }, rel(c) { keys[c] = false; }, go, StageSelectScene, FightScene, POWERS, SKILL_QUOTES, SUMMON_QUOTES, SUPER_QUOTES, ULTIMATE_QUOTES, triggerCutIn, newFighter, fUpdate, assignSignatureLoadout, getSignatureLoadout, applyLoadout, resetFighter, updateProjs, BUFFS, CH, STAGE_LIST, BGM_TRACKS, pickRandomBGM, nextBGM, openHudEditor, closeHudEditor, get scene() { return scene; }, forcePowers(f, a, b) { f.powers = [POWERS.find(p => p.id === a), POWERS.find(p => p.id === b)]; } };`, sandbox);
+ press(c) { keys[c] = true; pressed[c] = true; }, rel(c) { keys[c] = false; }, go, VsModeScene, createTournament, advanceTournament, TournamentBracketScene, StageSelectScene, FightScene, POWERS, SKILL_QUOTES, SUMMON_QUOTES, SUPER_QUOTES, ULTIMATE_QUOTES, triggerCutIn, newFighter, fUpdate, assignSignatureLoadout, getSignatureLoadout, applyLoadout, resetFighter, updateProjs, BUFFS, CH, STAGE_LIST, BGM_TRACKS, pickRandomBGM, nextBGM, openHudEditor, closeHudEditor, get scene() { return scene; }, forcePowers(f, a, b) { f.powers = [POWERS.find(p => p.id === a), POWERS.find(p => p.id === b)]; } };`, sandbox);
 const T = sandbox.__t;
 const run = n => T.frameN(n);
 run(60);
 T.press('Enter'); run(45); T.press('Enter'); run(60);
 for (let i = 0; i < 6; i++) { T.press('Enter'); run(35); }
 console.log('story & menu ok');
-// Uji StageSelectScene (P1 vs COM step 3/3) + semua 5 arena tema Indonesia
+// Uji StageSelectScene (P1 vs COM step 3/3) + VsModeScene + Tournament Bracket (4 & 8 petarung) + Practice Hide/Show
+T.go(T.VsModeScene()); run(20);
+const t8 = T.createTournament('king_nasir', 8);
+T.go(T.TournamentBracketScene(t8)); run(20);
+T.advanceTournament(t8, true); T.go(T.TournamentBracketScene(t8)); run(15);
+T.advanceTournament(t8, true); T.go(T.TournamentBracketScene(t8)); run(15);
+T.advanceTournament(t8, true); T.go(T.TournamentBracketScene(t8)); run(15);
+if (t8.status !== 'champion' || t8.champion !== 'king_nasir') throw new Error('Tournament champion progression failed');
+T.go(T.FightScene({ mode: 'practice', me: 'mas_gatot', opp: 'mas_rusdi', stage: 'padepokan', bonus: 0 }));
+run(30); T.press('KeyH'); run(10); T.press('KeyH'); run(10);
+console.log('tournament (8-bot bracket -> champion) & practice hide/show ok');
 T.go(T.StageSelectScene('ayu', 'raka'));
 run(30);
 for (let i = 0; i < T.STAGE_LIST.length; i++) { T.press('KeyD'); run(20); }
