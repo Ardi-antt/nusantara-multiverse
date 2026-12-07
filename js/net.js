@@ -102,6 +102,31 @@ const Net = {
       for (const m of queued) fn(m);
     }
   },
+  whenReady(onopen, onfail) {
+    if (this.isOpen()) { onopen(); return; }
+    // Jika socket sedang dalam proses CONNECTING (readyState === 0) dari layar sebelumnya, tunggu socket itu saja (jangan diputus & buka ulang!)
+    if (this.ws && this.ws.readyState === 0) {
+      const w = this.ws;
+      const prevOpen = w.onopen;
+      const prevErr = w.onerror;
+      const prevClose = w.onclose;
+      let done = false;
+      w.onopen = () => {
+        if (prevOpen) prevOpen();
+        if (!done && Net.ws === w) { done = true; onopen(); }
+      };
+      w.onerror = () => {
+        if (prevErr) prevErr();
+        if (!done && Net.ws === w) { done = true; onfail('Tidak bisa terhubung ke server online'); }
+      };
+      w.onclose = () => {
+        if (prevClose) prevClose();
+        if (!done && Net.ws === w) { done = true; onfail('Server online tidak tersedia'); }
+      };
+      return;
+    }
+    this.connect(onopen, onfail);
+  },
   connect(onopen, onfail) {
     this.close();
     const u = this.url();

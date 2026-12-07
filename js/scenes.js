@@ -2,7 +2,12 @@
 // ===== SCENES: Menu, Story Mode 5 Bab, Pilih Petarung KOF, Desa 3D, Duel KOF Arcade + Penonton Interaktif =====
 let scene = null;
 const fade = { a: 0, dir: 0, next: null };
-function go(s) { if (fade.dir) return; fade.next = s; fade.dir = 1; fade.a = 0; }
+function go(s, force) {
+  if (fade.dir === 1 && !force) return;
+  fade.next = s;
+  fade.dir = 1;
+  if (fade.a < 0) fade.a = 0;
+}
 function setNow(s) { scene = s; if (s.enter) s.enter(); }
 const Prog = { defeated: {}, jamu: false, x: 90, storyDone: {}, karma: { ksatria: 0, garang: 0, cerdik: 0 } };
 const STAGE_BY_FOE = { ayu: 'alun', raka: 'bali', bayu: 'bromo', dimas: 'bromo', arga: 'ikn', jawara: 'candi', bima: 'alun', pakbos: 'ikn', reza: 'bali', fajar: 'candi', rebirth: 'skywall', decade: 'skywall', bimax: 'satria_city', torga: 'satria_city', naruto6: 'konoha', baryon: 'konoha', sasuke: 'konoha', itachi: 'konoha', amba_psht: 'padepokan', amba_jas: 'padepokan', kratos_old: 'midgard', kratos_yng: 'midgard', uzero: 'nebula_m78' };
@@ -3368,12 +3373,13 @@ function LobbyScene(hero, opts) {
       // Tahan pesan masuk selama transisi fade agar nol paket hilang sebelum FightScene terpasang!
       if (typeof Net.holdMessages === 'function') Net.holdMessages();
       sfx('lock');
+      // WAJIB force=true agar match cepat (saat fade.dir masih -1) TIDAK PERNAH dibatalkan oleh fade!
       go(FightScene({
         mode: 'online', me: hero, opp: m.opp, side: m.side, seed: m.seed,
         stage: STAGE_LIST[m.stage % STAGE_LIST.length], bonus: 0, room: m.room || '',
         myName: (typeof getPlayerName === 'function' && getPlayerName()) || 'PLAYER',
         oppName: m.oppName || 'PENANTANG'
-      }));
+      }), true);
     }
   }
 
@@ -3412,7 +3418,7 @@ function LobbyScene(hero, opts) {
     st = 'connect'; msg = ''; joinErr = ''; roomCode = '';
     if (typeof setRoomInputUI === 'function') setRoomInputUI(false);
     const onReady = () => {
-      Net.onmsg = onServerMsg;
+      Net.attachHandler(onServerMsg);
       Net.onclose = () => { if (!found) { st = 'fail'; msg = 'Koneksi ke server terputus.'; if (typeof setRoomInputUI === 'function') setRoomInputUI(false); } };
       if (action === 'quick') {
         st = 'search';
@@ -3425,6 +3431,7 @@ function LobbyScene(hero, opts) {
       }
     };
     if (Net.isOpen()) onReady();
+    else if (typeof Net.whenReady === 'function') Net.whenReady(onReady, err => { st = 'fail'; msg = err; if (typeof setRoomInputUI === 'function') setRoomInputUI(false); });
     else Net.connect(onReady, err => { st = 'fail'; msg = err; if (typeof setRoomInputUI === 'function') setRoomInputUI(false); });
   }
 
