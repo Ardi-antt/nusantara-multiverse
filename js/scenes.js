@@ -2184,30 +2184,30 @@ function FightScene(cfg) {
     }
     G.restore();
 
-    // Close-Up KEPALA SAJA (100% kepala penuh pas tengah pita, NOL area badan/dada/lengan!)
+    // Upper-Body Bust TOP-ALIGNED (Kepala utuh anti-terpotong + bahu, dada & tangan pas di dalam pita!)
     G.save(); G.beginPath(); G.rect(0, bandY, W, bandH); G.clip();
-    const headX = isLeft ? lerp(-54, 118, slide) : lerp(W + 54, W - 118, slide);
-    const headH = isBig ? bandH * 0.90 : (isSum ? bandH * 0.88 : bandH * 0.86);
-    drawFighterHead(ci.id, headX, bandY + bandH * 0.52, headH, isLeft ? 1 : -1);
+    const bustX = isLeft ? lerp(-58, 122, slide) : lerp(W + 58, W - 122, slide);
+    const bustMaxW = isBig ? 116 : (isSum ? 100 : 80);
+    drawCutInBust(ci.id, bustX, bandY + 3, bandH - 3, isLeft ? 1 : -1, bustMaxW);
     G.restore();
 
-    // Kartu Foto Potret Berbingkai KHUSUS KEPALA SAJA di sisi luar pita!
-    const pSz = isBig ? 54 : (isSum ? 46 : 38);
-    const px = isLeft ? lerp(-pSz - 12, 14, slide) : lerp(W + 12, W - pSz - 14, slide);
+    // Kartu Foto Potret Berbingkai TOP-ALIGNED (kepala utuh + bahu & dada) di sisi luar pita!
+    const pSz = isBig ? 52 : (isSum ? 44 : 38);
+    const px = isLeft ? lerp(-pSz - 12, 10, slide) : lerp(W + 12, W - pSz - 10, slide);
     const py = bandY + Math.round((bandH - pSz) * 0.5);
-    drawHeadPortrait(ci.id, Math.round(px), Math.round(py), pSz, c1, isLeft ? 1 : -1, '#10142a');
+    drawCutInPortrait(ci.id, Math.round(px), Math.round(py), pSz, c1, isLeft ? 1 : -1, '#10142a');
 
     // Blok Teks: Label Kategori + Nama Jurus + Kutipan Dialog Karakter Unik!
-    const tx = isLeft ? lerp(W + 80, 304, slide) : lerp(-80, 176, slide);
+    const tx = isLeft ? lerp(W + 80, 316, slide) : lerp(-80, 164, slide);
     const chName = (ci.actor && ci.actor.ch && ci.actor.ch.name) || '';
     const titleShort = ci.title.length > 26 ? ci.title.slice(0, 25) + '…' : ci.title;
-    const quoteShort = '"' + (ci.quote.length > 48 ? ci.quote.slice(0, 47) + '…' : ci.quote) + '"';
+    const quoteShort = '"' + (ci.quote.length > 46 ? ci.quote.slice(0, 45) + '…' : ci.quote) + '"';
 
     TU(ci.tag + '  •  ' + chName, tx, bandY + (isBig ? 10 : (isSum ? 8 : 6)), isBig ? 6.6 : 5.6, c1, 'center');
     outlined(titleShort, tx, bandY + (isBig ? 27 : (isSum ? 23 : 19)), isBig ? 10.6 : (isSum ? 9.0 : 8.0), '#ffffff', 'center', '#0c061c');
 
     // Kotak Dialog Teks Khas Karakter di bagian bawah pita!
-    const qBoxW = 278, qBoxH = isBig ? 24 : 18;
+    const qBoxW = 266, qBoxH = isBig ? 24 : 18;
     const qBoxX = Math.round(tx - qBoxW * 0.5);
     const qBoxY = bandY + bandH - qBoxH - (isBig ? 9 : 6);
     RR('rgba(6,10,24,0.82)', qBoxX, qBoxY, qBoxW, qBoxH, 5, c1, 1.1);
@@ -2550,7 +2550,7 @@ function FightScene(cfg) {
         if (superActor) {
           G.save(); G.beginPath(); G.rect(0, 68, W, 86); G.clip();
           const bx = isLeft ? lerp(-60, 96, ease) : lerp(W + 60, W - 96, ease);
-          drawFighterHead(superActor.id, bx, 111, 76, isLeft ? 1 : -1);
+          drawCutInBust(superActor.id, bx, 71, 83, isLeft ? 1 : -1, 110);
           G.restore();
           const tx = isLeft ? lerp(W + 80, 294, ease) : lerp(-80, 186, ease);
           TU('★  JURUS PAMUNGKAS  ★', tx, 82, 7.2, '#ffe878', 'center');

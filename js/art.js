@@ -526,58 +526,63 @@ function drawFighterBust(id, cx, botY, h, face) {
   G.restore();
 }
 
-// Koordinat crop KHUSUS KEPALA SAJA [sx, sy, sw, sh] per karakter (100% kepala penuh, 0% area badan/bahu/dada!)
-const FIGHTER_HEAD_CROP = {
-  ayu:        [48, 0, 42, 41],
-  raka:       [65, 0, 39, 37],
-  bayu:       [59, 0, 41, 40],
-  dimas:      [61, 0, 38, 39],
-  arga:       [70, 0, 42, 42],
-  jawara:     [93, 0, 37, 44],
-  bima:       [45, 0, 40, 36],
-  pakbos:     [39, 0, 36, 36],
-  reza:       [36, 0, 40, 40],
-  fajar:      [37, 0, 41, 39],
-  rebirth:    [53, 0, 38, 41],
-  decade:     [46, 0, 41, 41],
-  bimax:      [43, 0, 41, 41],
-  torga:      [81, 0, 37, 40],
-  naruto6:    [43, 0, 42, 45],
-  baryon:     [62, 0, 38, 40],
-  sasuke:     [78, 0, 39, 41],
-  itachi:     [47, 0, 40, 41],
-  amba_psht:  [48, 0, 37, 37],
-  amba_jas:   [48, 0, 36, 37],
-  kratos_old: [45, 0, 36, 37],
-  kratos_yng: [102, 0, 33, 35],
-  uzero:      [46, 0, 46, 44]
+// Koordinat crop Upper-Body Bust [sx, sy, sw, sh] per karakter (Kepala utuh dari puncak + bahu + dada + tangan, 0% kepala terpotong!)
+const FIGHTER_BUST_CROP = {
+  ayu:        [20, 2, 115, 118],
+  raka:       [41, 2, 114, 115],
+  bayu:       [42, 2, 98, 112],
+  dimas:      [20, 2, 125, 117],
+  arga:       [27, 2, 128, 123],
+  jawara:     [34, 2, 162, 110],
+  bima:       [22, 0, 107, 114],
+  pakbos:     [11, 0, 131, 114],
+  reza:       [19, 0, 84, 114],
+  fajar:      [18, 0, 95, 114],
+  rebirth:    [24, 2, 105, 117],
+  decade:     [12, 2, 128, 117],
+  bimax:      [11, 2, 124, 117],
+  torga:      [32, 2, 155, 117],
+  naruto6:    [1,  1, 128, 118],
+  baryon:     [3,  1, 143, 118],
+  sasuke:     [38, 1, 109, 118],
+  itachi:     [25, 1, 106, 118],
+  amba_psht:  [25, 1, 110, 118],
+  amba_jas:   [17, 1, 118, 118],
+  kratos_old: [0,  0, 174, 118],
+  kratos_yng: [0,  0, 215, 118],
+  uzero:      [21, 0, 110, 118]
 };
 
-// Renderer Close-Up KEPALA SAJA untuk Cut-In Skill, Summon, Super & Ultimate (proporsi pas kepala, 0% badan!)
-function drawFighterHead(id, cx, cy, targetH, face) {
+// Renderer Upper-Body Cut-In TOP-ALIGNED (kepala utuh anti-terpotong + bahu, dada & tangan pas di dalam pita!)
+function drawCutInBust(id, cx, topY, targetH, face, maxW) {
   const set = Sprites[id];
   const sp = set && set.idle;
   if (!sp || !sp.width) return;
-  const box = FIGHTER_HEAD_CROP[id];
-  let sx = 0, sy = 0, sw = sp.width, sh = Math.round(sp.height * 0.20);
+  const box = FIGHTER_BUST_CROP[id];
+  let sx = 0, sy = 0, sw = sp.width, sh = Math.round(sp.height * 0.54);
   if (box) {
     sx = clamp(box[0], 0, Math.max(0, sp.width - 2));
     sy = clamp(box[1], 0, Math.max(0, sp.height - 2));
     sw = clamp(box[2], 2, sp.width - sx);
     sh = clamp(box[3], 2, sp.height - sy);
   }
-  const dh = Math.round(targetH);
-  const dw = Math.round(dh * (sw / Math.max(1, sh)));
+  let dh = Math.round(targetH);
+  let dw = Math.round(dh * (sw / Math.max(1, sh)));
+  if (maxW && dw > maxW) {
+    const sc = maxW / dw;
+    dw = Math.round(maxW);
+    dh = Math.round(dh * sc);
+  }
   G.save();
-  G.translate(Math.round(cx), Math.round(cy));
+  G.translate(Math.round(cx), Math.round(topY));
   G.scale(face < 0 ? -1 : 1, 1);
   G.imageSmoothingEnabled = false;
-  G.drawImage(sp, sx, sy, sw, sh, Math.round(-dw / 2), Math.round(-dh / 2), dw, dh);
+  G.drawImage(sp, sx, sy, sw, sh, Math.round(-dw / 2), 0, dw, dh);
   G.restore();
 }
 
-// Kartu Foto Potret Berbingkai KHUSUS KEPALA SAJA untuk Cut-In Skill / Summon / Super / Ultimate!
-function drawHeadPortrait(id, x, y, size, border, face, bgCol) {
+// Kartu Foto Potret Berbingkai Cut-In TOP-ALIGNED (kepala penuh tidak terpotong + bahu, dada & tangan!)
+function drawCutInPortrait(id, x, y, size, border, face, bgCol) {
   R('#000', x - 2.5, y - 2.5, size + 5, size + 5);
   R(border || '#ffffff', x - 1.5, y - 1.5, size + 3, size + 3);
   R(bgCol || '#121c3a', x, y, size, size);
@@ -590,7 +595,7 @@ function drawHeadPortrait(id, x, y, size, border, face, bgCol) {
   }
   G.save();
   G.beginPath(); G.rect(x, y, size, size); G.clip();
-  drawFighterHead(id, x + size * 0.5, y + size * 0.52, size * 0.92, face || 1);
+  drawCutInBust(id, x + size * 0.5, y + 2, size - 2, face || 1, size * 1.15);
   G.restore();
 }
 
