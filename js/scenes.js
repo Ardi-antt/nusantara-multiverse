@@ -2672,6 +2672,13 @@ function FightScene(cfg) {
     } else if (m.t === 'hit') {
       if (phase === 'fight') { receiveHit(me, m); sendState(true); }
     }
+    else if (m.t === 'fin') {
+      if ((phase === 'fight' || phase === 'intro' || phase === 'finish') && m.rd === round && !fatalityDone) {
+        const wSide = typeof m.w === 'number' ? m.w : (1 - side);
+        phase = 'finish'; finishWinner = wSide;
+        onFatality(FS[wSide], FS[1 - wSide]);
+      }
+    }
     else if (m.t === 'ko') { if ((phase === 'fight' || phase === 'intro') && m.rd === round) endRound(side); }
     else if (m.t === 'time') { if ((phase === 'fight' || phase === 'intro') && m.rd === round) { clock = 0; endRound(m.w); } }
     else if (m.t === 'left') { if (phase !== 'end' && !ended) { oppLeft = true; phase = 'ko'; pt = 140; roundW = side; } }
@@ -2707,8 +2714,8 @@ function FightScene(cfg) {
       const cd1 = (me.skillCd && me.skillCd[0]) || 0;
       const cd2 = (me.skillCd && me.skillCd[1]) || 0;
       const cdSum = me.sumCd || 0;
-      const finReady = (!online && phase === 'finish' && finishWinner === side) ||
-        (!online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
+      const finReady = (phase === 'finish' && finishWinner === side) ||
+        (phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.30 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
       if (me.powers[0] && me.powers[1]) {
         const lbl1 = cd1 > 0 ? Math.ceil(cd1 / 60) + 's' : me.powers[0].cost;
         const lbl2 = cd2 > 0 ? Math.ceil(cd2 / 60) + 's' : me.powers[1].cost;
@@ -2818,10 +2825,11 @@ function FightScene(cfg) {
         case 'fight': {
           if (hitstop > 0) { hitstop--; break; }
           const myInp = readInput();
-          // Tombol khusus ULTIMATE FINISHING [G] / tombol FINISH: langsung lepaskan Finishing saat EN 100 & HP lawan <= 25%!
+          // Tombol khusus ULTIMATE FINISHING [G] / tombol FINISH: aktif di Offline & PVP Online saat EN >= 100 & HP lawan <= 30%!
           if (myInp.fin && finReady) {
             me.en = Math.max(0, me.en - 100);
             phase = 'finish'; finishWinner = side;
+            if (online) Net.send({ t: 'fin', rd: round, w: side });
             onFatality(me, opp);
             break;
           }
@@ -3115,7 +3123,7 @@ function FightScene(cfg) {
     drawPingBadge(right ? W - 56 : 8, gy + 5.8, 48, 11.5, pInfo);
 
     if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 60 : 60, gy + 7.5, 5.2, '#ffe860', right ? 'right' : 'left');
-    if (f === me && !online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && tick % 20 < 14) {
+    if (f === me && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.30 && tick % 20 < 14) {
       TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 60 : 60, gy + 15.0, 5.3, '#ff7848', right ? 'right' : 'left');
     }
 
@@ -3136,11 +3144,14 @@ function FightScene(cfg) {
     const cd2 = (me.skillCd && me.skillCd[1]) || 0;
     const cdSum = me.sumCd || 0;
     const smCost = (sm && sm.cost) || 75;
+    const finOn = (phase === 'finish' && finishWinner === side) ||
+      (phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.30 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
     const slots = [
       { key: 'U', vfx: p1.id, col: p1.col || '#ff9828', ready: cd1 <= 0 && me.en >= p1.cost, cd: cd1, cost: p1.cost },
       { key: 'I', vfx: p2.id, col: p2.col || '#28a8ff', ready: cd2 <= 0 && me.en >= p2.cost, cd: cd2, cost: p2.cost },
       { key: 'O', vfx: sumId, col: (sm && sm.col) || '#38e898', ready: cdSum <= 0 && me.en >= smCost, cd: cdSum, cost: smCost },
-      { key: 'F', vfx: supId, col: (sig && sig.superCols && sig.superCols[1]) || '#e868ff', ready: me.en >= 100, cd: 0, cost: 100 }
+      { key: 'F', vfx: supId, col: (sig && sig.superCols && sig.superCols[1]) || '#e868ff', ready: me.en >= 100, cd: 0, cost: 100 },
+      { key: 'G', vfx: 'ult_' + me.id, col: '#ff4828', ready: finOn, cd: 0, cost: 'FIN' }
     ];
     const startX = 8, startY = 235, sw = 28, sh = 28, gap = 6;
     RR('rgba(6,11,24,0.72)', startX - 3, startY - 3, slots.length * sw + (slots.length - 1) * gap + 6, sh + 6, 7, 'rgba(255,220,120,0.32)', 1);

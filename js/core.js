@@ -125,7 +125,7 @@ const K = {
   up: ['KeyW', 'ArrowUp', 'T_up'], down: ['KeyS', 'ArrowDown', 'T_down'],
   punch: ['KeyJ', 'KeyZ', 'T_punch'], kick: ['KeyK', 'KeyX', 'T_kick'],
   block: ['KeyL', 'ShiftLeft', 'ShiftRight', 'KeyB', 'T_block'],
-  throw: ['KeyH', 'KeyG', 'T_throw'],
+  throw: ['KeyH', 'T_throw'],
   charge: ['KeyQ', 'T_charge'],
   super: ['KeyF', 'KeyR', 'T_super'],
   taunt: ['KeyT', 'T_taunt'],

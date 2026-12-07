@@ -277,7 +277,7 @@ wss.on('connection', ws => {
       } else if (!match.readyTimer) {
         match.readyTimer = setTimeout(() => startServerRound(match, rd), 1800);
       }
-    } else if (m.t === 'ko' && ws.match) {
+    } else if ((m.t === 'ko' || m.t === 'fin') && ws.match) {
       const match = ws.match;
       const rd = Number.isInteger(m.rd) ? m.rd : match.round;
       if (rd <= match.endedRd) return;

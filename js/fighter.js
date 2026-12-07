@@ -317,8 +317,8 @@ function triggerCutIn(actor, kind, title, quote, cols, maxT, freezeT) {
     maxT: maxT || 34,
     freezeT: freezeT || 0
   };
-  // Di PVP Online, langsung siarkan animasi cut-in Skill/Summon/Super ke layar lawan!
-  if (!actor.remote && actor.opp && actor.opp.remote && typeof Net !== 'undefined' && Net.isOpen()) {
+  // Di PVP Online, langsung siarkan animasi cut-in Skill/Summon/Super ke layar lawan! (Ultimate sudah disinkronkan via paket 'fin')
+  if (kind !== 'ultimate' && !actor.remote && actor.opp && actor.opp.remote && typeof Net !== 'undefined' && Net.isOpen()) {
     const sm = (kind === 'summon' && actor.pw && actor.pw.summon) ? actor.pw.summon : null;
     Net.send({
       t: 'fx',
