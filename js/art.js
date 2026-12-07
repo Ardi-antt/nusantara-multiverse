@@ -271,48 +271,41 @@ function drawVolumetric3DSprite(img, darkImg, sx, sy, sw, sh, dw, dh, footPad, o
     }
   }
 
-  // 2. Rig 2.5D Artikulasi Bersegmen 60 FPS (Kepala, Dada/Bahu, Pinggang, & Kaki Menapak — Tidak Kaku Seperti PNG Datar!)
+  // 2. Render Karakter Tajam & Halus 60 FPS (Stand/Jalan kokoh anti-goyang, Aksi/Jurus tetap berdinamika mulus!)
   if (!turning) {
-    const mobLow = typeof isMobileUI === 'function' && isMobileUI();
     const lag = opts.clothLag || 0;
-    const waveAmt = opts.waveAmt || 0;
     const stName = opts.state || 'idle';
     const stF = opts.st || 0;
-    const useArtic = !opts.noRim && (!mobLow || opts.isAtk || stName === 'hurt' || stName === 'cast' || stName === 'super' || stName === 'win');
+    // HANYA pakai dorongan bahu-kepala saat aksi tempur cepat (punch/kick/uppercut/cast/super/hurt) — diam & jalan 100% solid anti-goyang!
+    const isActionArtic = !opts.noRim && (opts.isAtk || stName === 'hurt' || stName === 'cast' || stName === 'super');
     G.save();
     G.scale(face, 1);
-    if (!useArtic) {
+    if (!isActionArtic) {
       G.drawImage(img, sx, sy, sw, sh, dx, dy, rdw, rdh);
     } else {
-      // 4 Zona Anatomi: 0=Kepala(0..24%), 1=Dada/Lengan(24..56%), 2=Pinggang(56..78%), 3=Kaki/Tapak(78..100%)
+      // 4 Zona Anatomi Khusus Aksi Tempur: 0=Kepala, 1=Dada/Lengan, 2=Pinggang, 3=Kaki Menapak
       const cuts = [0, 0.24, 0.56, 0.78, 1.0];
-      const tt = opts.t || 0;
-      const breath = Math.sin(tt * 1.15);
-      const headBob = Math.sin(tt * 1.15 - 0.85);
-      const isHurt = stName === 'hurt' || stName === 'dizzy';
+      const isHurt = stName === 'hurt';
       const isCast = stName === 'cast' || stName === 'super';
-      const lunge = opts.isAtk ? Math.sin(clamp(stF / 12, 0, 1) * Math.PI) : 0;
+      const easeLunge = p => Math.sin(clamp(p, 0, 1) * Math.PI);
+      const lunge = opts.isAtk ? easeLunge(stF / 12) : (isCast ? easeLunge(stF / 16) * 0.75 : 0);
       for (let i = 0; i < 4; i++) {
         const y0f = cuts[i], y1f = cuts[i + 1];
         const sy0 = sy + y0f * sh, sH = (y1f - y0f) * sh;
         const dy0 = dy + y0f * dh, dH = (y1f - y0f) * dh;
         const bend = (3 - i) / 3;
-        let ox = Math.sin(tt * 2.1 - i * 0.85) * waveAmt * bend + lag * 0.42 * bend * face;
+        let ox = lag * 0.24 * bend * face;
         let oy = 0, zSx = 1.0;
         if (i === 0) {
-          // Kepala: anggukan napas independen, maju saat serangan, tersentak belakang saat kena pukul!
-          ox += (isHurt ? -4.2 : (opts.isAtk ? lunge * 4.5 : (isCast ? 2.8 : headBob * 0.9)));
-          oy += (isHurt ? -1.4 : headBob * 0.85);
+          ox += (isHurt ? -3.2 : (opts.isAtk ? lunge * 3.4 : (isCast ? lunge * 2.4 : 0)));
+          oy += (isHurt ? -1.0 : 0);
         } else if (i === 1) {
-          // Dada & Bahu: mengembang halus saat bernapas, mendorong kuat saat pukulan/jurus!
-          ox += (isHurt ? -2.4 : (opts.isAtk ? lunge * 5.8 : (isCast ? 3.5 : breath * 0.6)));
-          zSx = 1 + (stName === 'idle' ? breath * 0.022 : (isCast ? 0.035 : 0));
+          ox += (isHurt ? -1.8 : (opts.isAtk ? lunge * 4.4 : (isCast ? lunge * 3.0 : 0)));
+          zSx = 1 + (isCast ? lunge * 0.025 : 0);
         } else if (i === 2) {
-          // Pinggang: tumpuan torsi halus
-          ox += (isHurt ? -0.6 : (opts.isAtk ? lunge * 2.0 : 0));
+          ox += (isHurt ? -0.5 : (opts.isAtk ? lunge * 1.6 : 0));
         } else {
-          // Kaki: terkunci mantap di lantai (0 geser horizontal liar -> tidak melayang!)
-          ox *= 0.12;
+          ox = 0;
         }
         const zW = rdw * zSx;
         const zDx = dx + (rdw - zW) * 0.5 + ox;
@@ -697,13 +690,13 @@ function drawKofSprite(id, x, y, face, state, st, o) {
     // Fisika kain / jubah / hijab mengikuti kecepatan gerak (vx) secara kontinu!
     const tgtCloth = clamp(-(o.vx || 0) * 1.65, -4.8, 4.8);
     anim.clothLag = lerp(anim.clothLag || 0, tgtCloth, 0.16);
-    // Siklus jalan terikat ketat dengan kecepatan gerak nyata (vx) -> 60 FPS mulus!
+    // Siklus jalan terikat mulus dengan kecepatan gerak nyata (vx) -> 60 FPS natural tanpa patah-patah!
     if (state === 'walk') {
       const v = o.vx || 0;
       const dirSign = (v * face) >= 0 ? 1 : -1;
-      anim.walkPh += Math.max(0.14, Math.abs(v) * 0.145) * dirSign;
+      anim.walkPh += Math.max(0.11, Math.abs(v) * 0.118) * dirSign;
     } else if (state === 'dash') {
-      anim.walkPh += 0.35;
+      anim.walkPh += 0.30;
     }
     // Deteksi mendarat untuk squash-and-stretch mulus seperti Nusantara Fighter!
     const inAir = (o.y != null ? o.y : y) < GROUND - 2;
@@ -724,77 +717,86 @@ function drawKofSprite(id, x, y, face, state, st, o) {
 
   switch (state) {
     case 'idle': case 'spectate':
-      // Napas organik lembut + ayunan berat badan 60 FPS (persis stance Nusantara Fighter!)
-      tSx = 1 + Math.sin(t) * 0.024;
-      tSy = 1 - Math.sin(t) * 0.026;
-      tSkx = Math.sin(t * 0.5) * 0.022;
-      tOy = Math.sin(t) * 0.65;
-      smooth = 0.20;
+      // Kuda-kuda kokoh anti-goyang (kaki menapak mantap, hanya napas dada vertikal super halus!)
+      tSx = 1 - Math.sin(t * 0.85) * 0.007;
+      tSy = 1 + Math.sin(t * 0.85) * 0.011;
+      tSkx = 0;
+      tRot = 0;
+      tOy = 0;
+      smooth = 0.22;
       break;
     case 'walk': {
+      // Jalan mulus 6-frame tegak mantap (0 miring/goyang kiri-kanan!)
       const ph = anim.walkPh * (Math.PI / 3);
-      tOy = -Math.abs(Math.sin(ph)) * 2.2;
-      tSkx = 0.045 + Math.sin(ph) * 0.032;
-      tSx = 1 + Math.sin(ph) * 0.018;
-      tSy = 1 - Math.abs(Math.sin(ph)) * 0.018;
+      tOy = -Math.abs(Math.sin(ph)) * 0.65;
+      tSkx = 0;
+      tRot = 0;
+      tSx = 1;
+      tSy = 1;
       smooth = 0.28;
       break;
     }
     case 'jump': {
       const vy = o.vy || 0;
-      tSy = vy < -1.2 ? 1.07 : (vy > 1.5 ? 1.04 : 0.99);
-      tSx = vy < -1.2 ? 0.94 : (vy > 1.5 ? 0.96 : 1.01);
-      tSkx = 0.05;
-      smooth = 0.28;
+      tSy = vy < -1.2 ? 1.06 : (vy > 1.5 ? 1.03 : 0.99);
+      tSx = vy < -1.2 ? 0.95 : (vy > 1.5 ? 0.97 : 1.01);
+      tSkx = 0.03;
+      smooth = 0.24;
       break;
     }
     case 'dash':
-      tSkx = 0.20; tSx = 1.08; tSy = 0.93; tOx = 6; smooth = 0.38; break;
+      tSkx = 0.16; tSx = 1.07; tSy = 0.94; tOx = 7; smooth = 0.34; break;
     case 'crouch': case 'cblock':
-      tSy = fr.hasReal ? 0.98 : 0.74; tSx = fr.hasReal ? 1.03 : 1.12; smooth = 0.30; break;
+      tSy = fr.hasReal ? 0.98 : 0.74; tSx = fr.hasReal ? 1.02 : 1.12; smooth = 0.26; break;
     case 'block':
-      tSx = 0.97; tSy = 0.97; tSkx = -0.055; tOx = -3; smooth = 0.32; break;
+      tSx = 0.98; tSy = 0.98; tSkx = -0.035; tOx = -2.5; smooth = 0.28; break;
     case 'charge':
-      tSy = 0.93 + Math.sin(tick * 0.75) * 0.028; tSx = 1.05 + Math.cos(tick * 0.75) * 0.028;
-      tOx = Math.sin(tick * 1.1) * 0.9; smooth = 0.30; break;
+      tSy = 0.96 + Math.sin(tick * 0.45) * 0.016; tSx = 1.03 - Math.sin(tick * 0.45) * 0.014;
+      tOx = 0; smooth = 0.26; break;
     case 'taunt':
-      tOy = -Math.abs(Math.sin(st * 0.28)) * 4.2; smooth = 0.26; break;
+      tOy = -Math.abs(Math.sin(st * 0.22)) * 3.2; smooth = 0.24; break;
     case 'punch': case 'punch2': case 'punch3': {
       const easeOut = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
-      const k = st < 3 ? -easeOut(st / 3) * 0.42 : (st < 11 ? easeOut((st - 2) / 3.5) : Math.max(0, 1 - (st - 11) / 8));
+      const k = st < 3 ? -easeOut(st / 3) * 0.36 : (st < 11 ? easeOut((st - 2) / 4.2) : Math.max(0, 1 - easeOut((st - 11) / 8)));
       tOx = k * (state === 'punch3' ? 16 : (state === 'punch2' ? 12 : 10));
-      tOy = state === 'punch2' && st >= 3 && st <= 11 ? -2 : 0;
-      tSkx = k * (state === 'punch3' ? 0.075 : 0.045);
-      tSx = 1 + k * (state === 'punch3' ? 0.055 : 0.032);
-      smooth = 0.46;
+      tOy = state === 'punch2' && st >= 3 && st <= 11 ? -1.8 : 0;
+      tSkx = k * (state === 'punch3' ? 0.065 : 0.040);
+      tSx = 1 + k * (state === 'punch3' ? 0.048 : 0.028);
+      smooth = 0.36;
       break;
     }
     case 'kick': case 'kick2': {
       const easeOut = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
-      const k = st < 3 ? -easeOut(st / 3) * 0.25 : (st < 14 ? easeOut((st - 2) / 4) : Math.max(0, 1 - (st - 14) / 9));
+      const k = st < 3 ? -easeOut(st / 3) * 0.22 : (st < 14 ? easeOut((st - 2) / 4.5) : Math.max(0, 1 - easeOut((st - 14) / 9)));
       tOx = k * (state === 'kick2' ? 14 : 11);
-      tOy = -Math.max(0, k) * (state === 'kick2' ? 7.5 : 2.8);
-      tRot = fr.hasReal ? -k * (state === 'kick2' ? 0.06 : 0.028) : -k * 0.20;
-      smooth = 0.44;
+      tOy = -Math.max(0, k) * (state === 'kick2' ? 7.0 : 2.5);
+      tRot = fr.hasReal ? -k * (state === 'kick2' ? 0.055 : 0.024) : -k * 0.18;
+      smooth = 0.34;
       break;
     }
     case 'uppercut': {
-      const k = st < 3 ? 0 : (st < 14 ? 1 : Math.max(0, 1 - (st - 14) / 12));
-      if (st < 3) { tOy = 3; tSy = 0.94; tSx = 1.06; }
-      else { tOy = -k * 16; tOx = k * 7; tSy = 1 + k * 0.06; tSx = 1 - k * 0.03; }
-      smooth = 0.42;
+      const easeOut = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+      const k = st < 3 ? 0 : (st < 14 ? easeOut((st - 2) / 4.5) : Math.max(0, 1 - easeOut((st - 14) / 11)));
+      if (st < 3) { tOy = 2.5; tSy = 0.94; tSx = 1.05; }
+      else { tOy = -k * 16; tOx = k * 7; tSy = 1 + k * 0.055; tSx = 1 - k * 0.028; }
+      smooth = 0.34;
       break;
     }
     case 'sweep': {
-      const k = st < 4 ? st / 4 : (st < 14 ? 1 : Math.max(0, 1 - (st - 14) / 10));
-      tSy = 0.72; tSx = 1.14; tOx = k * 10; tRot = k * 0.14; smooth = 0.38; break;
+      const easeOut = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+      const k = st < 4 ? easeOut(st / 4) : (st < 14 ? 1 : Math.max(0, 1 - easeOut((st - 14) / 10)));
+      tSy = fr.hasReal ? 0.92 : 0.74; tSx = fr.hasReal ? 1.06 : 1.12; tOx = k * 10; tRot = k * 0.09; smooth = 0.32; break;
     }
     case 'airkick': case 'airpunch':
-      tOx = 7; tRot = fr.hasReal ? -0.06 : -0.18; smooth = 0.36; break;
+      tOx = 7; tRot = fr.hasReal ? -0.05 : -0.15; smooth = 0.32; break;
     case 'throw':
-      tSkx = st < 8 ? 0.14 : -0.18; tOx = st < 8 ? 5 : -4; smooth = 0.38; break;
-    case 'super': case 'cast':
-      tSx = 1.045 + Math.sin(tick * 0.65) * 0.025; tOx = 6; smooth = 0.36; break;
+      tSkx = st < 8 ? 0.12 : -0.14; tOx = st < 8 ? 5 : -4; smooth = 0.32; break;
+    case 'super': case 'cast': {
+      const easeOut = p => 1 - Math.pow(1 - clamp(p, 0, 1), 3);
+      const castK = st < 4 ? -easeOut(st / 4) * 0.3 : (st < 18 ? easeOut((st - 3) / 5.5) : Math.max(0, 1 - (st - 18) / 10));
+      tSx = 1 + Math.max(0, castK) * 0.048; tSy = 1 - Math.max(0, castK) * 0.02;
+      tOx = castK * 8.5; tSkx = castK * 0.045; smooth = 0.32; break;
+    }
     case 'hurt':
       tOx = -5.5; tSkx = fr.hasReal ? -0.06 : -0.22; smooth = 0.48; break;
     case 'dizzy':
@@ -910,11 +912,11 @@ function drawKofSprite(id, x, y, face, state, st, o) {
 
     if (anim.curKey && anim.curKey !== fr.key && anim.lastFrame) {
       anim.prevFrame = anim.lastFrame;
-      anim.blend = 0.28;
+      anim.blend = 0.18;
     }
     anim.curKey = fr.key;
     anim.lastFrame = fr;
-    if (anim.blend < 1) anim.blend = Math.min(1, anim.blend + 0.30);
+    if (anim.blend < 1) anim.blend = Math.min(1, anim.blend + 0.19);
   }
 
   const useSx = isGhost ? tSx : anim.sx;
@@ -932,7 +934,8 @@ function drawKofSprite(id, x, y, face, state, st, o) {
     const kCap = (baseH * 1.18) / dw;
     dw *= kCap; dh *= kCap;
   }
-  const fastAtk = state === 'punch' || state === 'punch2' || state === 'punch3' || state === 'kick' || state === 'kick2' || state === 'uppercut' || state === 'dash';
+  const fastAtk = state === 'punch' || state === 'punch2' || state === 'punch3' || state === 'kick' || state === 'kick2' || state === 'uppercut' || state === 'dash' || state === 'cast' || state === 'super';
+  const smoothBlendState = fastAtk || state === 'walk' || state === 'jump' || state === 'crouch' || state === 'block' || state === 'cblock' || state === 'sweep' || state === 'hurt' || state === 'idle';
   const liftY = Math.max(0, GROUND - (o.y != null ? o.y : y));
 
   G.save();
@@ -944,12 +947,18 @@ function drawKofSprite(id, x, y, face, state, st, o) {
   // Crisp 32-bit pixel art rendering (persis gaya tajam Raka tanpa blur!)
   G.imageSmoothingEnabled = false;
 
-  // Motion-smear tipis saat serangan cepat
-  if (!isGhost && !o.flash && fastAtk && anim.blend < 0.85 && anim.prevFrame && anim.prevFrame.img) {
+  // Crossfade Optik Halus ala Nusantara Fighter (transisi antar pose & gerak aksi mengalir mulus tanpa patah-patah!)
+  if (!isGhost && !o.flash && smoothBlendState && anim.blend < 0.94 && anim.prevFrame && anim.prevFrame.img && anim.prevFrame.key !== fr.key) {
     const pf = anim.prevFrame;
     const pdh = baseH * pf.hMul, pdw = pdh * (pf.sw / Math.max(1, pf.sh));
-    G.save(); G.scale(face, 1); G.globalAlpha *= (1 - anim.blend) * 0.28;
-    G.drawImage(pf.img, pf.sx, pf.sy, pf.sw, pf.sh, Math.round(-pdw / 2), Math.round(-pdh + (pf.footPad || 0)), Math.round(pdw), Math.round(pdh));
+    const fadeOut = Math.pow(1 - anim.blend, 1.4);
+    const trailDx = fastAtk ? -5.5 * (1 - anim.blend) : 0;
+    G.save(); G.scale(face, 1); G.globalAlpha *= fadeOut * (fastAtk ? 0.44 : 0.34);
+    G.drawImage(pf.img, pf.sx, pf.sy, pf.sw, pf.sh, Math.round(-pdw / 2 + trailDx), Math.round(-pdh + (pf.footPad || 0)), Math.round(pdw), Math.round(pdh));
+    if (fastAtk && fadeOut > 0.25) {
+      G.globalAlpha *= 0.42;
+      G.drawImage(pf.img, pf.sx, pf.sy, pf.sw, pf.sh, Math.round(-pdw / 2 + trailDx * 2.1), Math.round(-pdh + (pf.footPad || 0)), Math.round(pdw), Math.round(pdh));
+    }
     G.restore();
   }
 
@@ -962,8 +971,7 @@ function drawKofSprite(id, x, y, face, state, st, o) {
     });
     if (!isGhost) drawKO3DFx(id, st || 0, dw, dh, face, true);
   } else {
-    // Render 2.5D/3D Artikulasi Bersegmen + Putar Badan 3D + Gelombang Kain/Tubuh 60 FPS!
-    const liveWave = (state === 'cast' || state === 'super' || state === 'charge') ? 2.2 : (state === 'win' || state === 'jump' || state === 'dash' ? 1.4 : (state === 'idle' ? 0.6 : 0));
+    // Render 60 FPS mulus: diam & jalan kokoh stabil tanpa goyang, serangan & jurus bertenaga mengalir!
     drawVolumetric3DSprite(fr.img, fr.darkImg, fr.sx, fr.sy, fr.sw, fr.sh, dw, dh, fr.footPad || 0, {
       face,
       oldFace: isGhost ? face : anim.oldFace,
@@ -972,7 +980,7 @@ function drawKofSprite(id, x, y, face, state, st, o) {
       state,
       st: st || 0,
       clothLag: isGhost ? 0 : anim.clothLag,
-      waveAmt: isGhost ? 0 : liveWave,
+      waveAmt: 0,
       isAtk: fastAtk,
       castShadow: !isGhost && !o.noShadow,
       shadowDy: liftY,

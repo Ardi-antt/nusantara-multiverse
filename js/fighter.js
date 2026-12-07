@@ -483,11 +483,23 @@ function receiveHit(d, p) {
 
 // ---------- proyektil (termasuk BOLA CAOS RAKSASA merah+biru+ungu!) ----------
 function spawnProj(o) {
-  projs.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 120, dmg: 10, kb: 3, hs: 18, launch: 0, r: 6, owner: null, k: 'api', face: 1, gnd: false, warn: 0, hit: false, pierce: false, dead: false, chaos: false }, o));
+  const p = Object.assign({
+    x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 120, dmg: 10, kb: 3, hs: 18, launch: 0, r: 6,
+    owner: null, k: 'api', face: 1, gnd: false, warn: 0, hit: false, pierce: false, dead: false, chaos: false
+  }, o);
+  p.prevX = p.x; p.prevY = p.y; p.prevX2 = p.x; p.prevY2 = p.y;
+  projs.push(p);
 }
 function updateProjs() {
   for (const p of projs) {
-    p.t++; p.x += p.vx; p.y += p.vy;
+    p.prevX2 = p.prevX != null ? p.prevX : p.x;
+    p.prevY2 = p.prevY != null ? p.prevY : p.y;
+    p.prevX = p.x; p.prevY = p.y;
+    p.t++;
+    // Akselerasi luncur mulus (cubic ease-out) pada 7 frame awal agar jurus & summon meluncur halus ala Nusantara Fighter!
+    const launchRamp = p.t <= 7 ? (0.58 + 0.42 * (1 - Math.pow(1 - p.t / 7, 3))) : 1.0;
+    p.x += p.vx * launchRamp;
+    p.y += p.vy * launchRamp;
     if (p.hitCool > 0) p.hitCool--;
     // Lintasan bumerang Sandal Jepit Reza!
     if (p.k === 'sandal' && p.t === 28) { p.vx = -p.vx * 0.92; p.hit = false; }
@@ -631,24 +643,43 @@ function drawVfxCentered(id, x, y, w, h, opts) {
 }
 function drawProj(p) {
   const dir = sign(p.vx || p.face || 1), t = p.t;
-  // Jejak energi & speed-ribbon mengalir di belakang proyektil yang melesat (rasa animasi video 60 FPS!)
+  // Envelope masuk & keluar super halus untuk setiap jurus (NOL muncul/hilang mendadak patah-patah!)
+  const isEnvProj = p.k !== 'summon' && p.k !== 'bolt' && p.k !== 'palu';
+  const envIn = isEnvProj ? (1 - Math.pow(1 - clamp(t / 6, 0, 1), 3)) : 1;
+  const envOut = isEnvProj ? clamp(((p.life || 80) - t) / 8, 0, 1) : 1;
+  const envAlpha = (0.35 + 0.65 * envIn) * envOut;
+  const envSc = 0.62 + 0.38 * envIn;
+
+  // Jejak energi & 2 afterimage motion-echo halus di belakang proyektil melesat (rasa animasi video 60 FPS!)
   if (p.k !== 'summon' && p.k !== 'bolt' && p.k !== 'palu' && p.k !== 'quake' && p.k !== 'dim_wall' && Math.abs(p.vx) > 0.5) {
     const pwInfo = typeof POWER_BY_ID !== 'undefined' && POWER_BY_ID[p.k];
     const tCol = (p.cols && p.cols[0]) || (pwInfo && pwInfo.col) || p.col || '#78dcff';
+    const echoId = p.k === 'chaos' ? (SUPER_VFX_MAP[p.owner && p.owner.id] || 'api') : p.k;
+    if (VfxSprites[echoId] && p.prevX != null && Math.abs(p.vx) > 1.2) {
+      drawVfxCentered(echoId, p.prevX2 != null ? p.prevX2 : p.prevX - dir * 10, p.prevY2 != null ? p.prevY2 : p.prevY, 54 * envSc, 42 * envSc, { flip: dir, alpha: 0.14 * envAlpha });
+      drawVfxCentered(echoId, p.prevX, p.prevY, 60 * envSc, 46 * envSc, { flip: dir, alpha: 0.28 * envAlpha });
+    }
     G.save();
     G.globalCompositeOperation = 'lighter';
     for (let i = 1; i <= 3; i++) {
       const len = 14 + i * 12;
-      G.globalAlpha = 0.34 - i * 0.08;
+      G.globalAlpha = (0.32 - i * 0.08) * envAlpha;
       G.strokeStyle = i === 1 ? '#ffffff' : tCol;
-      G.lineWidth = Math.max(1.2, 4.4 - i * 1.1);
-      const oy = Math.sin(t * 0.55 + i * 2.1) * (4 + i * 2);
+      G.lineWidth = Math.max(1.2, 4.2 - i * 1.0);
+      const oy = Math.sin(t * 0.45 + i * 2.1) * (3.5 + i * 1.6);
       G.beginPath();
       G.moveTo(p.x - dir * (i * 5), p.y + oy);
       G.lineTo(p.x - dir * (i * 5 + len), p.y + oy * 0.4);
       G.stroke();
     }
     G.restore();
+  }
+  if (isEnvProj && (envAlpha < 0.99 || envSc < 0.99)) {
+    G.save();
+    G.globalAlpha *= envAlpha;
+    G.translate(Math.round(p.x), Math.round(p.y));
+    G.scale(envSc, envSc);
+    G.translate(-Math.round(p.x), -Math.round(p.y));
   }
   switch (p.k) {
     case 'chaos': {
@@ -1030,17 +1061,22 @@ function drawProj(p) {
       drawSummonEntity(p);
       break;
   }
+  if (isEnvProj && (envAlpha < 0.99 || envSc < 0.99)) {
+    G.restore();
+  }
 }
 
-// Renderer 32-Bit KOF Pixel-Art AAA + Animasi Hidup 60 FPS (Strip-Mesh, Petir Prosedural, & Partikel Energi) untuk 14 SUMMON!
+// Renderer 32-Bit KOF Pixel-Art AAA + Animasi Hidup 60 FPS (Strip-Mesh, Petir Prosedural, & Partikel Energi) untuk 24 SUMMON!
 function drawSummonEntity(p) {
   const dir = sign(p.vx || p.face || 1), t = p.t;
   const k = p.summonKind || 'garuda';
   const life = p.life || 76;
-  const intro = clamp(t / 9, 0, 1);
-  const outro = clamp((life - t) / 10, 0, 1);
-  const envA = Math.min(1, intro * 1.15) * outro;
-  const popSc = 0.62 + 0.38 * (1 - Math.pow(1 - intro, 3));
+  const intro = clamp(t / 14, 0, 1);
+  const outro = clamp((life - t) / 14, 0, 1);
+  const easeIntro = 1 - Math.pow(1 - intro, 3);
+  const easeOutro = 1 - Math.pow(1 - outro, 2);
+  const envA = easeIntro * easeOutro;
+  const popSc = 0.72 + 0.28 * easeIntro;
 
   G.save();
   // Bayangan & cincin aura lantai dinamis di bawah summon
@@ -1114,19 +1150,24 @@ function drawSummonEntity(p) {
     G.stroke();
     G.restore();
   };
-  // Cincin portal dimensi & pilar cahaya pembuka sinematik saat Summon masuk arena!
+  // Pilar cahaya & kilat garis anime pembuka sinematik saat Summon meluncur masuk arena (bersih tanpa garis cincin bulat!)
   if (t < 18) {
     const gp = clamp(t / 18, 0, 1);
     const gateA = Math.sin(gp * Math.PI);
     G.save();
     G.globalCompositeOperation = 'lighter';
-    G.globalAlpha = gateA * 0.72;
+    G.globalAlpha = gateA * 0.62;
     G.fillStyle = p.col || '#ffe878';
-    G.fillRect(-16 * (1 - gp * 0.4), -210, 32 * (1 - gp * 0.4), 214);
-    G.strokeStyle = '#ffffff'; G.lineWidth = 2.6;
-    G.beginPath(); G.ellipse(0, -42, 22 + gp * 62, 16 + gp * 48, gp * 0.8, 0, Math.PI * 2); G.stroke();
-    G.strokeStyle = p.col || '#ffe878'; G.lineWidth = 3.2;
-    G.beginPath(); G.ellipse(0, 0, 24 + gp * 58, 7 + gp * 8, 0, 0, Math.PI * 2); G.stroke();
+    const colW = 34 * (1 - gp * 0.45);
+    G.fillRect(-colW * 0.5, -210, colW, 214);
+    G.fillStyle = '#ffffff';
+    G.fillRect(-colW * 0.22, -210, colW * 0.44, 214);
+    for (let s = 0; s < 5; s++) {
+      const sx = -26 + s * 13;
+      const sy = -10 - ((gp * 180 + s * 34) % 165);
+      G.fillStyle = s % 2 ? '#ffffff' : (p.col || '#ffe878');
+      G.fillRect(sx, sy, 2.4, 22);
+    }
     G.restore();
   }
 
@@ -1721,6 +1762,7 @@ function drawSummonEntity(p) {
 // ---------- update fighter (Interaktif: Kombo, Dash, Charge Ki, Super Bola Caos, Taunt, Suara) ----------
 function startAtk(f, name) {
   f.state = name; f.st = 0; f.hitDone = false; f.nextAtk = null;
+  if (name === 'punch3' || name === 'kick2' || name === 'uppercut') addGhost(f);
   const a = ATK[name];
   if (a && a.heavy) voiceLine(f.id, 'heavy');
   else if (Math.random() < 0.45) voiceLine(f.id, 'atk');
@@ -1755,6 +1797,7 @@ function tryPower(f, i) {
   if (!p || f.en < p.cost) return;
   if (f.skillCd && f.skillCd[i] > 0) return;
   f.en -= p.cost; f.state = 'cast'; f.pw = p; f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
+  addGhost(f, p.col);
   if (!f.skillCd) f.skillCd = [0, 0];
   f.skillCd[i] = 180; // Cooldown 3 detik per slot skill (anti-spam!)
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);

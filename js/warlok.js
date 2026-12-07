@@ -89,62 +89,53 @@ function drawNpcWarlok(arch, x, y, face, opts) {
   const walkPh = opts.walkPh || 0;
   const seed = opts.seed || 0;
 
-  // Rig 2.5D Artikulasi Bersegmen per NPC (kepala menoleh lebih dulu, bahu & tangan berayun alami, kaki menapak!)
+  // Engine Animasi Warlok Stabil & Halus 60 FPS (NOL bergoyang-goyang / miring saat diam maupun jalan!)
   const anim = opts.anim || (opts._fallbackAnim = { mix: 0, oy: 0, sx: 1, sy: 1, rot: 0, skx: 0, lastFace: face || 1, oldFace: face || 1, turnProg: 1, lastTick: -1 });
   if (anim.turnProg == null) { anim.lastFace = face || 1; anim.oldFace = face || 1; anim.turnProg = 1; }
 
-  const t = tick * 0.095 + seed * 1.7;
-  const cheerWave = Math.sin(tick * 0.28 + seed * 1.3);
-  const idleWave = Math.sin(tick * 0.06 + seed * 2.1);
+  const t = tick * 0.065 + seed * 1.7;
+  const cheerWave = Math.sin(tick * 0.24 + seed * 1.3);
+  const idlePoseToggle = Math.sin(tick * 0.025 + seed * 2.1);
   const targetMix = walking
-    ? (0.5 - 0.5 * Math.sin(walkPh))
-    : ((cheer > 0 || shock > 0) ? (cheerWave > -0.15 ? 1 : 0) : (idleWave > 0.15 ? 1 : 0));
+    ? 0
+    : ((cheer > 0 || shock > 0) ? (cheerWave > -0.1 ? 1 : 0) : (idlePoseToggle > 0.35 ? 1 : 0));
 
-  let tOy = 0, tSx = 1, tSy = 1, tRot = 0, tSkx = 0;
+  let tOy = 0, tSx = 1, tSy = 1;
   if (walking) {
-    tOy = -Math.abs(Math.sin(walkPh)) * 2.6;
-    tRot = Math.sin(walkPh) * 0.026;
-    tSkx = 0.032 + Math.sin(walkPh) * 0.022;
-    tSy = 1 - Math.abs(Math.sin(walkPh)) * 0.018;
-    tSx = 1 + Math.abs(Math.sin(walkPh)) * 0.015;
+    // Jalan mantap tegak lurus — animasi langkah murni dari strip 6-frame, tanpa goyang kiri-kanan!
+    tOy = -Math.abs(Math.sin(walkPh * 0.9)) * 0.55;
+    tSx = 1;
+    tSy = 1;
   } else if (shock > 0) {
-    // Reaksi kaget / terpental ringan saat ada Super, Summon, atau KO di arena!
+    // Reaksi kaget vertikal bersih (tanpa goyang/miring samping) saat Super/Summon/KO!
     const jumpArc = Math.sin(clamp(shock / 18, 0, 1) * Math.PI);
-    tOy = -jumpArc * (6.5 + (seed % 3));
-    tSy = 1 + jumpArc * 0.055;
-    tSx = 1 - jumpArc * 0.035;
-    tRot = Math.sin(tick * 0.45 + seed) * 0.035;
+    tOy = -jumpArc * (5.5 + (seed % 2.5));
+    tSy = 1 + jumpArc * 0.038;
+    tSx = 1 - jumpArc * 0.022;
   } else if (cheer > 0) {
-    const hop = Math.max(0, Math.sin(tick * 0.28 + seed));
-    tOy = -hop * (4.6 + (seed % 2.4));
-    tSy = 1 + (hop > 0.2 ? hop * 0.036 : -0.028);
-    tSx = 2 - tSy;
-    tRot = Math.sin(tick * 0.20 + seed) * 0.024;
-    tSkx = Math.sin(tick * 0.20 + seed) * 0.020;
+    const hop = Math.max(0, Math.sin(tick * 0.24 + seed));
+    tOy = -hop * (4.0 + (seed % 2.0));
+    tSy = 1 + (hop > 0.25 ? hop * 0.026 : -0.016);
+    tSx = 1 - (tSy - 1) * 0.6;
   } else {
-    tOy = -Math.abs(Math.sin(t * 0.72)) * 0.9;
-    tSy = 1 + Math.sin(t) * 0.018;
-    tSx = 1 - Math.sin(t) * 0.014;
-    tSkx = Math.sin(t * 0.5) * 0.016;
-    tRot = Math.sin(t * 0.5) * 0.012;
+    // Diam berdiri kokoh menapak di lantai (hanya napas dada vertikal super halus, 0 goyang!)
+    tOy = 0;
+    tSy = 1 + Math.sin(t) * 0.008;
+    tSx = 1;
   }
 
   if (anim.lastTick !== tick) {
     anim.lastTick = tick;
-    // Putar badan 3D berurutan (kepala -> bahu -> pinggang -> kaki) ketika NPC menoleh mengikuti laga!
-    if (face !== anim.lastFace) {
-      anim.oldFace = anim.lastFace;
-      anim.lastFace = face;
-      anim.turnProg = 0.0;
-    }
-    if (anim.turnProg < 1) anim.turnProg = Math.min(1, anim.turnProg + 0.12);
-    const mixSpd = walking ? 0.26 : (cheer > 0 ? 0.22 : 0.12);
+    anim.lastFace = face;
+    anim.oldFace = face;
+    anim.turnProg = 1;
+    const mixSpd = (cheer > 0 || shock > 0) ? 0.24 : 0.14;
     anim.mix = lerp(anim.mix, targetMix, mixSpd);
-    anim.oy = lerp(anim.oy, tOy, 0.22);
-    anim.sx = lerp(anim.sx, tSx, 0.20);
-    anim.sy = lerp(anim.sy, tSy, 0.20);
-    anim.rot = lerp(anim.rot, tRot, 0.18);
-    anim.skx = lerp(anim.skx, tSkx, 0.18);
+    anim.oy = lerp(anim.oy, tOy, 0.24);
+    anim.sx = lerp(anim.sx, tSx, 0.22);
+    anim.sy = lerp(anim.sy, tSy, 0.22);
+    anim.rot = 0;
+    anim.skx = 0;
   }
 
   G.fillStyle = 'rgba(0,0,0,0.34)';
@@ -155,42 +146,17 @@ function drawNpcWarlok(arch, x, y, face, opts) {
   const m = clamp(anim.mix, 0, 1);
   const useF2 = sp2 !== sp1 && m >= 0.5;
   const activeSp = walkStrip ? walkStrip.img : (useF2 ? sp2 : sp1);
-  const srcX = walkStrip ? (((Math.floor(walkPh * 1.15) % 6) + 6) % 6) * walkStrip.fw : 0;
+  const srcX = walkStrip ? (((Math.floor(walkPh) % 6) + 6) % 6) * walkStrip.fw : 0;
   const srcW = walkStrip ? walkStrip.fw : activeSp.width;
   const srcH = walkStrip ? walkStrip.fh : activeSp.height;
 
-  // Render 3-Zona Artikulasi (Kepala menoleh/mengangguk + Badan atas berayun + Kaki menapak alami -> nol kaku PNG!)
+  // Render 1x drawImage tajam & mantap (NOL potongan melintang bergoyang — kaki selalu kokoh di lantai!)
   const sc = targetH / srcH;
   const dw = Math.round(srcW * sc), dh = Math.round(targetH);
-  const mobLow = typeof isMobileUI === 'function' && isMobileUI();
-  const turning = anim.turnProg < 0.98 && anim.oldFace !== face;
   G.save(); G.globalAlpha = 1; G.imageSmoothingEnabled = false;
   G.translate(Math.round(x), Math.round(y + anim.oy));
-  if (anim.rot) G.rotate(anim.rot);
-  if (anim.skx) G.transform(1, 0, -anim.skx, 1, 0, 0);
-  if (mobLow && !turning && !cheer && !shock) {
-    G.scale(anim.sx * (face < 0 ? -1 : 1), anim.sy);
-    G.drawImage(activeSp, srcX, 0, srcW, srcH, Math.round(-dw / 2), -dh + 3, dw, dh);
-  } else {
-    // 3 zona tubuh: 0=Kepala(0..32%), 1=Tubuh/Lengan(32..68%), 2=Kaki(68..100%)
-    const cuts = [0, 0.32, 0.68, 1.0];
-    const tp = anim.turnProg;
-    const headSway = Math.sin(t * 1.15 - 0.7) * (cheer > 0 ? 1.8 : 0.9);
-    const bodySway = Math.sin(t * 1.15) * (cheer > 0 ? 1.4 : 0.6);
-    for (let i = 0; i < 3; i++) {
-      const f0 = cuts[i], f1 = cuts[i + 1];
-      // Kepala menoleh lebih cepat (threshold 0.30), badan (0.52), kaki (0.72)!
-      const turnFace = turning ? (tp >= (0.30 + i * 0.21) ? face : anim.oldFace) : face;
-      const ox = i === 0 ? headSway : (i === 1 ? bodySway : 0);
-      const oy = i === 0 ? Math.sin(t * 1.3) * 0.6 : 0;
-      G.save();
-      G.scale(anim.sx * (turnFace < 0 ? -1 : 1), anim.sy);
-      G.drawImage(activeSp, srcX, f0 * srcH, srcW, (f1 - f0) * srcH + 0.6,
-        Math.round(-dw / 2 + ox), Math.round(-dh + 3 + f0 * dh + oy),
-        dw, Math.round((f1 - f0) * dh + 1.0));
-      G.restore();
-    }
-  }
+  G.scale(anim.sx * (face < 0 ? -1 : 1), anim.sy);
+  G.drawImage(activeSp, srcX, 0, srcW, srcH, Math.round(-dw / 2), -dh + 3, dw, dh);
   G.restore();
 }
 
@@ -199,15 +165,13 @@ function drawMotorWarlok(p) {
   const sp = WarlokAssets.motor;
   if (!sp || !sp.width) return;
   const sc = p.scale || 1.16;
-  const bounce = Math.sin(tick * 0.38 + p.seed) * 0.75 + Math.sin(tick * 0.16 + p.seed * 2) * 0.45;
-  const pitch = Math.sin(tick * 0.22 + p.seed) * 0.018;
+  const bounce = Math.sin(tick * 0.34 + p.seed) * 0.45;
   const dh = Math.round(74 * (sc / 1.16)), dw = Math.round(dh * (sp.width / Math.max(1, sp.height)));
   G.fillStyle = 'rgba(0,0,0,0.40)';
   G.beginPath(); G.ellipse(Math.round(p.x), Math.round(p.y + 1), Math.round(dw * 0.42), 4.2, 0, 0, Math.PI * 2); G.fill();
   G.save(); G.globalAlpha = 1; G.imageSmoothingEnabled = true;
   G.translate(Math.round(p.x), Math.round(p.y - bounce));
   G.scale(p.dir < 0 ? -1 : 1, 1);
-  G.rotate(pitch);
   G.fillStyle = 'rgba(255,248,165,0.22)';
   G.beginPath(); G.moveTo(dw * 0.34, -dh * 0.46); G.lineTo(dw * 0.78, -dh * 0.58); G.lineTo(dw * 0.78, -dh * 0.22); G.lineTo(dw * 0.34, -dh * 0.36); G.closePath(); G.fill();
   G.drawImage(sp, Math.round(-dw / 2), -dh + 2, dw, dh);
@@ -219,14 +183,12 @@ function drawGerobakWarlok(p) {
   if (!sp || !sp.width) return;
   const sc = p.scale || 1.12;
   const dh = Math.round(82 * (sc / 1.12)), dw = Math.round(dh * (sp.width / Math.max(1, sp.height)));
-  const rollBob = Math.abs(Math.sin(p.walkPh * 0.85)) * 1.1;
-  const rollTilt = Math.sin(p.walkPh * 0.85) * 0.016;
+  const rollBob = Math.abs(Math.sin(p.walkPh * 0.75)) * 0.45;
   G.fillStyle = 'rgba(0,0,0,0.40)';
   G.beginPath(); G.ellipse(Math.round(p.x + p.dir * 4), Math.round(p.y + 1), Math.round(dw * 0.42), 4.2, 0, 0, Math.PI * 2); G.fill();
   G.save(); G.globalAlpha = 1; G.imageSmoothingEnabled = true;
   G.translate(Math.round(p.x), Math.round(p.y - rollBob));
   G.scale(p.dir < 0 ? -1 : 1, 1);
-  G.rotate(rollTilt);
   G.drawImage(sp, Math.round(-dw / 2), -dh + 2, dw, dh);
   for (let i = 0; i < 2; i++) {
     const stY = ((tick + i * 12) % 24) * 0.42;
@@ -241,14 +203,12 @@ function drawSepedaWarlok(p) {
   if (!sp || !sp.width) return;
   const sc = p.scale || 1.16;
   const dh = Math.round(74 * (sc / 1.16)), dw = Math.round(dh * (sp.width / Math.max(1, sp.height)));
-  const pedalBob = Math.abs(Math.sin(p.walkPh)) * 1.3;
-  const pedalTilt = Math.sin(p.walkPh) * 0.022;
+  const pedalBob = Math.abs(Math.sin(p.walkPh * 0.9)) * 0.5;
   G.fillStyle = 'rgba(0,0,0,0.40)';
   G.beginPath(); G.ellipse(Math.round(p.x), Math.round(p.y + 1), Math.round(dw * 0.40), 4.0, 0, 0, Math.PI * 2); G.fill();
   G.save(); G.globalAlpha = 1; G.imageSmoothingEnabled = true;
   G.translate(Math.round(p.x), Math.round(p.y - pedalBob));
   G.scale(p.dir < 0 ? -1 : 1, 1);
-  G.rotate(pedalTilt);
   G.drawImage(sp, Math.round(-dw / 2), -dh + 2, dw, dh);
   G.restore();
 }
@@ -468,7 +428,7 @@ function createArenaWarlok(stageName) {
         const tgtSpd = p.pauseT > 0 ? 0 : p.spd;
         p.curSpd = lerp(p.curSpd != null ? p.curSpd : p.spd, tgtSpd, 0.16);
         p.x += p.dir * p.curSpd;
-        p.walkPh += p.curSpd * 0.26;
+        p.walkPh += p.curSpd * 0.175;
         if (!p.honked && p.x > 110 && p.x < W - 110 && Math.random() < 0.008) {
           p.honked = true;
           const lines = (p.kind === 'jalan' && cfg.walkLines) ? cfg.walkLines : PASSER_LINES[p.kind];
