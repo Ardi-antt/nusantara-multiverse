@@ -5,6 +5,7 @@ let parts = [], texts = [], projs = [], remoteProjs = [], ghosts = [], rings = [
 let superFreeze = 0, superBanner = '', superBannerT = 0, superActor = null;
 let summonBanner = '', summonBannerT = 0, summonBannerCol = '#ffd848', summonMoodT = 0, summonMoodCol = 'rgba(20,10,40,0.35)', summonFlash = 0;
 let summonActor = null, summonCutT = 0, slowMoT = 0, impactFlash = 0;
+let cutIn = null; // Jeda Sinematik + Foto Karakter + Teks Khusus tiap Skill, Summon, Super & Ultimate!
 
 const ATK = {
   punch:    { dur: 14, s: 3, e: 8,  rng: 32, dmg: 5,  hs: 14, kb: 1.8, y0: -58, y1: -26, sfx: 'punch' },
@@ -163,6 +164,158 @@ const ULTIMATE_FINISHERS = {
 };
 function getFinisherInfo(chId) {
   return ULTIMATE_FINISHERS[chId] || ULTIMATE_FINISHERS.ayu;
+}
+
+// ===== DIALOG & TEKS KHUSUS TIAP SKILL (46), SUMMON (23), SUPER (23), & ULTIMATE (23) =====
+const SKILL_QUOTES = {
+  garuda:        'Terimalah Tendangan Garuda Nusantara!',
+  tameng:        'Tameng Batik melindungiku — tak ada yang tembus!',
+  keris:         'Meluncurlah, Keris Pusaka Luk-7!',
+  bayangan:      'Tebasan Bayangan Gerhana... menghilanglah!',
+  topan:         'Rasakan pusaran Angin Topan Bromo!',
+  es_bromo:      'Membekulah diterjang Badai Embun Bromo!',
+  kabut:         'Kau tak bisa menangkap Kabut Siluman!',
+  cakra:         'Berputarlah Cakra Angin Malam!',
+  api:           'Bola Api Bara, hanguskan semuanya!',
+  naga:          'Hantaman Pukulan Naga Emas!',
+  gempa:         'Bumi bergetar! Gempa Nusantara!',
+  petir:         'Langit murka! Sambaran Petir Gledek!',
+  besi:          'Bantingan Besi Bima — siap-siap terpental!',
+  titan:         'RASAKAN TERIAKAN TITAN NUSANTARA!!',
+  dana:          'Anggaran cair! Hujan Dana Sultan!',
+  palu:          'Sidang ditutup! Ketok Palu Sakti!',
+  sandal:        'Awas kena bumerang Sandal Jepit maut!',
+  tongkrong:     'Melesat gaya anak tongkrongan — Sapuan Neon!',
+  kopi:          'Nikmati dulu Semburan Es Kopi Susu!',
+  santuy:        'Tarik napas... Aura Santuy menyegarkan!',
+  drill:         'Eksperimen selesai! Bor Vortex Rabbit-Tank!',
+  bottle:        'Best Match! Tembakan Ganda Fullbottle!',
+  card_slash:    'Tebasan Ride Booker — melintas dimensi!',
+  dim_wall:      'Tirai Dimensi terbuka! Aku di belakangmu!',
+  helios_slash:  'Pedang Api Helios! Garuda Flaming Slash!',
+  helios_blast:  'Power Stone Merah menyala! Helios Blaster!',
+  torga_claw:    'Cakaran Petir Harimau — Ultimate Thunder!',
+  torga_strike:  'Kilat Emas menembus! Lightning Strike!',
+  rasenshuriken: 'Rasakan chakra Enam Jalan — Lava Rasenshuriken!',
+  gudoudama:     'Bola Kebenaran Gudoudama, hancurkan dia!',
+  baryon_rush:   'Kecepatan puncak! Baryon Tail Blitz!',
+  baryon_rasengan:'Energi fusi membara — Baryon Rasengan!',
+  chidori:       'Petir biru menyambar — Chidori Nagashi!',
+  amaterasu_s:   'Api hitam abadi — Kagutsuchi Flame!',
+  amaterasu_i:   'Pandangan Mangekyo... terbakarlah Amaterasu!',
+  tsukuyomi:     'Kau sudah masuk ilusi — Tsukuyomi Crow Storm!',
+  jur_mori:      'Salam Persaudaraan! Sabetan Mori Putih!',
+  tenaga_dalam:  'Himpun tenaga dalam... Pukulan Terate!',
+  mawar_merah:   'Terimalah mawar merah penuh pesona ini!',
+  dasi_kupu:     'Gaya gentleman tak terkalahkan — Pesona Jas!',
+  leviathan:     'Rasakan dinginnya Kapak Leviathan!',
+  spartan_old:   'Amarah Sparta belum padam — Spartan Rage!',
+  blades_chaos:  'Terbakarlah oleh rantai Blades of Chaos!',
+  olympus_blade: 'Kekuatan para dewa — Blade of Olympus!',
+  zero_slugger:  'Tebasan kembar Nebula M78 — Zero Twin Slugger!',
+  wide_zero:     'Tembakan Cahaya Ultra — Wide Zero Shot!'
+};
+
+const SUMMON_QUOTES = {
+  ayu:        'Bangkitlah Garuda Nusantara! Terbang tinggi membela tanah air!',
+  raka:       'Dari balik gerhana, datanglah Naga Basuki Gerhana!',
+  bayu:       'Kawah Bromo bergemuruh! Erupsi Lahar Bromo!',
+  dimas:      'Keluarlah dari kabut malam — Naga Komodo Zamrud!',
+  arga:       'Langit membara! Hujan Meteor Krakatau turunlah!',
+  jawara:     'Guncangkan seluruh pulau! Gempa Tektonik Nusantara!',
+  bima:       'Tebing Merapi runtuh! Longsor Batu Merapi!',
+  pakbos:     'Perintah eksekutif! Turunkan Badai Halilintar!',
+  reza:       'Puting Beliung tongkrongan menggulung arena!',
+  fajar:      'Santuy dulu... Ombak Tsunami Samudra menyapu!',
+  rebirth:    'Hukum fisika telah ditetapkan! Grafik Vortex Rabbit-Tank!',
+  decade:     'Final Attack Ride! Gerbang 10 Kartu Dimensi terbuka!',
+  bimax:      'Roh Api Satria! Spirit Garuda Helios bangkitlah!',
+  torga:      'Atlas Combine! Meriam Harimau Roaring Thunder!',
+  naruto6:    'Ayo Kurama! Kurama Avatar Six Paths bangkit!',
+  baryon:     'Pertaruhan terakhir kita — Kurama Baryon Nova!',
+  sasuke:     'Saksikan puncak Rinnegan — Perfect Susanoo: Indra\'s Arrow!',
+  itachi:     'Tak ada jalan kabur — Susanoo: Totsuka & Yata!',
+  amba_psht:  'Persaudaraan abadi! Aura Pendekar Terate bangkitlah!',
+  amba_jas:   'Malam yang sempurna... Badai Mawar Sang Gentleman!',
+  kratos_old: 'Dengarkan panggilan Midgard... Jormungandr, World Serpent!',
+  kratos_yng: 'Prajurit Sparta, serbu! Army of Sparta Phalanx!',
+  uzero:      'Cahaya lintas semesta! Ultimate Aegis: Final Zero!'
+};
+
+const SUPER_QUOTES = {
+  ayu:        'Semangat Garuda menyala! Ini dia jurus pamungkasku!',
+  raka:       'Seluruh bayangan menyatu di bawah cahaya gerhana!',
+  bayu:       'Badai es puncak Bromo akan menghentikanmu!',
+  dimas:      'Dari gelapnya malam, cakraku menembus segalanya!',
+  arga:       'Bara naga membakar seluruh arena!',
+  jawara:     'Rasakan puncak tenaga dalam Jawara Nusantara!',
+  bima:       'Otot baja Nusantara — kekuatan penuh 100%!',
+  pakbos:     'Keputusan mutlak Sultan Nusantara tak terbantahkan!',
+  reza:       'Gas pol gaya tongkrongan — kena kombo maut!',
+  fajar:      'Seduhan espresso murni dengan kekuatan penuh!',
+  rebirth:    'Formula kemenangan sudah 100% pasti! Are you ready?!',
+  decade:     'Aku cuma Rider yang lewat... ingat kekuatanku!',
+  bimax:      'Power Stone Merah menyala penuh! Api Satria Garuda!',
+  torga:      'Raungan petir Satria Harimau menggelegar!',
+  naruto6:    'Ini kekuatan seluruh Bijuu dan Rikudou Sennin!',
+  baryon:     'Seluruh chakra terbakar dalam satu hantaman Baryon!',
+  sasuke:     'Mataku telah melihat akhir pertarungan ini!',
+  itachi:     'Dalam sekejap mata, dunia ilusiku menguasaimu!',
+  amba_psht:  'Tenaga dalam Terate Putih meledak seketika!',
+  amba_jas:   'Rizz tingkat dewa — terimalah pesona pamungkasku!',
+  kratos_old: 'Fokus, disiplin, dan amarah Dewa Perang Nordik!',
+  kratos_yng: 'ZEUUUUS!! Tak ada yang selamat dari murka Sparta!',
+  uzero:      'Kau 20.000 tahun terlalu cepat! Ultimate Zero Stream!'
+};
+
+const ULTIMATE_QUOTES = {
+  ayu:        'Motif Batik Emas & Sayap Supernova — GARUDA SUPERNOVA BATIK!',
+  raka:       'Gerhana menutup langit... tebasan sunyi GERHANA SERIBU KERIS!',
+  bayu:       'Suhu nol mutlak! Membekulah dalam PRALAYA TOPAN ES BROMO!',
+  dimas:      'Empat bayangan dari empat penjuru — BADAI CAKRA BAYANGAN MALAM!',
+  arga:       'Langit runtuh membara! INFERNO NAGA METEOR!',
+  jawara:     'Bumi terbelah, langit menyambar — MURKA PETIR GEMPA NUSANTARA!',
+  bima:       'Hantaman beruntun tanpa henti — METEOR OTOT BIMA PERKASA!',
+  pakbos:     'Palu keadilan emas jatuh! VONIS EMAS SULTAN NUSANTARA!',
+  reza:       'Kecepatan kilat neon! BADAI SANDAL SERIBU NEON!',
+  fajar:      'Waktu melambat, aroma memuncak — EKSTRAKSI ESPRESSO SUPERNOVA!',
+  rebirth:    'Kunci kurva koordinat! FORMULA VOLTECH FINISH!',
+  decade:     'Sepuluh kartu dimensi sejajar! FINAL ATTACK RIDE: DECADE!',
+  bimax:      'Sayap surya membara menembus langit — GARUDA INFERNO CRUSHER!',
+  torga:      'Cakaran petir membelah angkasa — HARIMAU ROARING THUNDER!',
+  naruto6:    'Enam Bola Kebenaran menyatu — SIX PATHS: ULTRA RASENSHURIKEN!',
+  baryon:     'Sembilan hantaman fusi nuklir — BARYON MODE: NUCLEAR OVERDRIVE!',
+  sasuke:     'Chibaku Tensei & Tombak Petir Langit — INDRA\'S ARROW CATACLYSM!',
+  itachi:     'Bulan darah abadi... segel selamanya — TSUKUYOMI TOTSUKA SEAL!',
+  amba_psht:  'Teratai Putih bersinar suci — JURUS SAKRAL TERATE AGUNG!',
+  amba_jas:   'Sorotan panggung & hujan mawar — SIMFONI MAWAR MERAH ELEGAN!',
+  kratos_old: 'Fimbulwinter membelah bumi — RAGNAROK LEVIATHAN CATACLYSM!',
+  kratos_yng: 'Api Sparta & Pilar Dewa — WRATH OF OLYMPUS OBLITERATION!',
+  uzero:      'Cahaya Shining M78 melintasi waktu — ULTIMATE ZERO SHINING STREAM!'
+};
+
+function triggerCutIn(actor, kind, title, quote, cols, maxT, freezeT) {
+  if (!actor) return;
+  const tagMap = {
+    skill:    '⚡ JURUS KHAS',
+    summon:   '✦ SUMMON NUSANTARA',
+    super:    '★ SUPER PAMUNGKAS',
+    ultimate: '☠ ULTIMATE FINISHING'
+  };
+  const chCol = (actor.ch && actor.ch.superCols) || ['#ff4858', '#ffd848', '#48b8ff'];
+  const cArr = Array.isArray(cols) && cols.length >= 2 ? cols : [cols || chCol[0], chCol[1] || '#ffe878', chCol[2] || '#1a1038'];
+  cutIn = {
+    actor,
+    id: actor.id,
+    kind: kind || 'skill',
+    tag: tagMap[kind] || '⚡ JURUS',
+    title: String(title || 'JURUS KHAS'),
+    quote: String(quote || (actor.ch && actor.ch.name) || ''),
+    cols: cArr,
+    t: 0,
+    maxT: maxT || 34,
+    freezeT: freezeT || 0
+  };
 }
 
 // 10 Skill SUMMON HEWAN & BENCANA ALAM INDONESIA (100% UNIK & SEIMBANG per karakter — ZERO kendaraan!)
@@ -1729,10 +1882,12 @@ const TOKU_AUDIO_IDS = { rebirth: 1, decade: 1, bimax: 1, torga: 1, naruto6: 1, 
 function trySuper(f) {
   if (f.en < 100) return false;
   f.en -= 100; f.state = 'super'; f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
-  superFreeze = 26; superActor = f;
+  superFreeze = 0; superActor = f;
   const sName = (f.ch && f.ch.superName) || 'BOLA CAOS';
+  const sCols = (f.ch && f.ch.superCols) || ['#ff3888', '#ffd848', '#a838ff'];
   superBanner = '★ ' + (sName.length > 24 ? sName.slice(0, 23) + '…' : sName);
   superBannerT = 92;
+  triggerCutIn(f, 'super', sName, SUPER_QUOTES[f.id] || sName, sCols, 44, 30);
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);
   sfx('superFreeze'); voiceLine(f.id, 'super');
   if (window.onFightEvent) window.onFightEvent('power', f);
@@ -1754,6 +1909,8 @@ function tryPower(f, i) {
   addGhost(f, p.col);
   if (!f.skillCd) f.skillCd = [0, 0];
   f.skillCd[i] = 180; // Cooldown 3 detik per slot skill (anti-spam!)
+  const chCols = (f.ch && f.ch.superCols) || [p.col || '#48d8ff', '#ffe878', '#141834'];
+  triggerCutIn(f, 'skill', p.name, SKILL_QUOTES[p.id] || p.name, [p.col || chCols[0], '#ffe888', chCols[2] || '#121834'], 34, 15);
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);
   if (p.id === 'petir') sfx('charge');
   // 4 Hero Tokusatsu langsung memutar SFX asli khas skill masing-masing di castUpdate (ANTI bertumpuk dengan voiceLine!)
@@ -1771,10 +1928,12 @@ function trySummon(f) {
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);
   // Putar HANYA suara Summon khas (ANTI bertumpuk dengan voiceLine super!)
   sfx('summon', sm.kind);
-  // Efek sinematik WAH!: atmosfer langit berubah + kilat flash + zoomPulse + guncangan + banner ringkas!
+  // Efek sinematik WAH!: jeda anime cut-in + foto karakter + teks khas Summon + atmosfer langit!
   const shortSum = sm.name.length > 22 ? sm.name.slice(0, 21) + '…' : sm.name;
+  const chCols = (f.ch && f.ch.superCols) || [sm.col || '#ffd848', '#ffffff', '#140c2c'];
+  triggerCutIn(f, 'summon', sm.name, SUMMON_QUOTES[f.id] || sm.desc, [sm.col || chCols[0], '#ffe878', chCols[2] || '#160c30'], 42, 24);
   summonActor = f;
-  summonCutT = 26;
+  summonCutT = 0;
   summonBanner = '⚡ ' + shortSum;
   summonBannerT = 82;
   summonBannerCol = sm.col || '#ffd848';

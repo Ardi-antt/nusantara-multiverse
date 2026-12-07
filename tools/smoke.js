@@ -18,7 +18,7 @@ vm.createContext(sandbox);
 const src = ['core', 'art', 'stages', 'fighter', 'warlok', 'story', 'net', 'scenes'].map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n;\n');
 vm.runInContext(src + `
 ;globalThis.__t = { frameN(n) { for (let i = 0; i < n; i++) { tick++; if (fade.dir === 1) { fade.a += .09; if (fade.a >= 1) { fade.a = 1; setNow(fade.next); fade.dir = -1; } } else { if (fade.dir === -1) { fade.a -= .09; if (fade.a <= 0) { fade.a = 0; fade.dir = 0; } } scene.update(); } clearPressed(); scene.draw(); } },
- press(c) { keys[c] = true; pressed[c] = true; }, rel(c) { keys[c] = false; }, go, StageSelectScene, FightScene, POWERS, newFighter, fUpdate, assignSignatureLoadout, getSignatureLoadout, applyLoadout, resetFighter, updateProjs, BUFFS, CH, STAGE_LIST, BGM_TRACKS, pickRandomBGM, nextBGM, openHudEditor, closeHudEditor, get scene() { return scene; }, forcePowers(f, a, b) { f.powers = [POWERS.find(p => p.id === a), POWERS.find(p => p.id === b)]; } };`, sandbox);
+ press(c) { keys[c] = true; pressed[c] = true; }, rel(c) { keys[c] = false; }, go, StageSelectScene, FightScene, POWERS, SKILL_QUOTES, SUMMON_QUOTES, SUPER_QUOTES, ULTIMATE_QUOTES, triggerCutIn, newFighter, fUpdate, assignSignatureLoadout, getSignatureLoadout, applyLoadout, resetFighter, updateProjs, BUFFS, CH, STAGE_LIST, BGM_TRACKS, pickRandomBGM, nextBGM, openHudEditor, closeHudEditor, get scene() { return scene; }, forcePowers(f, a, b) { f.powers = [POWERS.find(p => p.id === a), POWERS.find(p => p.id === b)]; } };`, sandbox);
 const T = sandbox.__t;
 const run = n => T.frameN(n);
 run(60);
@@ -44,10 +44,16 @@ for (const cid of ALL_IDS) {
 }
 if (seenSkills.size !== 46) throw new Error('Expected 46 unique skills, got ' + seenSkills.size);
 console.log('46 unique fixed signature skills ok ->', [...seenSkills].join(','));
-// Uji 23 Ultimate Finishing unik per karakter
+// Uji 23 Ultimate Finishing unik per karakter + 46/23/23/23 kutipan cut-in karakter!
 const finNames = new Set(ALL_IDS.map(id => T.getSignatureLoadout(id).finisherName));
 if (finNames.size !== 23) throw new Error('Expected 23 unique finishers, got ' + finNames.size);
-console.log('23 unique ultimate finishers ok ->', [...finNames].join(' | '));
+for (const sk of seenSkills) { if (!T.SKILL_QUOTES[sk]) throw new Error('Missing SKILL_QUOTES for ' + sk); }
+for (const cid of ALL_IDS) {
+  if (!T.SUMMON_QUOTES[cid]) throw new Error('Missing SUMMON_QUOTES for ' + cid);
+  if (!T.SUPER_QUOTES[cid]) throw new Error('Missing SUPER_QUOTES for ' + cid);
+  if (!T.ULTIMATE_QUOTES[cid]) throw new Error('Missing ULTIMATE_QUOTES for ' + cid);
+}
+console.log('23 unique ultimate finishers + 115 cut-in quotes ok ->', [...finNames].join(' | '));
 // Uji BGM Random (7 tracks) & HUD Editor API
 if (!Array.isArray(T.BGM_TRACKS) || T.BGM_TRACKS.length < 7) throw new Error('Expected >= 7 BGM tracks');
 const tr1 = T.pickRandomBGM(); const tr2 = T.nextBGM();

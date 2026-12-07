@@ -1533,358 +1533,696 @@ function FightScene(cfg) {
     winner.vx = 0; winner.vy = 0; winner.y = GROUND; winner.face = loser.x >= winner.x ? 1 : -1;
     winner.state = 'super'; winner.st = 0; winner.wins++;
     loser.state = 'dizzy'; loser.st = 0; loser.vx = 0; loser.vy = 0; loser.y = GROUND; loser.hp = 1;
-    finData = { id: winner.id, info: getFinisherInfo(winner.id), wx0: winner.x, lx0: loser.x, flashA: 0 };
+    const finInfo = getFinisherInfo(winner.id);
+    finData = {
+      id: winner.id, info: finInfo, wx0: winner.x, lx0: loser.x, flashA: 0,
+      slashes: [], beams: [], pillars: [], clones: [], meteors: [], petals: [],
+      bolts: [], crystals: [], fists: [], cards: [], orbs: [], stamp: '', stampT: 0
+    };
+    const uQuote = (typeof ULTIMATE_QUOTES !== 'undefined' && ULTIMATE_QUOTES[winner.id]) || finInfo.name;
+    if (typeof triggerCutIn === 'function') triggerCutIn(winner, 'ultimate', finInfo.name, uQuote, finInfo.cols, 46, 36);
     crowdReact('ko');
     announce('Pamungkas!');
     voiceLine(winner.id, 'super');
   }
   me.onFinishHit = opp.onFinishHit = onFatality;
 
-  // Koreografi Sinematik 6 ULTIMATE FINISHING Unik (150 frame multi-tahap berbeda tiap karakter!)
+  // 23 ULTIMATE FINISHING BARU 100% ORIGINAL & UNIK PER KARAKTER (BUKAN gabungan skill/summon lama!)
   function updateFinisherCinematic() {
     if (!finData) return;
     const w = FS[finishWinner], l = FS[1 - finishWinner];
     const id = finData.id, dir = l.x >= w.x ? 1 : -1;
-    if (finData.flashA > 0) finData.flashA = Math.max(0, finData.flashA - 0.06);
+    const c0 = finData.info.cols[0] || '#ff4858', c1 = finData.info.cols[1] || '#ffd848', c2 = finData.info.cols[2] || '#48b8ff';
+    if (finData.flashA > 0) finData.flashA = Math.max(0, finData.flashA - 0.055);
+    if (finData.stampT > 0) finData.stampT--;
 
+    // Update semua elemen visual sinematik Ultimate baru (60 FPS halus!)
+    for (const s of finData.slashes) s.life--;
+    finData.slashes = finData.slashes.filter(s => s.life > 0);
+    for (const b of finData.beams) b.life--;
+    finData.beams = finData.beams.filter(b => b.life > 0);
+    for (const pl of finData.pillars) { pl.life--; pl.h = Math.min(pl.maxH, pl.h + pl.grow); }
+    finData.pillars = finData.pillars.filter(pl => pl.life > 0);
+    for (const cl of finData.clones) { cl.x += cl.vx; cl.y += cl.vy; cl.life--; }
+    finData.clones = finData.clones.filter(cl => cl.life > 0);
+    for (const m of finData.meteors) { m.x += m.vx; m.y += m.vy; m.life--; }
+    finData.meteors = finData.meteors.filter(m => m.life > 0);
+    for (const p of finData.petals) { p.x += p.vx; p.y += p.vy; p.ang += p.spin; p.life--; }
+    finData.petals = finData.petals.filter(p => p.life > 0);
+    for (const bt of finData.bolts) bt.life--;
+    finData.bolts = finData.bolts.filter(bt => bt.life > 0);
+    for (const cr of finData.crystals) { cr.h = Math.min(cr.maxH, cr.h + 10); cr.life--; }
+    finData.crystals = finData.crystals.filter(cr => cr.life > 0);
+    for (const fi of finData.fists) { fi.life--; fi.sc += 0.06; }
+    finData.fists = finData.fists.filter(fi => fi.life > 0);
+    for (const cd of finData.cards) { cd.life--; if (cd.flash > 0) cd.flash--; }
+    finData.cards = finData.cards.filter(cd => cd.life > 0);
+
+    function hitFx(col, n, sh, vyKick) {
+      l.state = 'hurt'; l.flash = 10; l.st = 0;
+      if (vyKick) l.vy = vyKick;
+      shake = Math.max(shake, sh || 7);
+      spark(l.x, l.y - 40, col || c0, n || 14, 3.8);
+      hitBurst(l.x, l.y - 40, col || c1, 'big');
+    }
     function koBlast(col1, col2, vy, vxMul) {
       l.hp = 0; l.state = 'ko'; l.st = 0; l.koImpactDone = false;
-      l.vy = vy || -6.8; l.vx = dir * (vxMul || 4.8); l.flash = 24;
-      finData.flashA = 0.85;
-      shake = 15; zoomPulse = 0.22; sfx('fatality'); voiceLine(l.id, 'ko');
-      spark(l.x, l.y - 40, col1, 28, 5.2); spark(l.x, l.y - 40, col2, 22, 4.4);
+      l.vy = vy || -6.8; l.vx = dir * (vxMul || 4.8); l.flash = 26;
+      finData.flashA = 0.90;
+      shake = 16; zoomPulse = 0.24; sfx('fatality'); voiceLine(l.id, 'ko');
+      spark(l.x, l.y - 40, col1, 32, 5.4); spark(l.x, l.y - 40, col2, 24, 4.6);
       hitBurst(l.x, l.y - 40, col1, 'chaos');
     }
 
     if (id === 'ayu') {
-      // AYU: GARUDA SUPERNOVA BATIK — Tameng Batik emas -> 3 serbuan Garuda silang -> ledakan Phoenix!
-      if (pt === 6) { w.shield = 120; sfx('heal'); spark(w.x, w.y - 42, '#ffd858', 16, 2.8); }
-      if (pt === 24 || pt === 42) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.garuda; w.st = 5;
-        w.face = l.x >= w.x ? 1 : -1; w.x = clamp(l.x + (pt === 24 ? -44 : 44), STAGE_L + 12, STAGE_R - 12);
-        w.vx = w.face * 7.5; addGhost(w); sfx('fire');
-        l.state = 'hurt'; l.flash = 12; shake = 7; spark(l.x, l.y - 42, '#ff6828', 14, 3.8); hitBurst(l.x, l.y - 42, '#ffd848', 'big');
+      // 1. AYU: GARUDA SUPERNOVA BATIK — Domain Batik Parang Emas -> Tebasan Sayap Silang -> Pilar Phoenix Supernova!
+      if (pt >= 8 && pt <= 56 && pt % 4 === 0) {
+        finData.petals.push({ x: l.x + rnd(-120, 120), y: rnd(24, 180), vx: dir * rnd(1.5, 3.5), vy: rnd(-1.2, 0.8), sz: 7, ang: rnd(0, 6), spin: 0.16, col: pt % 8 === 0 ? '#ffd848' : '#ff3858', life: 36, max: 36 });
       }
-      if (pt === 62) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.garuda; w.st = 6; w.vx = 0; w.y = GROUND - 44; w.x = clamp(l.x - dir * 24, STAGE_L + 20, STAGE_R - 20);
-        w.face = l.x >= w.x ? 1 : -1; addGhost(w);
-        koBlast('#ff4828', '#ffe458', -7.4, 5.2);
+      if (pt === 14 || pt === 30 || pt === 46) {
+        const side = pt === 30 ? 1 : -1;
+        w.x = clamp(l.x + side * 66, STAGE_L + 16, STAGE_R - 16); w.y = GROUND - (pt === 46 ? 48 : 14);
+        w.face = l.x >= w.x ? 1 : -1; w.state = pt === 46 ? 'kick2' : 'dash'; w.st = 4; addGhost(w, '#ffd848');
+        sfx('fire'); hitFx('#ffd848', 16, 8, pt === 46 ? -5.8 : 0);
+        finData.slashes.push({ x0: w.x, y0: w.y - 38, x1: l.x + w.face * 56, y1: l.y - (pt === 30 ? 18 : 66), col: '#ffd848', core: '#ff3858', w: 12, life: 20, max: 20 });
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; w.vx = 0; voiceLine('ayu', 'win'); }
+      if (pt === 66) {
+        w.state = 'uppercut'; w.st = 5; w.y = GROUND; w.x = clamp(l.x - dir * 34, STAGE_L + 16, STAGE_R - 16); w.face = dir;
+        finData.pillars.push({ x: l.x, w: 78, h: 20, maxH: 270, grow: 26, col: '#ff3858', core: '#ffe878', life: 42, max: 42 });
+        koBlast('#ff3858', '#ffd848', -7.6, 5.4);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; w.vx = 0; voiceLine('ayu', 'win'); }
     } else if (id === 'raka') {
-      // RAKA: GERHANA SERIBU KERIS — Gerhana gelap -> hujan 6 Keris bercahaya -> Tebasan Bayangan raksasa!
-      if (pt === 20 || pt === 32 || pt === 44) {
-        const sgn = pt === 32 ? -1 : 1;
-        w.state = 'cast'; w.pw = POWER_BY_ID.keris; w.st = 6;
-        w.x = clamp(l.x - sgn * 72, STAGE_L + 14, STAGE_R - 14); w.face = l.x >= w.x ? 1 : -1;
-        addGhost(w); sfx('keris');
-        spawnProj({ owner: w, k: 'keris', x: w.x + w.face * 18, y: GROUND - 54, vx: w.face * 7.5, face: w.face, dmg: 0, life: 22 });
-        spawnProj({ owner: w, k: 'keris', x: w.x + w.face * 18, y: GROUND - 34, vx: w.face * 7.5, face: w.face, dmg: 0, life: 22 });
-        l.state = 'hurt'; l.flash = 10; shake = 6; spark(l.x, l.y - 42, '#78e6ff', 12, 3.4);
+      // 2. RAKA: GERHANA SERIBU KERIS — Gerhana Matahari Nila -> 10 Garis Pedang Konvergen -> Tebasan Iaido Pembelah Layar!
+      if (pt >= 14 && pt <= 50 && pt % 5 === 0) {
+        const ang = (pt - 14) * 0.42;
+        const r0 = 96;
+        finData.slashes.push({
+          x0: l.x + Math.cos(ang) * r0, y0: l.y - 42 + Math.sin(ang) * r0 * 0.72,
+          x1: l.x - Math.cos(ang) * r0, y1: l.y - 42 - Math.sin(ang) * r0 * 0.72,
+          col: '#78e6ff', core: '#ffffff', w: 5.5, life: 16, max: 16
+        });
+        w.x = clamp(l.x + ((pt & 1) ? -58 : 58), STAGE_L + 14, STAGE_R - 14); w.face = l.x >= w.x ? 1 : -1;
+        w.state = 'dash'; addGhost(w, '#9838ff'); sfx('keris'); hitFx('#78e6ff', 10, 5);
       }
-      if (pt === 64) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.bayangan; w.st = 6; w.x = clamp(l.x - dir * 34, STAGE_L + 16, STAGE_R - 16); w.face = dir;
-        spawnProj({ owner: w, k: 'bayangan', x: l.x - dir * 10, y: GROUND - 42, vx: dir * 3.5, face: dir, dmg: 0, life: 34 });
-        koBlast('#9838ff', '#78e6ff', -3.6, 2.8);
+      if (pt === 66) {
+        w.x = clamp(l.x + dir * 72, STAGE_L + 18, STAGE_R - 18); w.face = -dir; w.state = 'block'; w.st = 0; addGhost(w, '#78e6ff');
+        finData.slashes.push({ x0: l.x - 240, y0: l.y - 120, x1: l.x + 240, y1: l.y + 30, col: '#9838ff', core: '#ffffff', w: 22, life: 32, max: 32 });
+        koBlast('#9838ff', '#78e6ff', -4.2, 3.2);
       }
-      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('raka', 'win'); }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('raka', 'win'); }
     } else if (id === 'bayu') {
-      // BAYU: PRALAYA TOPAN ES BROMO — 2 Topan kembar mengangkat lawan -> 5 Tombak Es menembus di udara!
-      if (pt === 18) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.topan; w.st = 8; sfx('topan');
-        spawnProj({ owner: w, k: 'topan', x: clamp(l.x - 58, STAGE_L, STAGE_R), y: GROUND - 34, vx: 1.8, face: 1, dmg: 0, life: 52 });
-        spawnProj({ owner: w, k: 'topan', x: clamp(l.x + 58, STAGE_L, STAGE_R), y: GROUND - 34, vx: -1.8, face: -1, dmg: 0, life: 52 });
+      // 3. BAYU: PRALAYA TOPAN ES BROMO — Badai Salju Nol Mutlak -> 7 Puncak Kristal Glasier -> Tendangan Pemecah Es!
+      if (pt >= 10 && pt <= 64 && pt % 3 === 0) {
+        finData.petals.push({ x: l.x - dir * 160 + rnd(-40, 40), y: rnd(20, 220), vx: dir * rnd(5.5, 9.5), vy: rnd(-0.8, 1.4), sz: 5, ang: 0, spin: 0.25, col: '#d8fbff', life: 28, max: 28 });
       }
-      if (pt === 34) { l.state = 'hurt'; l.vy = -5.6; l.flash = 10; shake = 6; spark(l.x, l.y - 40, '#a8f4ff', 16, 3.5); }
-      if (pt === 50 || pt === 58) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.es_bromo; w.st = 8; sfx('keris');
-        spawnProj({ owner: w, k: 'es_bromo', x: w.x + dir * 20, y: l.y - 48, vx: dir * 7.2, face: dir, dmg: 0, life: 32 });
-        spawnProj({ owner: w, k: 'es_bromo', x: w.x + dir * 20, y: l.y - 26, vx: dir * 7.2, face: dir, dmg: 0, life: 32 });
+      if (pt === 16 || pt === 28 || pt === 40 || pt === 50) {
+        const dx = (pt - 34) * 2.2;
+        finData.crystals.push({ x: l.x + dx, w: 28, h: 12, maxH: 88 + (pt % 30), col: '#38d4ff', core: '#e8fcff', life: 42, max: 42 });
+        w.state = 'uppercut'; w.st = 4; sfx('topan'); hitFx('#58dcff', 14, 7, pt === 50 ? -5.0 : 0);
       }
-      if (pt === 68) koBlast('#58dcff', '#ffffff', -7.2, 4.8);
-      if (pt === 100) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bayu', 'win'); }
+      if (pt === 68) {
+        w.x = clamp(l.x - dir * 28, STAGE_L + 16, STAGE_R - 16); w.face = dir; w.state = 'kick2'; w.st = 5; addGhost(w, '#78f0ff');
+        finData.crystals = [];
+        for (let k = 0; k < 18; k++) finData.petals.push({ x: l.x, y: l.y - 42, vx: rnd(-7, 7), vy: rnd(-7, 2), sz: 7, ang: rnd(0, 6), spin: 0.3, col: k % 2 ? '#ffffff' : '#58dcff', life: 36, max: 36 });
+        koBlast('#58dcff', '#ffffff', -7.2, 5.2);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bayu', 'win'); }
     } else if (id === 'dimas') {
-      // DIMAS: BADAI CAKRA BAYANGAN MALAM — Kabut zamrud -> 4 Cakra berputar dari 4 arah + tebasan bayangan!
-      if (pt === 16) { w.state = 'cast'; w.pw = POWER_BY_ID.kabut; w.st = 6; sfx('tele'); smoke(w.x, w.y, '#38e88a', 14); }
-      if (pt === 26 || pt === 42) {
-        const side = pt === 26 ? -1 : 1;
-        w.x = clamp(l.x + side * 66, STAGE_L + 16, STAGE_R - 16); w.face = l.x >= w.x ? 1 : -1;
-        addGhost(w); sfx('whoosh');
-        spawnProj({ owner: w, k: 'cakra', x: w.x + w.face * 18, y: GROUND - 50, vx: w.face * 5.8, face: w.face, dmg: 0, life: 34 });
-        spawnProj({ owner: w, k: 'cakra', x: w.x + w.face * 18, y: GROUND - 26, vx: w.face * 5.8, face: w.face, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 42, '#48ffaa', 14, 3.6);
+      // 4. DIMAS: BADAI CAKRA BAYANGAN MALAM — 4 Klon Bayangan Zamrud Menerjang Serentak dari 4 Arah -> Hantaman Taring Malam!
+      if (pt === 14 || pt === 34) {
+        sfx('tele');
+        const dirs = [[-1, 0], [1, 0], [-0.8, -0.6], [0.8, -0.6]];
+        for (const [dx, dy] of dirs) {
+          finData.clones.push({ id: 'dimas', x: l.x + dx * 96, y: l.y + dy * 78, vx: -dx * 6.8, vy: -dy * 5.2, face: dx < 0 ? 1 : -1, state: 'dash', col: '#38e88a', life: 22, max: 22 });
+        }
+      }
+      if (pt === 26 || pt === 46) {
+        sfx('whoosh'); hitFx('#38e88a', 18, 8);
+        finData.slashes.push({ x0: l.x - 86, y0: l.y - 84, x1: l.x + 86, y1: l.y + 8, col: '#28e882', core: '#e8fff2', w: 9, life: 18, max: 18 });
+        finData.slashes.push({ x0: l.x + 86, y0: l.y - 84, x1: l.x - 86, y1: l.y + 8, col: '#28e882', core: '#e8fff2', w: 9, life: 18, max: 18 });
+      }
+      if (pt === 66) {
+        w.x = clamp(l.x - dir * 24, STAGE_L + 16, STAGE_R - 16); w.y = GROUND - 26; w.face = dir; w.state = 'kick2'; w.st = 6; addGhost(w, '#38e88a');
+        finData.pillars.push({ x: l.x, w: 68, h: 16, maxH: 250, grow: 28, col: '#18c868', core: '#b8ffe0', life: 36, max: 36 });
+        koBlast('#38e88a', '#b8ffe0', -6.2, 4.8);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.y = GROUND; w.pw = null; voiceLine('dimas', 'win'); }
+    } else if (id === 'arga') {
+      // 5. ARGA: INFERNO NAGA METEOR — 7 Meteor Langit Vulkanik Menghujani Arena -> Uppercut Erupsi Pilar Api!
+      if (pt >= 14 && pt <= 56 && pt % 6 === 0) {
+        sfx('fire');
+        finData.meteors.push({ x: l.x - dir * 130 + rnd(-26, 26), y: 12, vx: dir * 6.8, vy: 8.2, r: 16 + (pt % 3) * 4, col: '#ff5818', core: '#ffe868', life: 28, max: 28 });
+        if (pt >= 26) hitFx('#ff6818', 14, 8);
+      }
+      if (pt === 68) {
+        w.x = clamp(l.x - dir * 26, STAGE_L + 16, STAGE_R - 16); w.face = dir; w.state = 'uppercut'; w.st = 5; w.vy = -6.8; addGhost(w, '#ff6818');
+        finData.pillars.push({ x: l.x, w: 90, h: 24, maxH: 270, grow: 28, col: '#ff4810', core: '#ffe868', life: 42, max: 42 });
+        koBlast('#ff5818', '#ffe458', -7.8, 5.6);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('arga', 'win'); }
+    } else if (id === 'bima') {
+      // 6. BIMA: METEOR OTOT BIMA PERKASA — 8 Hantaman Beruntun Super Cepat -> Bantingan Kawah Tektonik!
+      if (pt >= 16 && pt <= 52 && pt % 5 === 0) {
+        w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); w.face = dir;
+        w.state = (pt % 10 === 0) ? 'punch3' : 'punch2'; w.st = 4; addGhost(w, '#ff6818');
+        sfx('bimaTitan'); hitFx('#ffd238', 12, 7);
+        finData.fists.push({ x: l.x + rnd(-24, 24), y: l.y - 42 + rnd(-22, 16), sc: 0.7, col: pt % 10 === 0 ? '#ff4818' : '#ffd238', life: 14, max: 14 });
+      }
+      if (pt === 68) {
+        w.state = 'uppercut'; w.st = 4; addGhost(w, '#ff3818'); sfx('bimaBesi');
+        finData.pillars.push({ x: l.x, w: 96, h: 20, maxH: 250, grow: 28, col: '#ff4818', core: '#ffd848', life: 40, max: 40 });
+        koBlast('#ff4818', '#ffd238', -7.8, 6.0);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bima', 'win'); }
+    } else if (id === 'pakbos') {
+      // 7. PAK BOS: VONIS EMAS SULTAN NUSANTARA — Hujan Kertas Emas -> Pilar Palu Keadilan Raksasa + Stempel "VONIS FINAL!"
+      if (pt >= 10 && pt <= 64 && pt % 3 === 0) {
+        finData.petals.push({ x: l.x + rnd(-110, 110), y: 12, vx: rnd(-1.2, 1.2), vy: rnd(3.2, 5.2), sz: 8, ang: rnd(0, 6), spin: 0.14, col: pt % 6 === 0 ? '#38e878' : '#ffd848', life: 48, max: 48 });
+      }
+      if (pt === 24 || pt === 44) {
+        w.state = 'punch3'; w.st = 4; sfx('pakbosDana'); hitFx('#ffd848', 14, 7);
+        finData.beams.push({ x: l.x + (pt === 24 ? -36 : 36), y: 0, w: 32, h: GROUND, dir: 0, vert: true, col: '#ffd848', core: '#ffffff', life: 22, max: 22 });
+      }
+      if (pt === 66) {
+        w.state = 'uppercut'; w.st = 4; sfx('pakbosPalu');
+        finData.pillars.push({ x: l.x, w: 86, h: 26, maxH: 270, grow: 30, col: '#ffd848', core: '#ffffff', life: 42, max: 42 });
+        finData.stamp = '⚖ VONIS FINAL: K.O.! ⚖'; finData.stampT = 56;
+        koBlast('#ffd848', '#38e878', -5.4, 4.4);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('pakbos', 'win'); }
+    } else if (id === 'reza') {
+      // 8. REZA: BADAI SANDAL SERIBU NEON — Arena Grid Synthwave -> 6 Dash Zig-Zag Kilat Neon -> Dropkick Prisma!
+      if (pt >= 14 && pt <= 54 && pt % 7 === 0) {
+        const side = ((pt / 7) | 0) % 2 === 0 ? -1 : 1;
+        const oldX = w.x, oldY = w.y - 36;
+        w.x = clamp(l.x + side * 78, STAGE_L + 16, STAGE_R - 16); w.y = GROUND - (pt % 14 === 0 ? 34 : 0);
+        w.face = l.x >= w.x ? 1 : -1; w.state = 'dash'; addGhost(w, side > 0 ? '#48c8ff' : '#c058ff');
+        finData.slashes.push({ x0: oldX, y0: oldY, x1: w.x, y1: w.y - 36, col: side > 0 ? '#48c8ff' : '#ff48d8', core: '#ffffff', w: 9, life: 22, max: 22 });
+        sfx('rezaTongkrong'); hitFx('#c058ff', 14, 7);
+      }
+      if (pt === 68) {
+        w.x = clamp(l.x - dir * 26, STAGE_L + 16, STAGE_R - 16); w.y = GROUND - 16; w.face = dir; w.state = 'kick2'; w.st = 5; addGhost(w, '#ffe048');
+        finData.beams.push({ x: w.x, y: l.y - 42, w: 320, h: 42, dir, vert: false, col: '#c058ff', core: '#48f0ff', life: 32, max: 32 });
+        koBlast('#48c8ff', '#c058ff', -6.8, 5.6);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.y = GROUND; w.pw = null; voiceLine('reza', 'win'); }
+    } else if (id === 'fajar') {
+      // 9. FAJAR: EKSTRAKSI ESPRESSO SUPERNOVA — Kafe Slow-Mo Bokeh Emas -> Gelombang Aroma Karamel -> Geyser Uap Supernova!
+      if (pt >= 10 && pt <= 60 && pt % 3 === 0) {
+        finData.petals.push({ x: l.x + rnd(-100, 100), y: GROUND - rnd(6, 120), vx: rnd(-0.8, 0.8), vy: rnd(-2.6, -1.0), sz: 9, ang: 0, spin: 0.08, col: pt % 6 === 0 ? '#ffe6b8' : '#d88a38', life: 38, max: 38 });
+      }
+      if (pt === 26 || pt === 46) {
+        w.state = 'taunt'; w.st = 6; sfx('fajarSantuy'); hitFx('#ffe6b8', 14, 6);
+        finData.slashes.push({ x0: l.x - 80, y0: l.y - 24, x1: l.x + 80, y1: l.y - 54, col: '#d88a38', core: '#fff4dc', w: 10, life: 20, max: 20 });
+      }
+      if (pt === 66) {
+        w.state = 'uppercut'; w.st = 4; sfx('fajarKopi');
+        finData.pillars.push({ x: l.x, w: 94, h: 24, maxH: 270, grow: 26, col: '#c87828', core: '#fff2d2', life: 44, max: 44 });
+        koBlast('#d88a38', '#ffe6b8', -6.4, 4.8);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('fajar', 'win'); }
+    } else if (id === 'rebirth') {
+      // 10. REBIRTH: FORMULA VOLTECH FINISH — Kunci Grafik Parabola Rumus Fisika 3D -> Meluncur di Rel Merah-Biru -> Rider Kick!
+      if (pt === 12) { sfx('rebirthBottle'); finData.stamp = 'E=mc²  •  F=ma  •  BEST MATCH!'; finData.stampT = 54; }
+      if (pt === 24) {
+        w.state = 'jump'; w.y = GROUND - 88; w.x = clamp(l.x - dir * 116, STAGE_L + 16, STAGE_R - 16); w.face = dir; addGhost(w, '#ff2442');
+        sfx('rebirthDrill');
+      }
+      if (pt >= 28 && pt <= 64) {
+        const prog = (pt - 28) / 36;
+        w.x = lerp(clamp(l.x - dir * 116, STAGE_L + 16, STAGE_R - 16), clamp(l.x - dir * 16, STAGE_L + 16, STAGE_R - 16), prog);
+        w.y = GROUND - 88 * (1 - prog * prog) - Math.sin(prog * Math.PI) * 18;
+        w.state = 'kick2'; w.st = 6;
+        if (pt % 3 === 0) addGhost(w, pt % 6 === 0 ? '#ff2442' : '#1888ff');
+      }
+      if (pt === 66) {
+        w.y = GROUND; sfx('rebirthDrill');
+        finData.beams.push({ x: w.x, y: l.y - 42, w: 300, h: 48, dir, vert: false, col: '#ff2442', core: '#48d8ff', life: 34, max: 34 });
+        koBlast('#ff2442', '#1888ff', -7.2, 6.0);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.y = GROUND; w.pw = null; voiceLine('rebirth', 'win'); }
+    } else if (id === 'decade') {
+      // 11. DECADE: FINAL ATTACK RIDE: DECADE — 10 Kartu Dimensi Hologram Sejajar -> Melesat Menembus 10 Kartu -> Dimension Kick!
+      if (pt === 10) {
+        sfx('decadeWall');
+        w.x = clamp(l.x - dir * 145, STAGE_L + 12, STAGE_R - 12); w.face = dir;
+        for (let i = 0; i < 10; i++) {
+          const f = i / 9;
+          finData.cards.push({ x: lerp(w.x + dir * 20, l.x - dir * 10, f), y: GROUND - 56, h: 52 + f * 26, w: 12 + f * 8, col: '#ff2890', flash: 0, life: 74, max: 74 });
+        }
+      }
+      if (pt >= 22 && pt <= 62) {
+        const prog = (pt - 22) / 40;
+        const x0 = clamp(l.x - dir * 145, STAGE_L + 12, STAGE_R - 12);
+        w.x = lerp(x0, clamp(l.x - dir * 14, STAGE_L + 14, STAGE_R - 14), prog);
+        w.y = GROUND - 38; w.state = 'kick2'; w.st = 6;
+        if (pt % 3 === 0) addGhost(w, '#ff2890');
+        const idx = Math.min(9, Math.floor(prog * 10));
+        if (finData.cards[idx] && finData.cards[idx].flash === 0) { finData.cards[idx].flash = 16; sfx('decadeSlash'); }
+      }
+      if (pt === 66) {
+        w.y = GROUND;
+        finData.slashes.push({ x0: l.x - 160, y0: l.y - 96, x1: l.x + 160, y1: l.y + 12, col: '#ff2890', core: '#38ff88', w: 18, life: 30, max: 30 });
+        koBlast('#ff2890', '#38ff88', -7.0, 5.8);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.y = GROUND; w.pw = null; voiceLine('decade', 'win'); }
+    } else if (id === 'bimax') {
+      // 12. BIMA-X: GARUDA INFERNO CRUSHER — Sayap Surya Merah Membara -> Spiral Bor Api Surya Membelah Arena!
+      if (pt === 14 || pt === 34) {
+        w.state = 'uppercut'; w.st = 5; sfx('bimaxBlast'); hitFx('#ff4818', 16, 8);
+        finData.slashes.push({ x0: w.x, y0: w.y - 44, x1: l.x + dir * 70, y1: l.y - (pt === 14 ? 86 : 12), col: '#ff2418', core: '#ffe858', w: 15, life: 22, max: 22 });
+      }
+      if (pt >= 46 && pt <= 66) {
+        w.x = lerp(w.x, clamp(l.x - dir * 20, STAGE_L + 16, STAGE_R - 16), 0.28);
+        w.state = 'dash'; addGhost(w, '#ff4818');
+      }
+      if (pt === 66) {
+        w.state = 'punch3'; w.st = 5; sfx('bimaxSlash');
+        finData.beams.push({ x: w.x, y: l.y - 44, w: 340, h: 56, dir, vert: false, col: '#ff2418', core: '#ffe858', life: 36, max: 36 });
+        koBlast('#ff2418', '#ffe458', -7.4, 6.0);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bimax', 'win'); }
+    } else if (id === 'torga') {
+      // 13. TORGA: HARIMAU ROARING THUNDER — 6 Sobekan Cakar Petir Diagonal -> Jaring Halilintar Emas Raksasa!
+      if (pt === 16 || pt === 32 || pt === 48) {
+        const sgn = pt === 32 ? -1 : 1;
+        w.x = clamp(l.x + sgn * 64, STAGE_L + 14, STAGE_R - 14); w.face = l.x >= w.x ? 1 : -1;
+        w.state = 'punch3'; w.st = 5; addGhost(w, '#ffd428'); sfx('torgaClaw'); hitFx('#ffd428', 16, 8);
+        for (let k = -1; k <= 1; k++) {
+          finData.slashes.push({ x0: l.x - sgn * 72, y0: l.y - 84 + k * 16, x1: l.x + sgn * 72, y1: l.y - 12 + k * 16, col: '#ffd428', core: '#ffffff', w: 6, life: 20, max: 20 });
+        }
+      }
+      if (pt === 66) {
+        w.state = 'uppercut'; w.st = 4; sfx('torgaStrike');
+        for (let b = -2; b <= 2; b++) finData.bolts.push({ x0: l.x + b * 24, y0: 0, x1: l.x + b * 8, y1: GROUND, col: '#ffd428', core: '#ffffff', life: 30, max: 30 });
+        koBlast('#ffd428', '#ff8418', -7.0, 5.8);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('torga', 'win'); }
+    } else if (id === 'naruto6') {
+      // 14. NARUTO SIX PATHS: ULTRA RASENSHURIKEN — 6 Bola Kebenaran Mengorbit & Menyatu Menjadi Bintang Supernova Emas!
+      if (pt === 10) {
+        sfx('naruto6Gudoudama');
+        for (let i = 0; i < 6; i++) finData.orbs.push({ ang: i * Math.PI / 3, rad: 46, tx: w.x, ty: w.y - 54 });
+      }
+      if (pt >= 12 && pt <= 64) {
+        for (const o of finData.orbs) { o.ang += 0.22; o.rad = pt > 42 ? Math.max(4, o.rad * 0.88) : 46; o.tx = pt > 42 ? lerp(o.tx, l.x, 0.16) : w.x; o.ty = pt > 42 ? lerp(o.ty, l.y - 48, 0.16) : w.y - 58; }
+      }
+      if (pt === 36) { w.state = 'uppercut'; w.st = 5; sfx('naruto6Rasenshuriken'); hitFx('#ffd838', 16, 8); }
+      if (pt === 66) {
+        finData.orbs = [];
+        finData.pillars.push({ x: l.x, w: 112, h: 28, maxH: 270, grow: 30, col: '#ff8818', core: '#fff8c8', life: 44, max: 44 });
+        koBlast('#ffd838', '#ff6418', -7.4, 6.0);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('naruto6', 'win'); }
+    } else if (id === 'baryon') {
+      // 15. NARUTO BARYON: NUCLEAR OVERDRIVE — 9 Hantaman Kilat Baryon dari Segala Arah -> Tinju Fusi Nuklir Merah!
+      if (pt >= 12 && pt <= 56 && pt % 5 === 0) {
+        const a = (pt * 1.1);
+        const nx = clamp(l.x + Math.cos(a) * 54, STAGE_L + 14, STAGE_R - 14);
+        const ny = GROUND - Math.abs(Math.sin(a)) * 42;
+        finData.slashes.push({ x0: w.x, y0: w.y - 36, x1: nx, y1: ny - 36, col: '#ff2818', core: '#ffe868', w: 10, life: 16, max: 16 });
+        w.x = nx; w.y = ny; w.face = l.x >= w.x ? 1 : -1; w.state = 'punch3'; w.st = 4; addGhost(w, '#ff3418');
+        sfx('baryonRush'); hitFx('#ff3418', 12, 7);
+      }
+      if (pt === 66) {
+        w.x = clamp(l.x - dir * 22, STAGE_L + 16, STAGE_R - 16); w.y = GROUND; w.face = dir; w.state = 'punch3'; w.st = 5;
+        sfx('baryonRasengan');
+        finData.pillars.push({ x: l.x, w: 120, h: 30, maxH: 270, grow: 32, col: '#ff1818', core: '#fff4a8', life: 42, max: 42 });
+        koBlast('#ff2018', '#ffe458', -7.8, 6.4);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.y = GROUND; w.pw = null; voiceLine('baryon', 'win'); }
+    } else if (id === 'sasuke') {
+      // 16. SASUKE MUSAFIR: INDRA'S ARROW CATACLYSM — Gravitasi Chibaku Tensei -> Teleport Amenotejikara -> Tombak Petir Langit Ungu!
+      if (pt >= 14 && pt <= 54) {
+        l.y = lerp(l.y, GROUND - 78, 0.14); l.state = 'hurt';
+        if (pt % 6 === 0) { spark(l.x + rnd(-24, 24), l.y - 36, '#9842ff', 8, 2.8); }
+      }
+      if (pt === 24) { sfx('sasukeChidori'); w.x = clamp(l.x + dir * 72, STAGE_L + 16, STAGE_R - 16); w.face = -dir; addGhost(w, '#9842ff'); }
+      if (pt === 44) { sfx('sasukeKagutsuchi'); w.x = clamp(l.x - dir * 72, STAGE_L + 16, STAGE_R - 16); w.face = dir; addGhost(w, '#48e8ff'); }
+      if (pt === 64) {
+        w.state = 'uppercut'; w.st = 5; sfx('sasukeChidori');
+        finData.pillars.push({ x: l.x, w: 84, h: 28, maxH: 270, grow: 34, col: '#8c38ff', core: '#b8f8ff', life: 44, max: 44 });
+        for (let b = -1; b <= 1; b++) finData.bolts.push({ x0: l.x + b * 22, y0: 0, x1: l.x, y1: GROUND, col: '#9842ff', core: '#ffffff', life: 34, max: 34 });
+        koBlast('#9842ff', '#48e8ff', -5.4, 5.2);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('sasuke', 'win'); }
+    } else if (id === 'itachi') {
+      // 17. ITACHI: TSUKUYOMI TOTSUKA SEAL — Dunia Ilusi Bulan Darah + Gagak Hitam -> 12 Pedang Ilusi Merah -> Pecah Kaca Mangekyo!
+      if (pt >= 8 && pt <= 64 && pt % 4 === 0) {
+        finData.petals.push({ x: l.x + rnd(-160, 160), y: rnd(22, 160), vx: dir * rnd(2.2, 4.4), vy: rnd(-0.8, 0.8), sz: 8, ang: 0, spin: 0.12, col: '#12060c', life: 40, max: 40 });
+      }
+      if (pt >= 18 && pt <= 54 && pt % 6 === 0) {
+        sfx('itachiTsukuyomi'); hitFx('#ff1828', 12, 6);
+        const sx = l.x + rnd(-54, 54);
+        finData.slashes.push({ x0: sx, y0: 14, x1: l.x + rnd(-16, 16), y1: GROUND, col: '#ff1828', core: '#ffd8d8', w: 7, life: 22, max: 22 });
+      }
+      if (pt === 66) {
+        w.state = 'block'; w.st = 0; sfx('itachiAmaterasu');
+        finData.pillars.push({ x: l.x, w: 96, h: 24, maxH: 270, grow: 30, col: '#d81020', core: '#ff9848', life: 42, max: 42 });
+        koBlast('#ff1828', '#ff7818', -5.8, 4.8);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('itachi', 'win'); }
+    } else if (id === 'amba_psht') {
+      // 18. AMBA PSHT: JURUS SAKRAL TERATE AGUNG — Hujan Kelopak Teratai Putih-Emas -> Gelombang Tenaga Dalam Dua Telapak Suci!
+      if (pt >= 10 && pt <= 62 && pt % 3 === 0) {
+        finData.petals.push({ x: l.x + rnd(-140, 140), y: GROUND - rnd(10, 180), vx: dir * rnd(1.0, 2.8), vy: rnd(-1.4, -0.4), sz: 7, ang: rnd(0, 6), spin: 0.14, col: pt % 6 === 0 ? '#ffffff' : '#ffd858', life: 44, max: 44 });
+      }
+      if (pt === 22 || pt === 42) {
+        w.x = clamp(l.x - dir * (pt === 22 ? 64 : 36), STAGE_L + 16, STAGE_R - 16); w.face = dir;
+        w.state = pt === 22 ? 'punch2' : 'kick2'; w.st = 4; addGhost(w, '#fff2cc');
+        sfx('ambaMori'); hitFx('#ffd858', 16, 8);
       }
       if (pt === 64) {
-        w.x = clamp(l.x - dir * 32, STAGE_L + 16, STAGE_R - 16); w.face = dir;
-        smoke(l.x, l.y, '#38e88a', 16);
-        koBlast('#38e88a', '#b8ffe0', -5.4, 3.8);
+        w.state = 'punch3'; w.st = 5; sfx('ambaTenaga');
+        finData.beams.push({ x: w.x, y: l.y - 42, w: 350, h: 64, dir, vert: false, col: '#ffd238', core: '#ffffff', life: 38, max: 38 });
+        koBlast('#fff2cc', '#ffd238', -7.2, 6.0);
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('dimas', 'win'); }
-    } else if (id === 'arga') {
-      // ARGA: INFERNO NAGA METEOR — Pilar Naga Emas melontarkan lawan -> 3 Meteor Api menghujam dari langit!
-      if (pt === 20) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.naga; w.st = 6; w.x = clamp(l.x - dir * 28, STAGE_L + 18, STAGE_R - 18); w.face = dir;
-        w.vy = -7.2; addGhost(w); sfx('uppercut');
-        l.state = 'hurt'; l.vy = -7.6; l.flash = 14; shake = 8; spark(l.x, l.y - 48, '#4adf7a', 18, 4);
-      }
-      if (pt === 42 || pt === 52 || pt === 62) {
-        sfx('fire');
-        spawnProj({ owner: w, k: 'api', x: l.x - dir * 85, y: 44 + (pt - 42) * 1.4, vx: dir * 5.2, vy: 3.4, face: dir, dmg: 0, life: 32 });
-      }
-      if (pt === 68) koBlast('#ff6818', '#ffe458', -4.2, 6.2);
-      if (pt === 100) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('arga', 'win'); }
-    } else if (id === 'bima') {
-      // BIMA: METEOR OTOT BIMA PERKASA — Teriakan Titan beruntun + Bantingan Meteor + Truk Oleng pamungkas!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.titan; w.st = 8; sfx('bimaTitan'); shake = 9;
-        spawnProj({ owner: w, k: 'titan', x: w.x + dir * 24, y: GROUND - 42, vx: dir * 6.0, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 12; spark(l.x, l.y - 42, '#ffd038', 16, 3.8);
-      }
-      if (pt === 56) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.besi; w.st = 10; w.x = clamp(l.x - dir * 28, STAGE_L + 18, STAGE_R - 18); w.face = dir;
-        sfx('bimaBesi'); sfx('summon', 'longsor');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'longsor', x: dir > 0 ? -40 : W + 40, y: GROUND, vx: dir * 6.4, face: dir, dmg: 0, life: 92 });
-        koBlast('#ff4818', '#ffd238', -7.2, 5.6);
-      }
-      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bima', 'win'); }
-    } else if (id === 'pakbos') {
-      // PAK BOS: VONIS EMAS SULTAN NUSANTARA — Hujan Koper Dana + 3 Palu Sidang Emas Raksasa jatuh beruntun!
-      if (pt === 18 || pt === 30) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.dana; w.st = 6; sfx('pakbosDana');
-        for (const dy of [-52, -34]) spawnProj({ owner: w, k: 'dana', x: w.x + dir * 22, y: GROUND + dy, vx: dir * 6.4, face: dir, dmg: 0, life: 42 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 42, '#38e878', 14, 3.4);
-      }
-      if (pt === 52) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.palu; w.st = 8; sfx('pakbosPalu');
-        for (const dx of [-24, 0, 24]) spawnProj({ owner: w, k: 'palu', x: clamp(l.x + dx, STAGE_L, STAGE_R), y: 0, warn: 12, life: 46, dmg: 0 });
-      }
-      if (pt === 64) koBlast('#ffd848', '#38e878', -4.8, 3.8);
-      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('pakbos', 'win'); }
-    } else if (id === 'reza') {
-      // REZA: BADAI SANDAL SERIBU NEON — Rentetan Sandal Jepit Bumerang dari 2 sisi + Angkot Drift Balap!
-      if (pt === 18 || pt === 32 || pt === 46) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.sandal; w.st = 6; sfx('rezaSandal');
-        spawnProj({ owner: w, k: 'sandal', x: w.x + dir * 20, y: GROUND - 36 - (pt % 20), vx: dir * 7.2, face: dir, dmg: 0, life: 45 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#b858ff', 14, 3.6);
-      }
-      if (pt === 60) {
-        sfx('summon', 'beliung');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'beliung', x: dir > 0 ? -40 : W + 40, y: GROUND, vx: dir * 6.8, face: dir, dmg: 0, life: 88 });
-        koBlast('#48c8ff', '#c058ff', -6.6, 5.4);
-      }
-      if (pt === 98) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('reza', 'win'); }
-    } else if (id === 'fajar') {
-      // FAJAR: EKSTRAKSI ESPRESSO SUPERNOVA — Ombak Es Kopi Ganda + Ledakan Uap Santuy Emas!
-      if (pt === 20 || pt === 38) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.kopi; w.st = 8; sfx('fajarKopi');
-        spawnProj({ owner: w, k: 'kopi', x: w.x + dir * 24, y: GROUND - 34, vx: dir * 5.6, face: dir, dmg: 0, life: 48 });
-        l.state = 'hurt'; l.flash = 12; spark(l.x, l.y - 38, '#ffe0a8', 16, 3.4);
-      }
-      if (pt === 60) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.santuy; w.st = 7; sfx('fajarSantuy');
-        koBlast('#d88a38', '#ffe6b8', -5.4, 4.8);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('fajar', 'win'); }
-    } else if (id === 'rebirth') {
-      // REBIRTH: FORMULA VOLTECH FINISH — Kunci Grafik Fisika -> Terjangan Bor Vortex + Rider Kick Merah-Biru!
-      if (pt === 18) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.bottle; w.st = 6; sfx('rebirthBottle');
-        spawnProj({ owner: w, k: 'bottle', x: w.x + dir * 24, y: w.y - 40, vx: dir * 6.5, face: dir, dmg: 0, life: 36 });
-        spark(l.x, l.y - 36, '#38c8ff', 14, 3.2);
-      }
-      if (pt === 52) {
-        w.state = 'kick2'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('rebirthDrill');
-        spawnProj({ owner: w, k: 'drill', x: l.x, y: l.y - 38, vx: dir * 2.5, face: dir, dmg: 0, life: 32 });
-        koBlast('#ff2442', '#1888ff', -6.2, 5.4);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('rebirth', 'win'); }
-    } else if (id === 'decade') {
-      // DECADE: FINAL ATTACK RIDE: DECADE — Tirai Dimensi -> Gerbang 10 Kartu Dimensi + Dimension Kick!
-      if (pt === 18) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.dim_wall; w.st = 6; sfx('decadeWall');
-        spawnProj({ owner: w, k: 'dim_wall', x: clamp(l.x - dir * 32, STAGE_L, STAGE_R), y: GROUND - 40, vx: 0, face: dir, dmg: 0, life: 32 });
-        spark(l.x, l.y - 38, '#ff3898', 16, 3.2);
-      }
-      if (pt === 52) {
-        w.state = 'kick2'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('decadeSlash');
-        spawnProj({ owner: w, k: 'card_slash', x: l.x, y: l.y - 40, vx: dir * 2.8, face: dir, dmg: 0, life: 32 });
-        koBlast('#ff2890', '#38ff88', -6.4, 5.2);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('decade', 'win'); }
-    } else if (id === 'bimax') {
-      // BIMA-X: GARUDA INFERNO CRUSHER — Tembakan Helios Blaster -> Roh Garuda Api Helios + Tebasan Pemungkas!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.helios_blast; w.st = 6; sfx('bimaxBlast');
-        spawnProj({ owner: w, k: 'helios_blast', x: w.x + dir * 22, y: w.y - 40, vx: dir * 6.8, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff6818', 16, 3.6);
-      }
-      if (pt === 54) {
-        w.state = 'uppercut'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('summon', 'bimax');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'bimax', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 120, vx: dir * 6.4, face: dir, dmg: 0, life: 78 });
-        spawnProj({ owner: w, k: 'helios_slash', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 32 });
-        koBlast('#ff2418', '#ffe458', -6.8, 5.6);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('bimax', 'win'); }
-    } else if (id === 'torga') {
-      // TORGA: HARIMAU ROARING THUNDER — Triple Cakar Petir -> Atlas Combine Meriam Harimau Emas!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.torga_claw; w.st = 6; sfx('torgaClaw');
-        spawnProj({ owner: w, k: 'torga_claw', x: w.x + dir * 22, y: w.y - 40, vx: dir * 6.6, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ffd428', 16, 3.6);
-      }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.torga_strike; w.st = 6; sfx('summon', 'torga');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'torga', x: dir > 0 ? -50 : W + 50, y: GROUND - 10, vx: dir * 6.2, face: dir, dmg: 0, life: 80 });
-        spawnProj({ owner: w, k: 'torga_strike', x: l.x, y: l.y - 38, vx: dir * 3.0, face: dir, dmg: 0, life: 34 });
-        koBlast('#ffd428', '#ff8418', -6.4, 5.8);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('torga', 'win'); }
-    } else if (id === 'naruto6') {
-      // NARUTO SIX PATHS: ULTRA RASENSHURIKEN — Rentetan Gudoudama -> Avatar Kurama Emas + Lava Rasenshuriken!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.gudoudama; w.st = 6; sfx('naruto6Gudoudama');
-        spawnProj({ owner: w, k: 'gudoudama', x: w.x + dir * 20, y: w.y - 42, vx: dir * 6.8, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ffd838', 16, 3.6);
-      }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.rasenshuriken; w.st = 6; sfx('summon', 'kurama6');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'kurama6', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 80 });
-        spawnProj({ owner: w, k: 'rasenshuriken', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
-        koBlast('#ffd838', '#ff6418', -6.8, 5.8);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('naruto6', 'win'); }
-    } else if (id === 'baryon') {
-      // NARUTO BARYON: NUCLEAR OVERDRIVE — Baryon Tail Blitz -> Kurama Baryon Nova + Baryon Rasengan!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.baryon_rush; w.st = 6; sfx('baryonRush');
-        spawnProj({ owner: w, k: 'baryon_rush', x: w.x + dir * 20, y: w.y - 40, vx: dir * 7.2, face: dir, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff3418', 18, 3.8);
-      }
-      if (pt === 54) {
-        w.state = 'uppercut'; w.st = 6; w.x = clamp(l.x - dir * 26, STAGE_L + 18, STAGE_R - 18); sfx('summon', 'baryon');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'baryon', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.6, face: dir, dmg: 0, life: 80 });
-        spawnProj({ owner: w, k: 'baryon_rasengan', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 34 });
-        koBlast('#ff2018', '#ffe458', -7.0, 6.0);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('baryon', 'win'); }
-    } else if (id === 'sasuke') {
-      // SASUKE MUSAFIR: INDRA'S ARROW CATACLYSM — Chidori Nagashi -> Perfect Susanoo Indra's Arrow!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.chidori; w.st = 6; sfx('sasukeChidori');
-        spawnProj({ owner: w, k: 'chidori', x: w.x + dir * 20, y: w.y - 40, vx: dir * 7.6, face: dir, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#48e4ff', 18, 3.8);
-      }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.amaterasu_s; w.st = 6; sfx('summon', 'susanoo_s');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_s', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.2, face: dir, dmg: 0, life: 82 });
-        spawnProj({ owner: w, k: 'amaterasu_s', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
-        koBlast('#9842ff', '#48e8ff', -6.8, 5.8);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('sasuke', 'win'); }
-    } else if (id === 'itachi') {
-      // ITACHI: TSUKUYOMI TOTSUKA SEAL — Amaterasu + Tsukuyomi Crow Storm -> Susanoo Totsuka & Yata!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.amaterasu_i; w.st = 6; sfx('itachiAmaterasu');
-        spawnProj({ owner: w, k: 'amaterasu_i', x: w.x + dir * 20, y: w.y - 38, vx: dir * 6.4, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff1828', 18, 3.6);
-      }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.tsukuyomi; w.st = 6; sfx('summon', 'susanoo_i');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'susanoo_i', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 6, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
-        spawnProj({ owner: w, k: 'tsukuyomi', x: l.x, y: l.y - 42, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
-        koBlast('#ff1828', '#ff7818', -6.6, 5.6);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('itachi', 'win'); }
-    } else if (id === 'amba_psht') {
-      // AMBA PSHT: JURUS SAKRAL TERATE AGUNG — Sabetan Mori Putih -> Tenaga Dalam + Aura Harimau Terate!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.jur_mori; w.st = 6; sfx('ambaMori');
-        spawnProj({ owner: w, k: 'jur_mori', x: w.x + dir * 20, y: w.y - 40, vx: dir * 6.8, face: dir, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#fff2cc', 18, 3.8);
-      }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.tenaga_dalam; w.st = 6; sfx('summon', 'psht');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'psht', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
-        spawnProj({ owner: w, k: 'tenaga_dalam', x: l.x, y: l.y - 40, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
-        koBlast('#fff2cc', '#ffd238', -6.8, 5.8);
-      }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('amba_psht', 'win'); }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('amba_psht', 'win'); }
     } else if (id === 'amba_jas') {
-      // AMBA BERJAS: SIMFONI MAWAR MERAH ELEGAN — Lemparan Mawar Merah -> Pesona Jas + Badai Mawar Sang Gentleman!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.mawar_merah; w.st = 6; sfx('ambaMawar');
-        spawnProj({ owner: w, k: 'mawar_merah', x: w.x + dir * 20, y: w.y - 42, vx: dir * 6.6, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff1e42', 18, 3.8);
+      // 19. AMBA BERJAS: SIMFONI MAWAR MERAH ELEGAN — Sorot Panggung Ballroom + Hujan Mawar Merah -> Tebasan Elegan Balik Badan!
+      if (pt >= 8 && pt <= 66 && pt % 2 === 0) {
+        finData.petals.push({ x: l.x + rnd(-150, 150), y: 12, vx: rnd(-1.4, 1.4), vy: rnd(2.2, 4.2), sz: 7, ang: rnd(0, 6), spin: 0.18, col: pt % 4 === 0 ? '#ff1e42' : '#ffd858', life: 52, max: 52 });
       }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.dasi_kupu; w.st = 6; sfx('summon', 'mawar');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'mawar', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 82 });
-        spawnProj({ owner: w, k: 'dasi_kupu', x: l.x, y: l.y - 38, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
-        koBlast('#ff1e42', '#ffd858', -6.6, 5.8);
+      if (pt === 26 || pt === 46) {
+        const sgn = pt === 26 ? -1 : 1;
+        w.x = clamp(l.x + sgn * 62, STAGE_L + 16, STAGE_R - 16); w.face = l.x >= w.x ? 1 : -1;
+        w.state = 'dash'; addGhost(w, '#ff1e42'); sfx('ambaMawar'); hitFx('#ff1e42', 14, 7);
+        finData.slashes.push({ x0: w.x, y0: w.y - 36, x1: l.x + w.face * 64, y1: l.y - 48, col: '#ff1e42', core: '#ffd858', w: 10, life: 22, max: 22 });
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('amba_jas', 'win'); }
+      if (pt === 66) {
+        w.x = clamp(l.x + dir * 68, STAGE_L + 16, STAGE_R - 16); w.face = dir; w.state = 'win'; w.st = 0; sfx('ambaDasi');
+        finData.pillars.push({ x: l.x, w: 92, h: 22, maxH: 265, grow: 28, col: '#ff1e42', core: '#ffe898', life: 42, max: 42 });
+        koBlast('#ff1e42', '#ffd858', -6.8, 5.4);
+      }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('amba_jas', 'win'); }
     } else if (id === 'kratos_old') {
-      // KRATOS TUA: RAGNAROK LEVIATHAN CATACLYSM — Leviathan Axe -> Spartan Rage + Jormungandr World Serpent!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.leviathan; w.st = 6; sfx('kratosLeviathan');
-        spawnProj({ owner: w, k: 'leviathan', x: w.x + dir * 20, y: w.y - 42, vx: dir * 6.8, face: dir, dmg: 0, life: 36 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#48e8ff', 18, 3.8);
+      // 20. KRATOS TUA: RAGNAROK LEVIATHAN CATACLYSM — Badai Fimbulwinter -> 3 Tebasan Kapak Es Raksasa -> Belahan Glasier!
+      if (pt === 18 || pt === 36 || pt === 52) {
+        w.x = clamp(l.x - dir * 38, STAGE_L + 16, STAGE_R - 16); w.face = dir;
+        w.state = pt === 36 ? 'uppercut' : 'punch3'; w.st = 5; addGhost(w, '#38e4ff');
+        sfx('kratosLeviathan'); hitFx('#38e4ff', 16, 8, pt === 52 ? -4.8 : 0);
+        finData.slashes.push({ x0: l.x - dir * 64, y0: l.y - 94, x1: l.x + dir * 64, y1: l.y - 8, col: '#38e4ff', core: '#ffffff', w: 13, life: 22, max: 22 });
       }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.spartan_old; w.st = 6; sfx('summon', 'jormungandr');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'jormungandr', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.0, face: dir, dmg: 0, life: 96 });
-        spawnProj({ owner: w, k: 'spartan_old', x: l.x, y: l.y - 40, vx: dir * 2.2, face: dir, dmg: 0, life: 36 });
-        koBlast('#48e8ff', '#ff5818', -6.8, 5.8);
+      if (pt === 66) {
+        w.state = 'punch3'; w.st = 4; sfx('kratosSpartanOld');
+        finData.pillars.push({ x: l.x, w: 104, h: 24, maxH: 270, grow: 30, col: '#28c8ff', core: '#e8fcff', life: 44, max: 44 });
+        for (let c = -2; c <= 2; c++) finData.crystals.push({ x: l.x + c * 28, w: 26, h: 12, maxH: 96 - Math.abs(c) * 14, col: '#38e4ff', core: '#ffffff', life: 42, max: 42 });
+        koBlast('#38e4ff', '#ff5818', -7.2, 5.8);
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('kratos_old', 'win'); }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('kratos_old', 'win'); }
     } else if (id === 'kratos_yng') {
-      // KRATOS MUDA: WRATH OF OLYMPUS OBLITERATION — Blades of Chaos -> Blade of Olympus + Army of Sparta!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.blades_chaos; w.st = 6; sfx('kratosBlades');
-        spawnProj({ owner: w, k: 'blades_chaos', x: w.x + dir * 20, y: w.y - 40, vx: dir * 7.0, face: dir, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#ff3818', 18, 3.8);
+      // 21. KRATOS MUDA: WRATH OF OLYMPUS OBLITERATION — Cambukan Rantai Api Sparta -> Pilar Energi Dewa Olympus Membelah Langit!
+      if (pt === 16 || pt === 30 || pt === 44) {
+        w.x = clamp(l.x - dir * 48, STAGE_L + 16, STAGE_R - 16); w.face = dir;
+        w.state = pt === 30 ? 'kick2' : 'punch3'; w.st = 5; addGhost(w, '#ff3418');
+        sfx('kratosBlades'); hitFx('#ff3418', 18, 9, -3.2);
+        finData.slashes.push({ x0: w.x, y0: w.y - 44, x1: l.x + dir * 58, y1: l.y - (pt % 2 === 0 ? 78 : 16), col: '#ff3418', core: '#ffe868', w: 12, life: 20, max: 20 });
       }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.olympus_blade; w.st = 6; sfx('summon', 'spartan_army');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'spartan_army', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.2, face: dir, dmg: 0, life: 96 });
-        spawnProj({ owner: w, k: 'olympus_blade', x: l.x, y: l.y - 40, vx: dir * 2.4, face: dir, dmg: 0, life: 36 });
-        koBlast('#ff3418', '#38b8ff', -7.0, 6.0);
+      if (pt === 66) {
+        w.state = 'uppercut'; w.st = 4; sfx('kratosOlympus');
+        finData.pillars.push({ x: l.x, w: 108, h: 28, maxH: 270, grow: 34, col: '#38b8ff', core: '#ffe878', life: 46, max: 46 });
+        for (let b = -1; b <= 1; b++) finData.bolts.push({ x0: l.x + b * 24, y0: 0, x1: l.x, y1: GROUND, col: '#38b8ff', core: '#ffffff', life: 34, max: 34 });
+        koBlast('#ff3418', '#38b8ff', -7.6, 6.2);
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('kratos_yng', 'win'); }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('kratos_yng', 'win'); }
     } else if (id === 'uzero') {
-      // ULTRAMAN ZERO: ULTIMATE ZERO SHINING STREAM — Twin Slugger -> Wide Zero Shot + Ultimate Aegis!
-      if (pt === 18 || pt === 34) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.zero_slugger; w.st = 6; sfx('uzeroSlugger');
-        spawnProj({ owner: w, k: 'zero_slugger', x: w.x + dir * 20, y: w.y - 42, vx: dir * 7.4, face: dir, dmg: 0, life: 34 });
-        l.state = 'hurt'; l.flash = 10; spark(l.x, l.y - 40, '#78f0ff', 18, 3.8);
+      // 22. ULTRAMAN ZERO: ULTIMATE ZERO SHINING STREAM — Cahaya Bintang Shining M78 -> Tebasan Silang Plasma -> Meriam Sinar Pelangi!
+      if (pt === 16 || pt === 34) {
+        const sgn = pt === 16 ? -1 : 1;
+        w.x = clamp(l.x + sgn * 72, STAGE_L + 16, STAGE_R - 16); w.face = l.x >= w.x ? 1 : -1;
+        w.state = 'dash'; addGhost(w, '#38c8ff'); sfx('uzeroSlugger'); hitFx('#78f0ff', 16, 8);
+        finData.slashes.push({ x0: w.x, y0: w.y - 54, x1: l.x + w.face * 74, y1: l.y - 24, col: '#38c8ff', core: '#ffffff', w: 12, life: 20, max: 20 });
       }
-      if (pt === 54) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.wide_zero; w.st = 6; sfx('summon', 'aegis_zero');
-        spawnProj({ owner: w, k: 'summon', summonKind: 'aegis_zero', x: dir > 0 ? STAGE_L - 35 : STAGE_R + 35, y: GROUND - 4, vx: dir * 6.4, face: dir, dmg: 0, life: 96 });
-        spawnProj({ owner: w, k: 'wide_zero', x: l.x, y: l.y - 40, vx: dir * 2.6, face: dir, dmg: 0, life: 36 });
-        koBlast('#38c8ff', '#ff2438', -6.8, 5.8);
+      if (pt === 60) {
+        w.x = clamp(l.x - dir * 96, STAGE_L + 12, STAGE_R - 12); w.face = dir; w.state = 'super'; w.st = 6;
+        sfx('uzeroWide');
+        finData.beams.push({ x: w.x + dir * 16, y: l.y - 44, w: 420, h: 72, dir, vert: false, col: '#2898ff', core: '#ffffff', life: 42, max: 42 });
+        koBlast('#38c8ff', '#ff2438', -7.2, 6.2);
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('uzero', 'win'); }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('uzero', 'win'); }
     } else {
-      // PAK JAWARA: MURKA PETIR GEMPA NUSANTARA — 4 Pilar Gempa Magma beruntun -> 3 Sambaran Petir Raksasa!
-      if (pt === 18 || pt === 32) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.gempa; w.st = 10; sfx('quake'); shake = 9;
-        spawnProj({ owner: w, k: 'quake', x: clamp(l.x - 24, STAGE_L, STAGE_R), y: GROUND, vx: 0, face: 1, gnd: true, dmg: 0, life: 42 });
-        spawnProj({ owner: w, k: 'quake', x: clamp(l.x + 24, STAGE_L, STAGE_R), y: GROUND, vx: 0, face: -1, gnd: true, dmg: 0, life: 42 });
-        l.state = 'hurt'; l.vy = -4.2; l.flash = 12; spark(l.x, GROUND - 8, '#ff8a28', 16, 3.8);
+      // 23. PAK JAWARA: MURKA PETIR GEMPA NUSANTARA — Hentakan Pembelah Tanah Magma -> 5 Pilar Halilintar Langit Serentak!
+      if (pt === 18 || pt === 36) {
+        w.state = 'uppercut'; w.st = 5; sfx('quake'); hitFx('#ff9828', 18, 10, -4.6);
+        finData.pillars.push({ x: l.x + (pt === 18 ? -38 : 38), w: 48, h: 18, maxH: 180, grow: 24, col: '#ff6418', core: '#ffe868', life: 36, max: 36 });
       }
-      if (pt === 56) {
-        w.state = 'cast'; w.pw = POWER_BY_ID.petir; w.st = 8; sfx('bolt');
-        for (const dx of [-26, 0, 26]) spawnProj({ owner: w, k: 'bolt', x: clamp(l.x + dx, STAGE_L, STAGE_R), y: 0, warn: 1, life: 38, dmg: 0 });
-        koBlast('#ffe83a', '#ff5818', -3.0, 2.2);
+      if (pt === 64) {
+        w.state = 'super'; w.st = 6; sfx('bolt');
+        for (let b = -2; b <= 2; b++) {
+          finData.bolts.push({ x0: l.x + b * 28, y0: 0, x1: l.x + b * 12, y1: GROUND, col: '#ffd228', core: '#ffffff', life: 38, max: 38 });
+        }
+        finData.pillars.push({ x: l.x, w: 98, h: 28, maxH: 270, grow: 32, col: '#ffd228', core: '#ffffff', life: 42, max: 42 });
+        koBlast('#ffe83a', '#ff5818', -6.8, 5.2);
       }
-      if (pt === 96) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('jawara', 'win'); }
+      if (pt === 104) { w.state = 'win'; w.st = 0; w.pw = null; voiceLine('jawara', 'win'); }
     }
+  }
+
+  // Renderer Visual Khusus 23 ULTIMATE FINISHING Baru (60 FPS Sinematik Penuh — Tanpa Gabungan Skill/Summon Lama!)
+  function drawUltimateStageFX() {
+    if (!finData || phase !== 'fatality') return;
+    const id = finData.id, l = FS[1 - finishWinner], w = FS[finishWinner];
+    // 1. Latar Domain Khusus Tiap Karakter
+    if (id === 'itachi') {
+      // Bulan Darah Tsukuyomi Raksasa di langit!
+      G.save();
+      G.fillStyle = 'rgba(210,16,32,0.85)';
+      G.beginPath(); G.arc(l.x, 76, 46, 0, Math.PI * 2); G.fill();
+      G.fillStyle = 'rgba(255,96,96,0.45)';
+      G.beginPath(); G.arc(l.x, 76, 56, 0, Math.PI * 2); G.fill();
+      G.restore();
+    } else if (id === 'raka') {
+      // Gerhana Matahari Nila Gelap
+      G.save();
+      G.fillStyle = 'rgba(130,196,255,0.42)';
+      G.beginPath(); G.arc(l.x, 70, 38, 0, Math.PI * 2); G.fill();
+      G.fillStyle = '#080616';
+      G.beginPath(); G.arc(l.x, 70, 30, 0, Math.PI * 2); G.fill();
+      G.restore();
+    } else if (id === 'rebirth' && pt >= 12 && pt <= 74) {
+      // Grafik Parabola & Sinus Rumus Fisika 3D
+      G.save(); G.globalCompositeOperation = 'lighter';
+      G.strokeStyle = 'rgba(64,216,255,0.48)'; G.lineWidth = 1.4;
+      for (let gx = STAGE_L; gx <= STAGE_R; gx += 36) { G.beginPath(); G.moveTo(gx, 24); G.lineTo(gx, GROUND); G.stroke(); }
+      for (let gy = 40; gy <= GROUND; gy += 36) { G.beginPath(); G.moveTo(STAGE_L, gy); G.lineTo(STAGE_R, gy); G.stroke(); }
+      for (let c = 0; c < 2; c++) {
+        G.strokeStyle = c === 0 ? '#ff2442' : '#28c8ff'; G.lineWidth = 3.2;
+        G.beginPath();
+        for (let px = STAGE_L; px <= STAGE_R; px += 8) {
+          const py = GROUND - 56 + Math.sin(px * 0.045 - tick * 0.25 + c * Math.PI) * 42;
+          if (px === STAGE_L) G.moveTo(px, py); else G.lineTo(px, py);
+        }
+        G.stroke();
+      }
+      G.restore();
+    } else if (id === 'reza' && pt >= 10 && pt <= 76) {
+      // Grid Synthwave Neon Retro!
+      G.save(); G.globalCompositeOperation = 'lighter';
+      G.strokeStyle = 'rgba(200,72,255,0.34)'; G.lineWidth = 1.2;
+      for (let i = -6; i <= 6; i++) { G.beginPath(); G.moveTo(l.x + i * 24, 140); G.lineTo(l.x + i * 68, GROUND + 12); G.stroke(); }
+      G.restore();
+    } else if (id === 'amba_jas' && pt >= 8 && pt <= 88) {
+      // Sorot Lampu Panggung Ballroom Gentleman!
+      G.save(); G.globalCompositeOperation = 'lighter';
+      for (let s = -1; s <= 1; s += 2) {
+        G.fillStyle = 'rgba(255,216,112,0.16)';
+        G.beginPath(); G.moveTo(l.x + s * 110, 0); G.lineTo(l.x - 42, GROUND); G.lineTo(l.x + 42, GROUND); G.closePath(); G.fill();
+      }
+      G.restore();
+    } else if (id === 'sasuke' && pt >= 14 && pt <= 66) {
+      // Inti Gravitasi Chibaku Tensei gelap berputar di atas lawan
+      G.save();
+      G.fillStyle = '#0c041c'; G.beginPath(); G.arc(l.x, l.y - 44, 22 + Math.sin(tick * 0.4) * 3, 0, Math.PI * 2); G.fill();
+      G.fillStyle = 'rgba(152,66,255,0.35)'; G.beginPath(); G.arc(l.x, l.y - 44, 38, 0, Math.PI * 2); G.fill();
+      G.restore();
+    }
+
+    // 2. Klon Bayangan (Dimas)
+    for (const cl of finData.clones) {
+      drawKofSprite(cl.id, cl.x, cl.y, cl.face, cl.state, tick, { alpha: (cl.life / cl.max) * 0.65, ghost: true });
+    }
+    // 3. 10 Kartu Dimensi Hologram (Decade)
+    for (const cd of finData.cards) {
+      G.save(); G.globalCompositeOperation = 'lighter';
+      const a = Math.min(1, cd.life / 12) * (cd.flash > 0 ? 1.0 : 0.72);
+      G.globalAlpha = a;
+      G.fillStyle = cd.flash > 0 ? '#38ff88' : 'rgba(255,40,144,0.32)';
+      G.fillRect(cd.x - cd.w / 2, cd.y - cd.h / 2, cd.w, cd.h);
+      G.strokeStyle = cd.flash > 0 ? '#ffffff' : '#ff48a8'; G.lineWidth = 2;
+      G.strokeRect(cd.x - cd.w / 2, cd.y - cd.h / 2, cd.w, cd.h);
+      G.restore();
+    }
+    // 4. 6 Bola Kebenaran Rikudou (Naruto Six Paths)
+    for (const o of finData.orbs) {
+      const ox = o.tx + Math.cos(o.ang) * o.rad, oy = o.ty + Math.sin(o.ang) * o.rad * 0.7;
+      G.save();
+      G.fillStyle = 'rgba(255,216,56,0.45)'; G.beginPath(); G.arc(ox, oy, 11, 0, Math.PI * 2); G.fill();
+      G.fillStyle = '#0e0a14'; G.beginPath(); G.arc(ox, oy, 6.5, 0, Math.PI * 2); G.fill();
+      G.restore();
+    }
+    // 5. Kristal Es Glasier (Bayu & Kratos Tua)
+    for (const cr of finData.crystals) {
+      G.save(); G.globalAlpha = Math.min(1, cr.life / 10);
+      G.fillStyle = cr.col;
+      G.beginPath(); G.moveTo(cr.x - cr.w / 2, GROUND); G.lineTo(cr.x, GROUND - cr.h); G.lineTo(cr.x + cr.w / 2, GROUND); G.closePath(); G.fill();
+      G.fillStyle = cr.core;
+      G.beginPath(); G.moveTo(cr.x - cr.w * 0.2, GROUND); G.lineTo(cr.x, GROUND - cr.h * 0.85); G.lineTo(cr.x + cr.w * 0.12, GROUND); G.closePath(); G.fill();
+      G.restore();
+    }
+    // 6. Meteor Vulkanik (Arga)
+    for (const m of finData.meteors) {
+      G.save(); G.globalCompositeOperation = 'lighter';
+      G.fillStyle = m.col; G.beginPath(); G.arc(m.x, m.y, m.r, 0, Math.PI * 2); G.fill();
+      G.fillStyle = m.core; G.beginPath(); G.arc(m.x, m.y, m.r * 0.55, 0, Math.PI * 2); G.fill();
+      G.strokeStyle = m.col; G.lineWidth = m.r * 0.8;
+      G.beginPath(); G.moveTo(m.x, m.y); G.lineTo(m.x - m.vx * 4, m.y - m.vy * 4); G.stroke();
+      G.restore();
+    }
+    // 7. Pilar Energi Raksasa
+    for (const pl of finData.pillars) {
+      G.save(); G.globalCompositeOperation = 'lighter';
+      const a = Math.min(1, pl.life / 14);
+      G.globalAlpha = a * 0.88;
+      const pw = pl.w * (0.85 + Math.sin(tick * 0.8) * 0.12);
+      G.fillStyle = pl.col; G.fillRect(pl.x - pw / 2, GROUND - pl.h, pw, pl.h + 4);
+      G.fillStyle = pl.core; G.fillRect(pl.x - pw * 0.26, GROUND - pl.h, pw * 0.52, pl.h + 4);
+      G.restore();
+    }
+    // 8. Sinar Meriam Horizontal / Vertikal
+    for (const b of finData.beams) {
+      G.save(); G.globalCompositeOperation = 'lighter';
+      G.globalAlpha = Math.min(1, b.life / 12);
+      if (b.vert) {
+        G.fillStyle = b.col; G.fillRect(b.x - b.w / 2, b.y, b.w, b.h);
+        G.fillStyle = b.core; G.fillRect(b.x - b.w * 0.25, b.y, b.w * 0.5, b.h);
+      } else {
+        const bx = b.dir >= 0 ? b.x : b.x - b.w;
+        const bh = b.h * (0.85 + Math.sin(tick * 0.9) * 0.14);
+        G.fillStyle = b.col; G.fillRect(bx, b.y - bh / 2, b.w, bh);
+        G.fillStyle = b.core; G.fillRect(bx, b.y - bh * 0.24, b.w, bh * 0.48);
+      }
+      G.restore();
+    }
+    // 9. Petir Langit Bercabang
+    for (const bt of finData.bolts) {
+      G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha = Math.min(1, bt.life / 10);
+      for (const [lw, col] of [[6.5, bt.col], [2.4, bt.core]]) {
+        G.strokeStyle = col; G.lineWidth = lw;
+        G.beginPath(); G.moveTo(bt.x0, bt.y0);
+        for (let s = 1; s < 8; s++) {
+          const f = s / 8;
+          G.lineTo(lerp(bt.x0, bt.x1, f) + Math.sin(tick * 1.4 + s * 3.7 + bt.x0) * 14, lerp(bt.y0, bt.y1, f));
+        }
+        G.lineTo(bt.x1, bt.y1); G.stroke();
+      }
+      G.restore();
+    }
+    // 10. Garis Tebasan Tajam Anime
+    for (const s of finData.slashes) {
+      G.save(); G.globalCompositeOperation = 'lighter';
+      const a = s.life / s.max;
+      G.globalAlpha = a;
+      G.strokeStyle = s.col; G.lineWidth = s.w * a + 2; G.lineCap = 'round';
+      G.beginPath(); G.moveTo(s.x0, s.y0); G.lineTo(s.x1, s.y1); G.stroke();
+      G.strokeStyle = s.core; G.lineWidth = Math.max(1.5, s.w * a * 0.45);
+      G.beginPath(); G.moveTo(s.x0, s.y0); G.lineTo(s.x1, s.y1); G.stroke();
+      G.restore();
+    }
+    // 11. Dampak Tinju Ora-Rush (Bima)
+    for (const fi of finData.fists) {
+      G.save(); G.globalCompositeOperation = 'lighter'; G.globalAlpha = fi.life / fi.max;
+      G.fillStyle = fi.col;
+      G.fillRect(fi.x - 14 * fi.sc, fi.y - 10 * fi.sc, 28 * fi.sc, 20 * fi.sc);
+      G.fillStyle = '#ffffff';
+      G.fillRect(fi.x - 7 * fi.sc, fi.y - 5 * fi.sc, 14 * fi.sc, 10 * fi.sc);
+      G.restore();
+    }
+    // 12. Kelopak Mawar / Teratai / Es / Kertas Emas / Gagak
+    for (const p of finData.petals) {
+      G.save(); G.globalAlpha = Math.min(1, p.life / 12);
+      G.translate(p.x, p.y); G.rotate(p.ang);
+      G.fillStyle = p.col;
+      G.fillRect(-p.sz * 0.5, -p.sz * 0.28, p.sz, p.sz * 0.56);
+      G.restore();
+    }
+  }
+
+  // Overlay Jeda Sinematik + Foto Karakter + Teks Khusus untuk EVERY SKILL, SUMMON, SUPER & ULTIMATE!
+  function drawCutInOverlay() {
+    if (!cutIn) return;
+    const ci = cutIn;
+    const prog = clamp(ci.t / Math.max(1, ci.maxT), 0, 1);
+    const inP = clamp(ci.t / 7, 0, 1);
+    const outP = clamp((ci.maxT - ci.t) / 7, 0, 1);
+    const slide = 1 - Math.pow(1 - inP, 3);
+    const alpha = Math.min(1, inP * 1.4) * outP;
+    const isLeft = !ci.actor || ci.actor === FS[0];
+    const c0 = ci.cols[0] || '#ff4858', c1 = ci.cols[1] || '#ffe878', c2 = ci.cols[2] || '#12102c';
+    const isBig = ci.kind === 'ultimate' || ci.kind === 'super';
+    const isSum = ci.kind === 'summon';
+    const bandY = isBig ? 62 : (isSum ? 70 : 80);
+    const bandH = isBig ? 94 : (isSum ? 76 : 58);
+
+    G.save();
+    G.globalAlpha = alpha;
+    // Gelapkan latar arena selama jeda cut-in (lebih pekat untuk Summon/Super/Ultimate, ringan untuk Skill!)
+    R(isBig ? 'rgba(4,4,18,0.74)' : (isSum ? 'rgba(6,8,22,0.58)' : 'rgba(6,10,24,0.34)'), 0, 0, W, H);
+
+    // Pita utama gradasi warna aura karakter + lis cahaya atas-bawah
+    RR(hGrad(0, bandY, W, isLeft ? c0 : '#080c22', c2, isLeft ? '#080c22' : c0), 0, bandY, W, bandH, 0);
+    R(c1, 0, bandY - 2, W, 2.2);
+    R(c1, 0, bandY + bandH, W, 2.2);
+
+    // Garis kecepatan anime bergerak kencang di dalam pita cut-in
+    G.save(); G.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < (isBig ? 14 : 9); i++) {
+      const ly = bandY + 5 + ((i * 17 + tick * 7) % Math.max(12, bandH - 10));
+      const lx = ((i * 79 + tick * (isLeft ? 20 : -20)) % W + W) % W;
+      G.fillStyle = i % 2 ? 'rgba(255,255,255,0.40)' : 'rgba(255,232,128,0.32)';
+      G.fillRect(lx, ly, 46 + (i % 3) * 22, i % 3 === 0 ? 2.4 : 1.2);
+    }
+    G.restore();
+
+    // Bust Besar Karakter meluncur masuk + Kartu Foto Potret Berbingkai!
+    G.save(); G.beginPath(); G.rect(0, bandY, W, bandH); G.clip();
+    const bustX = isLeft ? lerp(-54, 114, slide) : lerp(W + 54, W - 114, slide);
+    const bustH = isBig ? 146 : (isSum ? 124 : 102);
+    drawFighterBust(ci.id, bustX, bandY + bandH + (isBig ? 26 : 18), bustH, isLeft ? 1 : -1);
+    G.restore();
+
+    // Foto Potret Karakter Berbingkai Emas/Aura di sisi luar pita!
+    const pSz = isBig ? 54 : (isSum ? 46 : 38);
+    const px = isLeft ? lerp(-pSz - 12, 14, slide) : lerp(W + 12, W - pSz - 14, slide);
+    const py = bandY + Math.round((bandH - pSz) * 0.5);
+    drawPortrait(ci.id, Math.round(px), Math.round(py), pSz, c1);
+
+    // Blok Teks: Label Kategori + Nama Jurus + Kutipan Dialog Karakter Unik!
+    const tx = isLeft ? lerp(W + 80, 304, slide) : lerp(-80, 176, slide);
+    const chName = (ci.actor && ci.actor.ch && ci.actor.ch.name) || '';
+    const titleShort = ci.title.length > 26 ? ci.title.slice(0, 25) + '…' : ci.title;
+    const quoteShort = '"' + (ci.quote.length > 48 ? ci.quote.slice(0, 47) + '…' : ci.quote) + '"';
+
+    TU(ci.tag + '  •  ' + chName, tx, bandY + (isBig ? 10 : (isSum ? 8 : 6)), isBig ? 6.6 : 5.6, c1, 'center');
+    outlined(titleShort, tx, bandY + (isBig ? 27 : (isSum ? 23 : 19)), isBig ? 10.6 : (isSum ? 9.0 : 8.0), '#ffffff', 'center', '#0c061c');
+
+    // Kotak Dialog Teks Khas Karakter di bagian bawah pita!
+    const qBoxW = 278, qBoxH = isBig ? 24 : 18;
+    const qBoxX = Math.round(tx - qBoxW * 0.5);
+    const qBoxY = bandY + bandH - qBoxH - (isBig ? 9 : 6);
+    RR('rgba(6,10,24,0.82)', qBoxX, qBoxY, qBoxW, qBoxH, 5, c1, 1.1);
+    TU(quoteShort, tx, qBoxY + (isBig ? 7.5 : 5.2), isBig ? 5.8 : 5.1, '#f4f8ff', 'center', null);
+
+    // Stempel tambahan bila ada (mis. Vonis Final / Formula)
+    if (finData && finData.stampT > 0 && phase === 'fatality') {
+      outlined(finData.stamp, W / 2, 46, 9.5, '#ffe858', 'center', '#1c0808');
+    }
+    G.restore();
   }
 
   function startRound() {
     projs = []; remoteProjs = []; parts = []; texts = []; ghosts = []; rings = []; shake = 0; hitstop = 0; zoomPulse = 0;
-    superFreeze = 0; superBannerT = 0; summonBannerT = 0; summonMoodT = 0; summonFlash = 0; summonCutT = 0; summonActor = null; slowMoT = 0; impactFlash = 0;
+    superFreeze = 0; superBannerT = 0; summonBannerT = 0; summonMoodT = 0; summonFlash = 0; summonCutT = 0; summonActor = null; slowMoT = 0; impactFlash = 0; cutIn = null;
     // Gunakan Skill Spesial Tetap khas masing-masing karakter (BUKAN acak!)
     assignSignatureLoadout(FS[0]); assignSignatureLoadout(FS[1]);
     applyLoadout(me, round === 1 ? cfg.bonus : 0, round === 1 ? cfg.bonusEN : 0);
@@ -2054,7 +2392,15 @@ function FightScene(cfg) {
       camZoom = lerp(camZoom, targetZoom, 0.12);
       if (Math.abs(camZoom - 1.0) < 0.002 && targetZoom === 1.0) camZoom = 1.0;
 
-      // KOF Super Freeze (jeda sinematik saat melepaskan Bola Caos!)
+      // Jeda Sinematik Cut-In (Foto + Teks Khas Karakter untuk Skill, Summon, Super, & Ultimate!)
+      if (cutIn) {
+        cutIn.t++;
+        const done = cutIn.t >= cutIn.maxT;
+        const shouldFreeze = !online && cutIn.freezeT > 0;
+        if (shouldFreeze) cutIn.freezeT--;
+        if (done) cutIn = null;
+        if (shouldFreeze) { updateFX(); return; }
+      }
       if (superFreeze > 0) { superFreeze--; updateFX(); return; }
 
       pt++;
@@ -2244,34 +2590,17 @@ function FightScene(cfg) {
       // Gambar NPC Warlok Indonesia 32-bit terkunci pada posisi stage (stay saat layar bergeser!)
       warlok.draw({ panPx: stagePanPx, zoom: camZoom });
 
-      // Gambar petarung 2D Pixel Art KOF + proyektil + FX dalam koordinat arena lebar yang ter-scroll halus!
+      // Gambar petarung 2D Pixel Art KOF + proyektil + FX + Ultimate Baru dalam koordinat arena lebar!
       ctx.save();
       ctx.translate(stagePanPx, 0);
       const order = [FS[0], FS[1]].sort((a, b) => (a.state === 'ko' || a.state === 'knockdown' ? -1 : 0) - (b.state === 'ko' || b.state === 'knockdown' ? -1 : 0));
       order.forEach(drawFighter);
       projs.forEach(drawProj); remoteProjs.forEach(drawProj);
+      drawUltimateStageFX();
       drawFX();
       ctx.restore();
       if (typeof drawStageForeground === 'function') drawStageForeground(stageName, { camX: camX3d, zoom: camZoom, shakeX: sx, shakeY: sy });
-      // Anime Cut-In Bar Ringkas saat Summon aktif (meluncur cepat, non-blocking agar PvP tetap sinkron!)
-      if (summonCutT > 0 && summonActor && superFreeze <= 0) {
-        const sp = 1 - summonCutT / 26;
-        const slideIn = 1 - Math.pow(1 - Math.min(1, sp * 3.2), 3);
-        const fadeOut = summonCutT < 7 ? summonCutT / 7 : 1;
-        const isL = summonActor === FS[0];
-        const sCol = summonBannerCol || '#ffd848';
-        G.save(); G.globalAlpha = fadeOut * 0.94;
-        RR('rgba(8,12,28,0.86)', 0, 62, W, 44, 0);
-        R(sCol, 0, 60.5, W, 2); R(sCol, 0, 106, W, 2);
-        G.save(); G.beginPath(); G.rect(0, 62, W, 44); G.clip();
-        const bx = isL ? lerp(-44, 64, slideIn) : lerp(W + 44, W - 64, slideIn);
-        drawFighterBust(summonActor.id, bx, 128, 92, isL ? 1 : -1);
-        G.restore();
-        const tx = isL ? lerp(W + 60, 276, slideIn) : lerp(-60, 204, slideIn);
-        TU('⚡ SUMMON AKTIF!', tx, 68, 6.2, sCol, 'center');
-        outlined((summonBanner || 'SUMMON!').replace(/^⚡\s*/, ''), tx, 81, 8.8, '#ffffff', 'center', '#10081e');
-        G.restore();
-      }
+      drawCutInOverlay();
       if (impactFlash > 0.02) {
         R('rgba(255,252,240,' + impactFlash.toFixed(2) + ')', 0, 0, W, H);
       }
