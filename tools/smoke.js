@@ -30,8 +30,8 @@ T.go(T.StageSelectScene('ayu', 'raka'));
 run(30);
 for (let i = 0; i < T.STAGE_LIST.length; i++) { T.press('KeyD'); run(20); }
 console.log('stage select ok ->', T.STAGE_LIST.join(','));
-// Uji 50 skill spesial tetap & 100% UNIK antar 25 karakter utama!
-const ALL_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'mas_rusdi', 'si_imut'];
+// Uji 54 skill spesial tetap & 100% UNIK antar 27 karakter utama!
+const ALL_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'mas_rusdi', 'si_imut', 'king_nasir', 'mas_gatot'];
 const seenSkills = new Set();
 for (const cid of ALL_IDS) {
   const f1 = T.newFighter(cid, 0), f2 = T.newFighter(cid, 0);
@@ -42,18 +42,18 @@ for (const cid of ALL_IDS) {
     seenSkills.add(pw.id);
   }
 }
-if (seenSkills.size !== 50) throw new Error('Expected 50 unique skills, got ' + seenSkills.size);
-console.log('50 unique fixed signature skills ok ->', [...seenSkills].join(','));
-// Uji 25 Ultimate Finishing unik per karakter + 50/25/25/25 kutipan cut-in karakter!
+if (seenSkills.size !== 54) throw new Error('Expected 54 unique skills, got ' + seenSkills.size);
+console.log('54 unique fixed signature skills ok ->', [...seenSkills].join(','));
+// Uji 27 Ultimate Finishing unik per karakter + 54/27/27/27 kutipan cut-in karakter!
 const finNames = new Set(ALL_IDS.map(id => T.getSignatureLoadout(id).finisherName));
-if (finNames.size !== 25) throw new Error('Expected 25 unique finishers, got ' + finNames.size);
+if (finNames.size !== 27) throw new Error('Expected 27 unique finishers, got ' + finNames.size);
 for (const sk of seenSkills) { if (!T.SKILL_QUOTES[sk]) throw new Error('Missing SKILL_QUOTES for ' + sk); }
 for (const cid of ALL_IDS) {
   if (!T.SUMMON_QUOTES[cid]) throw new Error('Missing SUMMON_QUOTES for ' + cid);
   if (!T.SUPER_QUOTES[cid]) throw new Error('Missing SUPER_QUOTES for ' + cid);
   if (!T.ULTIMATE_QUOTES[cid]) throw new Error('Missing ULTIMATE_QUOTES for ' + cid);
 }
-console.log('25 unique ultimate finishers + 125 cut-in quotes ok ->', [...finNames].join(' | '));
+console.log('27 unique ultimate finishers + 135 cut-in quotes ok ->', [...finNames].join(' | '));
 // Uji BGM Random (7 tracks) & HUD Editor API
 if (!Array.isArray(T.BGM_TRACKS) || T.BGM_TRACKS.length < 7) throw new Error('Expected >= 7 BGM tracks');
 const tr1 = T.pickRandomBGM(); const tr2 = T.nextBGM();
@@ -73,8 +73,8 @@ for (const cid of ALL_IDS) {
   for (let f = 0; f < 110; f++) { T.fUpdate(a, f === 2 ? { p3: 1 } : {}, b); T.fUpdate(b, {}, a); T.updateProjs(); }
   if (b.hp >= startHp) throw new Error('Summon did not deal damage for ' + cid);
 }
-console.log('25 unique summon skills ok ->', [...sumIds].join(','));
-for (const [me, foe, stg] of [['mas_rusdi', 'si_imut', 'padepokan'], ['kratos_old', 'kratos_yng', 'midgard'], ['uzero', 'naruto6', 'nebula_m78'], ['amba_psht', 'amba_jas', 'padepokan']]) {
+console.log('27 unique summon skills ok ->', [...sumIds].join(','));
+for (const [me, foe, stg] of [['king_nasir', 'mas_gatot', 'ikn'], ['mas_rusdi', 'si_imut', 'padepokan'], ['kratos_old', 'kratos_yng', 'midgard'], ['uzero', 'naruto6', 'nebula_m78']]) {
   let ended = null;
   T.go(T.FightScene({ mode: 'story', me, opp: foe, stage: stg, bonus: 20, onEnd: w => { ended = w; } }));
   run(40);

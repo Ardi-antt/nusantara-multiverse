@@ -71,7 +71,11 @@ const POWERS = [
   { id: 'rusdi_cukur',    name: 'CUKUR RAPIH BARBER',   cost: 30, col: '#ffd438', dur: 28 },
   { id: 'rusdi_gelas',    name: 'GELAS SEGAR RUSDI',    cost: 35, col: '#38c8ff', dur: 30 },
   { id: 'imut_kuncir',    name: 'SABETAN KUNCIR DUA',   cost: 30, col: '#ff52b8', dur: 28 },
-  { id: 'imut_buku',      name: 'BUKU HITAM NGAWI',     cost: 35, col: '#7428ff', dur: 30 }
+  { id: 'imut_buku',      name: 'BUKU HITAM NGAWI',     cost: 35, col: '#7428ff', dur: 30 },
+  { id: 'nasir_flex',     name: 'SIGMA FLEX SLAM',      cost: 30, col: '#ffd438', dur: 28 },
+  { id: 'nasir_rush',     name: 'DURAG PHONK RUSH',     cost: 35, col: '#ff2828', dur: 30 },
+  { id: 'gatot_beludru',  name: 'JAS BELUDRU EMAS',     cost: 30, col: '#b838ff', dur: 28 },
+  { id: 'gatot_kacamata', name: 'KILAU KACAMATA VIP',   cost: 35, col: '#ffe458', dur: 30 }
 ];
 
 // Aset VFX 32-bit KOF di assets/vfx/*.png — Pemuatan Prioritas On-Demand + Decode Async (Anti-Ngandat di HP/PC!)
@@ -88,7 +92,7 @@ function loadVfxOne(id) {
       else VfxSprites[id] = img;
     }
   };
-  img.src = 'assets/vfx/' + id + '.png?v=49';
+  img.src = 'assets/vfx/' + id + '.png?v=50';
 }
 const _SUMMON_VFX_MAP = {
   garuda: 'garuda', naga: 'summon_naga', erupsi: 'summon_erupsi', komodo: 'summon_komodo', krakatau: 'summon_krakatau',
@@ -97,7 +101,8 @@ const _SUMMON_VFX_MAP = {
   kurama6: 'summon_kurama6', baryon: 'summon_baryon', susanoo_s: 'summon_susanoo_s', susanoo_i: 'summon_susanoo_i',
   psht: 'summon_psht', mawar: 'summon_mawar',
   jormungandr: 'summon_jormungandr', spartan_army: 'summon_spartan_army', aegis_zero: 'summon_aegis_zero',
-  rusdi_barber: 'summon_rusdi_barber', si_imut: 'summon_si_imut'
+  rusdi_barber: 'summon_rusdi_barber', si_imut: 'summon_si_imut',
+  nasir_throne: 'summon_nasir_throne', gatot_stage: 'summon_gatot_stage'
 };
 const SUPER_VFX_MAP = {
   ayu: 'garuda', raka: 'bayangan', bayu: 'topan', dimas: 'cakra', arga: 'api', jawara: 'petir',
@@ -105,7 +110,7 @@ const SUPER_VFX_MAP = {
   bimax: 'helios_slash', torga: 'torga_strike', naruto6: 'rasenshuriken', baryon: 'baryon_rasengan',
   sasuke: 'chidori', itachi: 'tsukuyomi', amba_psht: 'tenaga_dalam', amba_jas: 'mawar_merah',
   kratos_old: 'leviathan', kratos_yng: 'olympus_blade', uzero: 'wide_zero',
-  mas_rusdi: 'rusdi_cukur', si_imut: 'imut_kuncir'
+  mas_rusdi: 'rusdi_cukur', si_imut: 'imut_kuncir', king_nasir: 'nasir_flex', mas_gatot: 'gatot_beludru'
 };
 function preloadVfxForFighter(chId) {
   const c = CH[chId];
@@ -169,7 +174,9 @@ const ULTIMATE_FINISHERS = {
   kratos_yng: { name: 'WRATH OF OLYMPUS OBLITERATION',      cols: ['#ff3418', '#38b8ff', '#ffe458'], bg: 'rgba(48,10,8,0.82)' },
   uzero:      { name: 'ULTIMATE ZERO SHINING STREAM',       cols: ['#38c8ff', '#ff2438', '#ffffff'], bg: 'rgba(6,18,52,0.82)' },
   mas_rusdi:  { name: 'BARBERSHOP NGAWI: CUKUR RAPIH TOTAL', cols: ['#ffd438', '#ff3448', '#38a8ff'], bg: 'rgba(34,20,8,0.80)' },
-  si_imut:    { name: 'BUKU HITAM NGAWI: PUTUSAN KUNCIR',   cols: ['#ff48a8', '#38e878', '#ffd848'], bg: 'rgba(32,8,44,0.80)' }
+  si_imut:    { name: 'BUKU HITAM NGAWI: PUTUSAN KUNCIR',   cols: ['#ff48a8', '#38e878', '#ffd848'], bg: 'rgba(32,8,44,0.80)' },
+  king_nasir: { name: 'MAHAKARYA FLEX: LAST MAN STANDING',  cols: ['#ffd438', '#ff2828', '#ffffff'], bg: 'rgba(28,12,8,0.82)' },
+  mas_gatot:  { name: 'SHOWTIME VIP: ROYAL GLAMOUR FINALE', cols: ['#b838ff', '#ffd848', '#ffffff'], bg: 'rgba(34,8,48,0.82)' }
 };
 function getFinisherInfo(chId) {
   return ULTIMATE_FINISHERS[chId] || ULTIMATE_FINISHERS.ayu;
@@ -226,7 +233,11 @@ const SKILL_QUOTES = {
   rusdi_cukur:   'Waduh! Sini Mas Rusdi cukur rapih gratis!',
   rusdi_gelas:   'Minum dulu bro! Biwir berem berem Bang Rusdi!',
   imut_kuncir:   'Rasakan Sabetan Kuncir Dua mautku! Hihi!',
-  imut_buku:     'Loh kok ilang?! Namamu resmi masuk Buku Hitam Ngawi!'
+  imut_buku:     'Loh kok ilang?! Namamu resmi masuk Buku Hitam Ngawi!',
+  nasir_flex:    'AYAYAYA!! Rasakan Sigma Flex Slam King Nasir!!',
+  nasir_rush:    'Durag Phonk berputar! Siap-siap mental di 1v1 ini!',
+  gatot_beludru: 'Slay banget! Terima pesona Jas Beludru Emas VIP!',
+  gatot_kacamata:'Cekrek paparazzi! Silau oleh Kilau Kacamata VIP!'
 };
 
 const SUMMON_QUOTES = {
@@ -254,7 +265,9 @@ const SUMMON_QUOTES = {
   kratos_yng: 'Prajurit Sparta, serbu! Army of Sparta Phalanx!',
   uzero:      'Cahaya lintas semesta! Ultimate Aegis: Final Zero!',
   mas_rusdi:  'Buka cabang VIP! Kursi Barbershop Ngawi memanggil pelanggan!',
-  si_imut:    'Jangan berkedip... Buku Hitam Keramat terbuka sekarang!'
+  si_imut:    'Jangan berkedip... Buku Hitam Keramat terbuka sekarang!',
+  king_nasir: 'Panggung juara dibuka! Tahta King Ngawi bangkitlah!!',
+  mas_gatot:  'Sorot lampu! Panggung Glamour Ngawi siap menyambut VIP!'
 };
 
 const SUPER_QUOTES = {
@@ -282,7 +295,9 @@ const SUPER_QUOTES = {
   kratos_yng: 'ZEUUUUS!! Tak ada yang selamat dari murka Sparta!',
   uzero:      'Kau 20.000 tahun terlalu cepat! Ultimate Zero Stream!',
   mas_rusdi:  'Anjay! Pelanggan VIP Barbershop Ngawi — cukur total!',
-  si_imut:    'Sok imut cil! Jangan lari dari catatan Buku Hitam!'
+  si_imut:    'Sok imut cil! Jangan lari dari catatan Buku Hitam!',
+  king_nasir: 'Last Man Standing!! Saksikan tarian Jersey Overdrive King Nasir!',
+  mas_gatot:  'Fabulous tiada tanding! Pesona Sultan VIP menguasai arena!'
 };
 
 const ULTIMATE_QUOTES = {
@@ -310,7 +325,9 @@ const ULTIMATE_QUOTES = {
   kratos_yng: 'Api Sparta & Pilar Dewa — WRATH OF OLYMPUS OBLITERATION!',
   uzero:      'Cahaya Shining M78 melintasi waktu — ULTIMATE ZERO SHINING STREAM!',
   mas_rusdi:  'A barbershop haircut that costs a quarter! CUKUR RAPIH TOTAL!',
-  si_imut:    'Tapi boong hahaha! Namamu terkunci di PUTUSAN BUKU HITAM KUNCIR!'
+  si_imut:    'Tapi boong hahaha! Namamu terkunci di PUTUSAN BUKU HITAM KUNCIR!',
+  king_nasir: 'Double Bicep Mahkota Raja!! MAHAKARYA FLEX: LAST MAN STANDING!',
+  mas_gatot:  'Cekrek kamera seluruh dunia — SHOWTIME VIP: ROYAL GLAMOUR FINALE!'
 };
 
 function triggerCutIn(actor, kind, title, quote, cols, maxT, freezeT) {
@@ -377,7 +394,9 @@ const SUMMON_SKILLS = {
   kratos_yng: { id: 'sparta_sum',   kind: 'spartan_army', name: 'ARMY OF SPARTA PHALANX',         cost: 75, dmg: 10.5, spd: 5.2, launch: 6.2, kb: 6.4, r: 38, col: '#ff6418', mood: 'rgba(54,14,6,0.46)', ub: true, desc: 'Memanggil Pasukan Roh Sparta membara menghujani arena dengan tombak api!' },
   uzero:      { id: 'zero_sum',     kind: 'aegis_zero',   name: 'ULTIMATE AEGIS: FINAL ZERO',     cost: 75, dmg: 10.5, spd: 5.3, launch: 6.2, kb: 6.4, r: 38, col: '#68f0ff', mood: 'rgba(8,20,58,0.46)', ub: true, desc: 'Memanggil Busur Sayap Ultimate Aegis menembakkan panah plasma lintas dimensi!' },
   mas_rusdi:  { id: 'rusdi_sum',    kind: 'rusdi_barber', name: 'KURSI BARBERSHOP NGAWI',         cost: 75, dmg: 10.4, spd: 5.1, launch: 6.2, kb: 6.2, r: 38, col: '#ffd438', mood: 'rgba(42,24,8,0.44)', ub: true, desc: 'Memanggil Kursi Cukur & Lampu Barbershop Ngawi meluncur menggiling lawan dengan gunting sakti!' },
-  si_imut:    { id: 'imut_sum',     kind: 'si_imut',      name: 'BUKU HITAM KERAMAT',             cost: 75, dmg: 10.4, spd: 5.2, launch: 6.0, kb: 6.4, r: 38, col: '#ff48a8', mood: 'rgba(38,8,48,0.44)', ub: true, desc: 'Memanggil Buku Hitam Keramat Ngawi raksasa bercahaya memburu dan mengunci nasib lawan!' }
+  si_imut:    { id: 'imut_sum',     kind: 'si_imut',      name: 'BUKU HITAM KERAMAT',             cost: 75, dmg: 10.4, spd: 5.2, launch: 6.0, kb: 6.4, r: 38, col: '#ff48a8', mood: 'rgba(38,8,48,0.44)', ub: true, desc: 'Memanggil Buku Hitam Keramat Ngawi raksasa bercahaya memburu dan mengunci nasib lawan!' },
+  king_nasir: { id: 'nasir_sum',    kind: 'nasir_throne', name: 'TAHTA KING NGAWI',               cost: 75, dmg: 10.5, spd: 5.1, launch: 6.2, kb: 6.4, r: 38, col: '#ffd438', mood: 'rgba(44,18,6,0.46)', ub: true, desc: 'Memanggil Tahta Raja & Barbel Emas Champion King Nasir memancarkan gelombang Phonk mematikan!' },
+  mas_gatot:  { id: 'gatot_sum',    kind: 'gatot_stage',  name: 'PANGGUNG GLAMOUR NGAWI',         cost: 75, dmg: 10.4, spd: 5.0, launch: 6.0, kb: 6.2, r: 38, col: '#b838ff', mood: 'rgba(38,10,54,0.44)', ub: true, desc: 'Memanggil Cermin Panggung VIP Ungu-Emas berhiaskan mahkota & hujan mawar putih glamour!' }
 };
 function getSummonSkill(chId) {
   return SUMMON_SKILLS[chId] || SUMMON_SKILLS.ayu;
@@ -1268,6 +1287,38 @@ function drawProj(p) {
       }
       break;
     }
+    case 'nasir_flex': {
+      // KING NASIR: SIGMA FLEX SLAM (Tinju emas berotot dengan kilat amber!)
+      const pulse = 1 + Math.sin(t * 0.78) * 0.09;
+      if (!drawVfxCentered('nasir_flex', p.x, p.y, 82 * pulse, 76 * pulse, { flip: dir })) {
+        R('#ffd438', p.x - 18, p.y - 16, 36, 32);
+      }
+      break;
+    }
+    case 'nasir_rush': {
+      // KING NASIR: DURAG PHONK RUSH (Tornado durag hitam-merah-emas berputar cepat!)
+      const sc = 1 + Math.sin(t * 0.72) * 0.08;
+      if (!drawVfxCentered('nasir_rush', p.x, p.y, 78 * sc, 78 * sc, { flip: dir, rot: t * 0.24 * dir })) {
+        R('#ff2828', p.x - 18, p.y - 18, 36, 36);
+      }
+      break;
+    }
+    case 'gatot_beludru': {
+      // MAS GATOT: JAS BELUDRU EMAS (Lambang jas ungu-emas & proyektil mawar putih!)
+      const pulse = 1 + Math.sin(t * 0.72) * 0.08;
+      if (!drawVfxCentered('gatot_beludru', p.x, p.y, 80 * pulse, 72 * pulse, { flip: dir })) {
+        R('#b838ff', p.x - 18, p.y - 16, 36, 32);
+      }
+      break;
+    }
+    case 'gatot_kacamata': {
+      // MAS GATOT: KILAU KACAMATA VIP (Kacamata hitam VIP menembakkan sinar berlian!)
+      const pulse = 1 + Math.sin(t * 0.78) * 0.09;
+      if (!drawVfxCentered('gatot_kacamata', p.x, p.y, 84 * pulse, 74 * pulse, { flip: dir })) {
+        R('#ffe458', p.x - 18, p.y - 14, 36, 28);
+      }
+      break;
+    }
     case 'summon':
       drawSummonEntity(p);
       break;
@@ -1968,6 +2019,50 @@ function drawSummonEntity(p) {
     }
     drawShockArc(58, -76, 44 + Math.sin(t * 0.65) * 5, 'rgba(255,96,192,0.90)');
     G.restore();
+  } else if (k === 'nasir_throne') {
+    // 26. KING NASIR — TAHTA KING NGAWI (Tahta Emas & Barbel Raksasa + Gelombang Phonk!)
+    const sp = VfxSprites.summon_nasir_throne || VfxSprites.nasir_flex;
+    const dw = 170, dh = 160, dx = -85, dy = -156;
+    const slam = Math.abs(Math.sin(t * 0.45)) * 5;
+    drawGlow(0, -76, 90, 72, 'rgba(255,180,32,0.38)');
+    if (sp && sp.width) {
+      G.save(); G.globalAlpha = 0.28; G.drawImage(sp, dx - 16, dy - slam * 0.4, dw, dh); G.restore();
+      drawHStrips(sp, dx, dy - slam, dw, dh, 18, v => ({
+        ox: Math.sin(t * 0.46 - v * 4.0) * 3.5,
+        sx: 1 + Math.sin(t * 0.44 + v * 3.2) * 0.045
+      }));
+    }
+    G.save(); G.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const a = t * 0.30 + i * (Math.PI / 3);
+      const gx = Math.cos(a) * 58, gy = -78 + Math.sin(a) * 38;
+      G.fillStyle = i % 2 ? '#ffd438' : '#ff2828';
+      G.fillRect(gx - 3, gy - 3, 6, 6);
+    }
+    drawShockArc(60, -74, 46 + Math.sin(t * 0.7) * 5, 'rgba(255,212,56,0.92)');
+    G.restore();
+  } else if (k === 'gatot_stage') {
+    // 27. MAS GATOT — PANGGUNG GLAMOUR NGAWI (Cermin Panggung VIP Ungu-Emas + Mawar Putih & Blitz!)
+    const sp = VfxSprites.summon_gatot_stage || VfxSprites.gatot_beludru;
+    const dw = 164, dh = 162, dx = -82, dy = -158;
+    const sway = Math.sin(t * 0.36) * 5;
+    drawGlow(0, -80, 88, 70, 'rgba(184,56,255,0.36)');
+    if (sp && sp.width) {
+      G.save(); G.globalAlpha = 0.28; G.drawImage(sp, dx - 14, dy + 2, dw, dh); G.restore();
+      drawVStrips(sp, dx + sway, dy, dw, dh, 18, u => ({
+        oy: Math.sin(t * 0.40 - u * 4.4) * 4.5,
+        sy: 1 + Math.sin(t * 0.42 + u * 2.8) * 0.045
+      }));
+    }
+    G.save(); G.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const a = t * 0.25 + i * (Math.PI * 2 / 7);
+      const px = Math.cos(a) * 56, py = -30 - ((t * 2.4 + i * 22) % 116);
+      G.fillStyle = i % 2 ? '#ffe458' : '#ffffff';
+      G.fillRect(px - 2.5, py - 2.5, 5, 5);
+    }
+    drawShockArc(58, -78, 44 + Math.sin(t * 0.65) * 5, 'rgba(216,120,255,0.92)');
+    G.restore();
   } else {
     // 10. FAJAR — OMBAK TSUNAMI SAMUDRA (Puncak Ombak Menggulung 18-Segmen + Buih Semprotan Air!)
     const sp = VfxSprites.summon_tsunami;
@@ -2005,7 +2100,7 @@ function startDash(f, dir) {
   f.state = 'dash'; f.st = 0; f.dashDir = dir; f.dashCool = 22; f.vx = dir * 5.2 * f.spd;
   sfx('dash'); smoke(f.x, GROUND, '#e6dcc8', 4); addGhost(f);
 }
-const TOKU_AUDIO_IDS = { rebirth: 1, decade: 1, bimax: 1, torga: 1, naruto6: 1, baryon: 1, sasuke: 1, itachi: 1, amba_psht: 1, amba_jas: 1, kratos_old: 1, kratos_yng: 1, uzero: 1, mas_rusdi: 1, si_imut: 1 };
+const TOKU_AUDIO_IDS = { rebirth: 1, decade: 1, bimax: 1, torga: 1, naruto6: 1, baryon: 1, sasuke: 1, itachi: 1, amba_psht: 1, amba_jas: 1, kratos_old: 1, kratos_yng: 1, uzero: 1, mas_rusdi: 1, si_imut: 1, king_nasir: 1, mas_gatot: 1 };
 function trySuper(f) {
   if (f.en < 100) return false;
   f.en -= 100; f.state = 'super'; f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
@@ -2504,6 +2599,39 @@ function castUpdate(f, opp) {
         sfx('imutBuku'); shake = Math.max(shake, 5.4);
         spawnProj({ owner: f, k: 'imut_buku', x: fx + f.face * 8, y: f.y - 40, vx: 6.8 * f.face, face: f.face, dmg: 14.2, kb: 5.8, hs: 25, launch: 3.8, r: 19, pierce: true, life: 64 });
         spark(fx, f.y - 40, '#7428ff', 16, 3.4); spark(fx, f.y - 40, '#ff48a8', 8, 2.6);
+      }
+      break;
+    case 'nasir_flex':
+      // KING NASIR: SIGMA FLEX SLAM (Hantaman tinju emas berotot menembus arena!)
+      if (s === 6) {
+        f.vx = f.face * 5.6; sfx('nasirFlex'); shake = Math.max(shake, 5.8); addGhost(f);
+        spawnProj({ owner: f, k: 'nasir_flex', x: fx + f.face * 8, y: f.y - 40, vx: 6.7 * f.face, face: f.face, dmg: 14.2, kb: 5.8, hs: 25, launch: 3.8, r: 19, pierce: true, life: 64 });
+        spark(fx, f.y - 40, '#ffd438', 16, 3.4); spark(fx, f.y - 40, '#ffffff', 8, 2.4);
+      }
+      if (s > 16) f.vx *= 0.58;
+      break;
+    case 'nasir_rush':
+      // KING NASIR: DURAG PHONK RUSH (Tornado durag hitam-merah berputar melesat cepat!)
+      if (s === 6) {
+        sfx('nasirRush'); shake = Math.max(shake, 5.2); addGhost(f);
+        spawnProj({ owner: f, k: 'nasir_rush', x: fx + f.face * 8, y: f.y - 42, vx: 6.9 * f.face, face: f.face, dmg: 13.8, kb: 5.4, hs: 24, launch: 3.8, r: 19, life: 68 });
+        spark(fx, f.y - 42, '#ff2828', 14, 3.2); spark(fx, f.y - 42, '#ffd438', 8, 2.4);
+      }
+      break;
+    case 'gatot_beludru':
+      // MAS GATOT: JAS BELUDRU EMAS (Gelombang mawar putih & jas beludru VIP!)
+      if (s === 6) {
+        sfx('gatotBeludru'); shake = Math.max(shake, 5.0); addGhost(f);
+        spawnProj({ owner: f, k: 'gatot_beludru', x: fx + f.face * 8, y: f.y - 42, vx: 6.6 * f.face, face: f.face, dmg: 13.8, kb: 5.4, hs: 24, launch: 3.6, r: 18, life: 68 });
+        spark(fx, f.y - 42, '#b838ff', 14, 3.2); spark(fx, f.y - 42, '#ffd848', 8, 2.4);
+      }
+      break;
+    case 'gatot_kacamata':
+      // MAS GATOT: KILAU KACAMATA VIP (Tembakan laser berlian kacamata hitam!)
+      if (s === 7) {
+        sfx('gatotKacamata'); shake = Math.max(shake, 5.4);
+        spawnProj({ owner: f, k: 'gatot_kacamata', x: fx + f.face * 8, y: f.y - 40, vx: 7.2 * f.face, face: f.face, dmg: 14.2, kb: 5.8, hs: 25, launch: 3.8, r: 19, pierce: true, life: 64 });
+        spark(fx, f.y - 40, '#ffe458', 16, 3.4); spark(fx, f.y - 40, '#68e8ff', 8, 2.6);
       }
       break;
     case 'summon': {
