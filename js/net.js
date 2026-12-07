@@ -1,12 +1,73 @@
 'use strict';
-// ===== NET: koneksi WebSocket untuk PVP online =====
+// ===== NET: koneksi WebSocket untuk PVP online + Monitor Ping Sinyal Real-Time =====
 const Net = {
   ws: null, onmsg: null, onclose: null, online: 0, rooms: 0,
+  ping: null, pingSrc: 'http', _pingTimer: null, _httpBusy: false, _wsPingSentAt: 0,
   url() {
     const q = new URLSearchParams(location.search).get('server');
     if (q) return q;
     if (location.protocol === 'file:') return null;
     return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  },
+  _now() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); },
+  _recordPing(ms, src) {
+    if (!Number.isFinite(ms) || ms < 0) return;
+    const clamped = Math.max(1, Math.min(999, Math.round(ms)));
+    this.ping = (this.ping != null && this.ping > 0) ? Math.round(this.ping * 0.35 + clamped * 0.65) : clamped;
+    this.pingSrc = src || this.pingSrc;
+  },
+  probePing() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (this.isOpen()) {
+      const ts = this._now();
+      this._wsPingSentAt = ts;
+      this.send({ t: 'ping', ts });
+      return;
+    }
+    if (typeof fetch !== 'function' || typeof location === 'undefined' || location.protocol === 'file:') {
+      this.ping = -1;
+      return;
+    }
+    if (this._httpBusy) return;
+    this._httpBusy = true;
+    const t0 = this._now();
+    let done = false;
+    const timer = setTimeout(() => {
+      if (!done) { done = true; this._httpBusy = false; this.ping = -1; }
+    }, 3800);
+    fetch('/health?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => {
+        const dt = this._now() - t0;
+        if (!done) {
+          done = true; clearTimeout(timer); this._httpBusy = false;
+          if (r && r.ok) this._recordPing(dt, 'http');
+          else this.ping = -1;
+        }
+        return r && r.ok ? r.json() : null;
+      })
+      .then(d => {
+        if (d && typeof d === 'object') {
+          if (typeof d.online === 'number') this.online = d.online;
+          if (typeof d.rooms === 'number') this.rooms = d.rooms;
+        }
+      })
+      .catch(() => {
+        if (!done) { done = true; clearTimeout(timer); this._httpBusy = false; this.ping = -1; }
+      });
+  },
+  startPingMonitor() {
+    if (this._pingTimer || typeof setInterval !== 'function') return;
+    setTimeout(() => this.probePing(), 150);
+    this._pingTimer = setInterval(() => this.probePing(), 3000);
+  },
+  getPingInfo() {
+    if (this.ping == null) return { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' };
+    if (this.ping < 0) return { ms: -1, bars: 0, col: '#ff5868', text: 'OFF', state: 'off' };
+    const ms = this.ping;
+    if (ms <= 70) return { ms, bars: 4, col: '#38f48c', text: ms + 'ms', state: 'good' };
+    if (ms <= 140) return { ms, bars: 3, col: '#ffe44a', text: ms + 'ms', state: 'ok' };
+    if (ms <= 240) return { ms, bars: 2, col: '#ff9632', text: ms + 'ms', state: 'warn' };
+    return { ms, bars: 1, col: '#ff4a5a', text: ms + 'ms', state: 'bad' };
   },
   connect(onopen, onfail) {
     this.close();
@@ -15,9 +76,14 @@ const Net = {
     let opened = false, ws;
     try { ws = new WebSocket(u); } catch (e) { onfail('Alamat server tidak valid'); return; }
     this.ws = ws;
-    ws.onopen = () => { opened = true; onopen(); };
+    ws.onopen = () => { opened = true; this.probePing(); onopen(); };
     ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.t === 'pong') {
+        const ts = typeof m.ts === 'number' ? m.ts : this._wsPingSentAt;
+        if (ts) Net._recordPing(Net._now() - ts, 'ws');
+        return;
+      }
       if (m.t === 'online') { Net.online = m.n || 0; Net.rooms = m.rooms || 0; return; }
       if (Net.onmsg) Net.onmsg(m);
     };
@@ -31,3 +97,4 @@ const Net = {
     this.onmsg = null; this.onclose = null;
   }
 };
+if (typeof window !== 'undefined') Net.startPingMonitor();

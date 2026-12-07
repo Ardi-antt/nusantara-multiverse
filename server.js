@@ -164,6 +164,8 @@ wss.on('connection', ws => {
     } else if (m.t === 'cancel') {
       cleanupWaiting(ws);
       broadcastOnline();
+    } else if (m.t === 'ping') {
+      send(ws, { t: 'pong', ts: m.ts });
     } else if (ws.peer) {
       send(ws.peer, m); // relay: s (state), hit, ko, time, chat
     }

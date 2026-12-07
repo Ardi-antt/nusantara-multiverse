@@ -115,6 +115,28 @@ function box(x, y, w, h, bord) {
   RR(vGrad(x, y, h, 'rgba(20,32,58,.93)', 'rgba(10,16,32,.95)'), x, y, w, h, 8, bord || 'rgba(255,255,255,.5)', 1.5);
   RR('rgba(255,255,255,.07)', x + 2, y + 2, w - 4, Math.min(18, h * 0.24), 6);
 }
+function drawPingBadge(x, y, w, h) {
+  const info = (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function')
+    ? Net.getPingInfo()
+    : { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' };
+  const bw = w || 58, bh = h || 16;
+  RR('rgba(8,16,36,.92)', x, y, bw, bh, Math.min(6, bh * 0.35), info.col, 1.1);
+  // 4 batang indikator sinyal arcade naik (kiri)
+  const barW = 2.2, gap = 1.3;
+  const maxBarH = Math.max(6, Math.min(9.5, bh - 5));
+  const bx0 = x + 5;
+  const baseY = y + bh - Math.max(2.5, (bh - maxBarH) * 0.5);
+  const pulseIdx = info.state === 'wait' ? ((tick >> 3) % 4) + 1 : 0;
+  for (let i = 0; i < 4; i++) {
+    const ch = Math.max(2.2, maxBarH * ((i + 1) / 4));
+    const lit = info.state === 'wait' ? (i < pulseIdx) : (i < info.bars);
+    G.fillStyle = lit ? info.col : 'rgba(255,255,255,0.20)';
+    G.fillRect(Math.round(bx0 + i * (barW + gap)), Math.round(baseY - ch), barW, Math.round(ch));
+  }
+  const fsz = bh <= 13 ? 4.8 : (bh >= 19 ? 5.6 : 5.2);
+  const ty = y + (bh - fsz * 1.15) * 0.5;
+  TU(info.text, x + bw - 4.5, ty, fsz, info.col, 'right', null);
+}
 function gBtn(x, y, w, h, active, label, icon, accent) {
   const c1 = active ? (accent === 'red' ? '#ff6242' : accent === 'purple' ? '#d84aff' : '#ffb830') : 'rgba(26,40,70,.88)';
   const c2 = active ? (accent === 'red' ? '#c8241c' : accent === 'purple' ? '#6c1ed8' : '#e66c0a') : 'rgba(12,20,38,.92)';
@@ -222,6 +244,7 @@ function MenuScene() {
       TU('♪ ' + curTr.name.slice(0, 12), 54, 9.8, 5.1, '#8ef4ff', 'center', null);
       RR(bgmOff ? 'rgba(64,14,22,.94)' : 'rgba(12,38,44,.94)', 106, 5, 64, 16, 5, bgmOff ? '#ff6868' : '#48f0a8', 1.1);
       TU(bgmOff ? '🔇 BISU' : '🔊 MUSIK', 138, 9.8, 5.2, bgmOff ? '#ff9898' : '#96ffd0', 'center', null);
+      drawPingBadge(328, 5, 58, 16);
       RR('rgba(24,18,44,.94)', 392, 5, 80, 16, 5, '#ffe066', 1.1);
       TU('⚙ ATUR HUD', 432, 9.8, 5.2, '#ffe878', 'center', null);
 
@@ -1039,8 +1062,9 @@ function OnlineSelectScene() {
       // Pill Username (klik untuk ganti)
       RR('rgba(28,22,52,.92)', 74, 8, 94, 20, 5, '#ffe066', 1.1);
       TU('✎ ' + (uname || 'BUAT NAMA'), 121, 13.5, 5.6, '#ffe878', 'center');
-      outlined('PVP ONLINE', 274, 4, 12.5, '#48f0ff', 'center', '#082458');
-      TU('ARENA ESPORTS  •  QUICK MATCH & ROOM CODE', 274, 22, 5.5, '#b8e8ff', 'center');
+      outlined('PVP ONLINE', 248, 4, 12.0, '#48f0ff', 'center', '#082458');
+      TU('ARENA ESPORTS • QUICK MATCH & ROOM', 248, 22, 5.0, '#b8e8ff', 'center');
+      drawPingBadge(326, 7, 56, 21);
       const onlineCnt = Net.online || 1;
       RR('rgba(8,36,42,.92)', 386, 7, 84, 21, 6, '#34ff9a', 1.2);
       G.fillStyle = (tick >> 4) & 1 ? '#34ff9a' : '#9cffcc';
@@ -2292,20 +2316,21 @@ function FightScene(cfg) {
     RR('#1c7c94', 224, 28, 30, 13, 4, '#dfeaff', 1); TU('CHAT', 239, 30.8, 6.0, '#fff', 'center', null);
     RR(bgmOff ? '#6a1824' : '#1b5a4e', 259, 28, 24, 13, 4, bgmOff ? '#ff7878' : '#78ffd0', 1);
     TU(bgmOff ? '🔇' : '🔊', 271, 30.4, 6.8, bgmOff ? '#ffa8a8' : '#b8ffe8', 'center', null);
+    drawPingBadge(211, 44, 58, 12);
 
     drawDesktopSkillDock();
 
     if (superBannerT > 0) {
-      RR('rgba(28,8,56,.9)', 32, 46, 416, 15, 5, '#e85aff', 1.4);
-      outlined(superBanner, 240, 49.5, 6.2, '#ffffff', 'center', '#6a0eb0');
+      RR('rgba(28,8,56,.9)', 32, 59, 416, 15, 5, '#e85aff', 1.4);
+      outlined(superBanner, 240, 62.5, 6.2, '#ffffff', 'center', '#6a0eb0');
     } else if (summonBannerT > 0) {
-      RR('rgba(10,18,40,.92)', 48, 46, 384, 15, 5, summonBannerCol || '#ffd848', 1.5);
-      outlined(summonBanner, 240, 49.5, 6.4, '#fff8c8', 'center', '#221004');
+      RR('rgba(10,18,40,.92)', 48, 59, 384, 15, 5, summonBannerCol || '#ffd848', 1.5);
+      outlined(summonBanner, 240, 62.5, 6.4, '#fff8c8', 'center', '#221004');
     } else if (typeof bgmBannerT !== 'undefined' && bgmBannerT > 0 && typeof getCurrentBGM === 'function') {
       const tr = getCurrentBGM();
       G.save(); G.globalAlpha = Math.min(1, bgmBannerT / 30);
-      RR('rgba(10,18,40,.90)', 120, 46, 240, 15, 5, '#58e0ff', 1.2);
-      TU('♪ BGM: ' + tr.name + '  •  ' + tr.sub, 240, 49.8, 5.6, '#96f4ff', 'center', null);
+      RR('rgba(10,18,40,.90)', 120, 59, 240, 15, 5, '#58e0ff', 1.2);
+      TU('♪ BGM: ' + tr.name + '  •  ' + tr.sub, 240, 62.8, 5.6, '#96f4ff', 'center', null);
       G.restore();
     }
   }
@@ -2612,6 +2637,7 @@ function LobbyScene(hero, opts) {
       TU('◀ KEMBALI', 44, 13.5, 6.4, '#fff', 'center');
       const titleTxt = action === 'create' ? 'BUAT ROOM ONLINE' : action === 'join' ? 'GABUNG ROOM ONLINE' : 'CARI LAWAN ACAK';
       outlined(titleTxt, 240, 8, 11.5, action === 'create' ? '#ffe066' : action === 'join' ? '#e890ff' : '#48f0ff', 'center', '#081e48');
+      drawPingBadge(404, 8, 66, 20);
 
       const accent = action === 'create' ? '#ffe066' : action === 'join' ? '#d888ff' : '#48f0ff';
       RR('rgba(8,18,42,.92)', 36, 44, 408, 214, 10, accent, 1.6);
