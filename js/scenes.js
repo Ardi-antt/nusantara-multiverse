@@ -2085,6 +2085,7 @@ function FightScene(cfg) {
       sfx('ok');
     }
   }
+  function isPausedUI() { return !!(confirm || (online && pvpPausedBy >= 0)); }
   function triggerPauseToggle() {
     if (!online) { confirm = !confirm; sfx('select'); return; }
     if (pvpPausedBy === side) { Net.send({ t: 'pause_resume' }); return; }
@@ -3212,7 +3213,8 @@ function FightScene(cfg) {
       startRound();
     },
     update() {
-      setTouchMode(phase === 'fight' || phase === 'finish' || phase === 'intro' ? 'fight' : 'none');
+      // HUD tombol (joystick & tombol aksi) otomatis tersembunyi saat menu pause terbuka (P1 vs COM, PVP, Praktik, Story)
+      setTouchMode(!isPausedUI() && (phase === 'fight' || phase === 'finish' || phase === 'intro') ? 'fight' : 'none');
       const smCost = (me.summon && me.summon.cost) || 75;
       const cd1 = (me.skillCd && me.skillCd[0]) || 0;
       const cd2 = (me.skillCd && me.skillCd[1]) || 0;
@@ -3276,32 +3278,34 @@ function FightScene(cfg) {
       if (online && (pvpPausedBy >= 0 || confirm)) {
         if (mouse.click) {
           if (pvpPausedBy === side) {
-            // Hanya 2 tombol: LANJUT (98..234, y:140..168) & SURRENDER (246..382, y:140..168)
-            if (mouse.x >= 98 && mouse.x <= 234 && mouse.y >= 140 && mouse.y <= 168) { Net.send({ t: 'pause_resume' }); return; }
-            if (mouse.x >= 246 && mouse.x <= 382 && mouse.y >= 140 && mouse.y <= 168) { triggerSurrender(); return; }
+            // Hanya 2 tombol kompak: LANJUT (132..236) & SURRENDER (244..348) di y:148..170
+            if (mouse.x >= 132 && mouse.x <= 236 && mouse.y >= 148 && mouse.y <= 170) { Net.send({ t: 'pause_resume' }); return; }
+            if (mouse.x >= 244 && mouse.x <= 348 && mouse.y >= 148 && mouse.y <= 170) { triggerSurrender(); return; }
           } else if (pvpPausedBy === 1 - side) {
-            // POV Lawan sedang pause: opsional SURRENDER (172..308, y:162..188)
-            if (mouse.x >= 172 && mouse.x <= 308 && mouse.y >= 162 && mouse.y <= 188) { triggerSurrender(); return; }
+            // POV Lawan sedang pause: opsional SURRENDER (170..310, y:158..180)
+            if (mouse.x >= 170 && mouse.x <= 310 && mouse.y >= 158 && mouse.y <= 180) { triggerSurrender(); return; }
           } else if (confirm) {
             // Jatah pause 60 dtk sudah habis (0 dtk) -> tidak membekukan laga, hanya TUTUP / SURRENDER
-            if (mouse.x >= 110 && mouse.x <= 234 && mouse.y >= 134 && mouse.y <= 160) { confirm = false; sfx('select'); return; }
-            if (mouse.x >= 246 && mouse.x <= 370 && mouse.y >= 134 && mouse.y <= 160) { confirm = false; triggerSurrender(); return; }
+            if (mouse.x >= 140 && mouse.x <= 236 && mouse.y >= 136 && mouse.y <= 158) { confirm = false; sfx('select'); return; }
+            if (mouse.x >= 244 && mouse.x <= 340 && mouse.y >= 136 && mouse.y <= 158) { confirm = false; triggerSurrender(); return; }
           }
         }
+        if (pvpPausedBy === side && hit('ok')) { Net.send({ t: 'pause_resume' }); return; }
+        if (confirm && pvpPausedBy < 0 && hit('ok')) { confirm = false; sfx('select'); return; }
         if (pvpPausedBy >= 0) return; // Bekukan laga PVP sepenuhnya selama timer pause berlangsung!
       }
       if (!online && confirm) {
         if (mouse.click) {
-          // Grid lega 2x3 (col1: 86..234, col2: 246..394):
-          // Row 1 (y: 76..100): LANJUTKAN | GANTI KARAKTER
-          if (mouse.x >= 86 && mouse.x <= 234 && mouse.y >= 76 && mouse.y <= 100) { confirm = false; sfx('select'); return; }
-          if (mouse.x >= 246 && mouse.x <= 394 && mouse.y >= 76 && mouse.y <= 100) { confirm = false; goCharSelect(); return; }
-          // Row 2 (y: 110..134): ATUR HUD | GANTI BGM
-          if (mouse.x >= 86 && mouse.x <= 234 && mouse.y >= 110 && mouse.y <= 134) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
-          if (mouse.x >= 246 && mouse.x <= 394 && mouse.y >= 110 && mouse.y <= 134) { if (typeof nextBGM === 'function') nextBGM(); return; }
-          // Row 3 (y: 144..168): MUSIK AKTIF/BISU | KELUAR MENU
-          if (mouse.x >= 86 && mouse.x <= 234 && mouse.y >= 144 && mouse.y <= 168) { if (typeof toggleBGM === 'function') toggleBGM(); return; }
-          if (mouse.x >= 246 && mouse.x <= 394 && mouse.y >= 144 && mouse.y <= 168) { confirm = false; leave(); return; }
+          // Grid kompak 2x3 tepat di tengah layar (col1: 132..236, col2: 244..348)
+          // Row 1 (y: 84..106): LANJUTKAN | GANTI CHAR
+          if (mouse.x >= 132 && mouse.x <= 236 && mouse.y >= 84 && mouse.y <= 106) { confirm = false; sfx('select'); return; }
+          if (mouse.x >= 244 && mouse.x <= 348 && mouse.y >= 84 && mouse.y <= 106) { confirm = false; goCharSelect(); return; }
+          // Row 2 (y: 114..136): ATUR HUD | GANTI BGM
+          if (mouse.x >= 132 && mouse.x <= 236 && mouse.y >= 114 && mouse.y <= 136) { if (typeof openHudEditor === 'function') openHudEditor(); return; }
+          if (mouse.x >= 244 && mouse.x <= 348 && mouse.y >= 114 && mouse.y <= 136) { if (typeof nextBGM === 'function') nextBGM(); return; }
+          // Row 3 (y: 144..166): MUSIK ON/OFF | KELUAR
+          if (mouse.x >= 132 && mouse.x <= 236 && mouse.y >= 144 && mouse.y <= 166) { if (typeof toggleBGM === 'function') toggleBGM(); return; }
+          if (mouse.x >= 244 && mouse.x <= 348 && mouse.y >= 144 && mouse.y <= 166) { confirm = false; leave(); return; }
         }
         if (hit('ok')) { confirm = false; sfx('select'); return; }
         return;
@@ -3699,7 +3703,7 @@ function FightScene(cfg) {
     }
   }
   function drawDesktopSkillDock() {
-    if (isMobileUI() || (phase !== 'fight' && phase !== 'finish')) return;
+    if (isMobileUI() || isPausedUI() || (phase !== 'fight' && phase !== 'finish')) return;
     const p1 = me.powers && me.powers[0], p2 = me.powers && me.powers[1];
     if (!p1 || !p2) return;
     const sm = me.summon || (typeof getSummonSkill === 'function' ? getSummonSkill(me.id) : null);
@@ -3872,8 +3876,11 @@ function FightScene(cfg) {
         // Fase 1: Pita Sinematik + Watermark Angka Ronde + Slam Judul + Pill SIAP!
         const inP = easeOutCubic(clamp(pt / 11, 0, 1));
         const outP = pt > 52 ? clamp((pt - 52) / 8, 0, 1) : 0;
-        const barH = Math.round(58 * inP * (1 - outP * 0.72));
-        const cy = 114;
+        const hasScore = !isPractice && round >= 2;
+        const fullBarH = hasScore ? 70 : 54;
+        const barH = Math.round(fullBarH * inP * (1 - outP * 0.72));
+        const cy = 108;
+        const barTop0 = cy - fullBarH / 2;
 
         G.save();
         G.globalAlpha = (1 - outP * 0.85);
@@ -3885,57 +3892,60 @@ function FightScene(cfg) {
         R(rdTheme.bd, Math.round((W - lineW) / 2), cy - barH / 2, lineW, 2.2);
         R(rdTheme.bd, Math.round((W - lineW) / 2), cy + barH / 2 - 2.2, lineW, 2.2);
 
-        // Speedlines lembut di dalam pita
+        // Speedlines lembut + watermark angka ronde di dalam pita (di-clip agar tidak keluar pita)
         G.save();
         G.beginPath(); G.rect(0, cy - barH / 2 + 2, W, Math.max(0, barH - 4)); G.clip();
-        G.fillStyle = 'rgba(255,255,255,0.14)';
+        G.fillStyle = 'rgba(255,255,255,0.12)';
         for (let k = 0; k < 10; k++) {
-          const sy = cy - 24 + (k * 5.2);
+          const sy = barTop0 + 5 + k * ((fullBarH - 10) / 10);
           const sw = 38 + (k % 3) * 28;
           const sx = ((k * 97 + pt * (k % 2 ? 14 : -14)) % (W + 120) + (W + 120)) % (W + 120) - 60;
           G.fillRect(sx, sy, sw, 1.5);
         }
-        // Watermark angka ronde raksasa di tengah pita
-        G.globalAlpha = 0.16 * inP * (1 - outP);
-        outlined(rdTheme.num, 240, cy - 28, 48, rdTheme.bd, 'center', null);
+        G.globalAlpha *= 0.12 * inP * (1 - outP);
+        outlined(rdTheme.num, 240, cy - 24, 48, rdTheme.bd, 'center', null);
         G.restore();
 
-        // Teks utama RONDE 1 / 2 / FINAL masuk dengan slam elastis!
+        // Judul utama RONDE 1 / 2 / FINAL masuk dengan slam elastis (baris pertama di dalam pita)
         const slam = easeOutBack(clamp(pt / 14, 0, 1));
         const sc = (1.55 - 0.55 * Math.min(1.06, slam)) * (1 + outP * 0.22);
         G.save();
-        G.translate(240, cy - 6);
+        G.translate(240, barTop0 + 18);
         G.scale(sc, sc);
-        outlined(rdTheme.title, 0, -13, 22, '#ffffff', 'center', rdTheme.c1);
-        outlined(rdTheme.title, 0, -14.5, 22, isFinalRd ? '#ffe858' : '#ffffff', 'center', '#081430');
-        // Efek kilau cahaya menyapu teks pada pt 14..32
+        outlined(rdTheme.title, 0, -10, 20, '#ffffff', 'center', rdTheme.c1);
+        outlined(rdTheme.title, 0, -11.5, 20, isFinalRd ? '#ffe858' : '#ffffff', 'center', '#081430');
+        // Efek kilau cahaya menyapu judul pada pt 14..34
         if (pt >= 14 && pt <= 34) {
-          const shX = -110 + ((pt - 14) / 20) * 220;
-          G.fillStyle = 'rgba(255,255,255,0.38)';
-          G.beginPath(); G.moveTo(shX, -18); G.lineTo(shX + 18, -18); G.lineTo(shX + 6, 14); G.lineTo(shX - 12, 14); G.closePath(); G.fill();
+          const shX = -100 + ((pt - 14) / 20) * 200;
+          G.fillStyle = 'rgba(255,255,255,0.34)';
+          G.beginPath(); G.moveTo(shX, -14); G.lineTo(shX + 16, -14); G.lineTo(shX + 5, 10); G.lineTo(shX - 11, 10); G.closePath(); G.fill();
         }
         G.restore();
 
-        // Sub-judul & indikator skor ronde (pada Ronde 2+)
+        // Sub-judul (baris kedua) & papan skor ronde (baris ketiga, hanya Ronde 2+) — jarak vertikal lega, tidak berdempet
         if (pt >= 8 && pt < 54) {
           const subA = clamp((pt - 8) / 8, 0, 1) * (1 - outP);
-          G.globalAlpha = subA;
-          TU(rdTheme.sub, 240, cy + 13, 5.8, '#ffe898', 'center');
-          if (!isPractice && round >= 2) {
-            RR('rgba(6,12,28,0.88)', 186, cy + 25, 108, 13, 5, rdTheme.bd, 1);
-            TU('SKOR:  ' + FS[0].wins + '  -  ' + FS[1].wins, 240, cy + 28.2, 5.4, '#ffffff', 'center', null);
+          G.save();
+          G.globalAlpha *= subA;
+          TU(rdTheme.sub, 240, barTop0 + 36, 5.6, '#ffe898', 'center');
+          if (hasScore) {
+            RR('rgba(6,12,28,0.88)', 186, barTop0 + 49, 108, 13, 5, rdTheme.bd, 1);
+            TU('SKOR:  ' + FS[0].wins + '  -  ' + FS[1].wins, 240, barTop0 + 52.2, 5.4, '#ffffff', 'center', null);
           }
+          G.restore();
         }
 
-        // Pill "SIAP..." berkedip menjelang LAGA! (pt 32..56)
+        // Pill "SIAP!" terpisah di BAWAH pita (jarak 10px dari pita, tidak menempel teks lain) menjelang LAGA!
         if (pt >= 32 && pt < 57) {
           const sp = easeOutBack(clamp((pt - 32) / 9, 0, 1));
-          const pulse = 1 + Math.sin((pt - 32) * 0.55) * 0.06;
+          const pulse = 1 + Math.sin((pt - 32) * 0.5) * 0.04;
           G.save();
-          G.translate(240, cy + (round >= 2 && !isPractice ? 47 : 38));
+          G.translate(240, barTop0 + fullBarH + 18);
           G.scale(sp * pulse, sp * pulse);
-          RR(vGrad(-48, -9, 18, '#ffd848', '#d47008'), -48, -9, 96, 18, 6, '#ffffff', 1.4);
-          TU('⚡ SIAP... ⚡', 0, -4.5, 7.6, '#1c0c00', 'center', null);
+          RR(vGrad(-46, -8, 16, '#ffd848', '#d47008'), -46, -8, 92, 16, 6, '#ffffff', 1.3);
+          R('#7a3200', -37, -2, 4, 4);
+          R('#7a3200', 33, -2, 4, 4);
+          TU('SIAP!', 0, -3.4, 7.0, '#1c0c00', 'center', null);
           G.restore();
         }
         G.restore();
@@ -4130,86 +4140,61 @@ function FightScene(cfg) {
       TU(pvpPauseMsg, 240, 52.5, 5.4, '#ffd8a8', 'center', null);
     }
 
-    // ===== MENU PAUSE PVP ONLINE (HANYA LANJUT & SURRENDER + TIMER 60 DETIK PER PEMAIN!) =====
+    // ===== MENU PAUSE (KOMPAK & TEPAT DI TENGAH LAYAR 480x270 -> pusat x:240, y:135) =====
+    const drawPauseCard = (x, y, w, h, label, remSec, running, col, bg, note, noteCol) => {
+      const low = remSec <= 10;
+      RR(bg, x, y, w, h, 5, col, running ? 1.6 : 1.1);
+      TU(label, x + w / 2, y + 4, 4.4, '#e8f4ff', 'center', null);
+      outlinedUI(remSec + ' DTK', x + w / 2, y + 11.5, 9.4, low ? '#ff7070' : '#ffffff', 'center', '#0a1430');
+      R('rgba(255,255,255,0.14)', x + 8, y + h - 13, w - 16, 3.2);
+      R(low ? '#ff4a4a' : col, x + 8, y + h - 13, Math.round((w - 16) * (remSec / 60)), 3.2);
+      TU(note, x + w / 2, y + h - 8, 4.0, noteCol, 'center', null);
+    };
     if (online && (pvpPausedBy >= 0 || confirm)) {
       const myRem = Math.max(0, Math.min(60, pvpPauseRem[side] != null ? pvpPauseRem[side] : 60));
       const oppRem = Math.max(0, Math.min(60, pvpPauseRem[1 - side] != null ? pvpPauseRem[1 - side] : 60));
-      dim(.64);
+      dim(.62);
       if (pvpPausedBy === side) {
-        box(86, 48, 308, 168, '#48e8ff');
-        outlinedUI('⏸  JEDA PVP ONLINE', 240, 56, 9.6, '#ffe45a', 'center', '#0c1c48');
-
-        // Kartu Timer Kiri: JATAH KAMU (sedang berjalan turun!)
-        RR('rgba(40,24,8,0.94)', 98, 78, 136, 50, 6, '#ffe066', 1.6);
-        TU('JATAH PAUSE KAMU', 166, 83, 5.1, '#ffe888', 'center', null);
-        outlined(myRem + ' DTK', 166, 93, 13.5, myRem <= 10 ? '#ff6868' : '#ffffff', 'center', '#381200');
-        R('rgba(255,255,255,0.14)', 108, 113, 116, 4.5);
-        R(myRem <= 10 ? '#ff4a4a' : '#ffe048', 108, 113, Math.round(116 * (myRem / 60)), 4.5);
-        TU('● SEDANG BERJALAN', 166, 120, 4.3, '#ffd278', 'center', null);
-
-        // Kartu Timer Kanan: JATAH LAWAN (tersimpan aman, tidak terpotong!)
-        RR('rgba(10,24,48,0.94)', 246, 78, 136, 50, 6, '#58c8ff', 1.2);
-        TU('JATAH PAUSE LAWAN', 314, 83, 5.1, '#9ce8ff', 'center', null);
-        outlined(oppRem + ' DTK', 314, 93, 13.5, '#d8f4ff', 'center', '#081c48');
-        R('rgba(255,255,255,0.14)', 256, 113, 116, 4.5);
-        R('#48e8ff', 256, 113, Math.round(116 * (oppRem / 60)), 4.5);
-        TU('✓ TERSIMPAN AMAN', 314, 120, 4.3, '#78ffb8', 'center', null);
-
-        // Hanya 2 Tombol Bersih: LANJUT & SURRENDER
-        gBtn(98, 140, 136, 28, true, 'LANJUT', '▶', 'gold');
-        gBtn(246, 140, 136, 28, false, 'SURRENDER', '🏳', 'red');
-
-        TU('Sisa waktumu otomatis disimpan saat klik LANJUT.', 240, 178, 4.9, '#b8e8ff', 'center', null);
-        TU('Jatah lawan tidak terpotong selama kamu mem-pause.', 240, 190, 4.7, '#78ffb8', 'center', null);
+        // POV pemain yang mem-pause: hanya LANJUT & SURRENDER (kotak 240x114, pusat layar)
+        box(120, 78, 240, 114, '#48e8ff');
+        outlinedUI('\u23f8  JEDA PVP ONLINE', 240, 86, 8.6, '#ffe45a', 'center', '#0c1c48');
+        drawPauseCard(132, 102, 104, 38, 'JATAHMU', myRem, true, '#ffe066', 'rgba(40,24,8,0.94)', '\u25cf BERJALAN', '#ffd278');
+        drawPauseCard(244, 102, 104, 38, 'JATAH LAWAN', oppRem, false, '#58c8ff', 'rgba(10,24,48,0.94)', '\u2713 TERSIMPAN', '#78ffb8');
+        gBtn(132, 148, 104, 22, true, 'LANJUT', '\u25b6', 'gold');
+        gBtn(244, 148, 104, 22, false, 'SURRENDER', '\ud83c\udff3', 'red');
+        TU('Sisa waktumu otomatis tersimpan untuk pause berikutnya.', 240, 177, 4.4, '#b8e8ff', 'center', null);
       } else if (pvpPausedBy === 1 - side) {
-        box(86, 52, 308, 152, '#ff9848');
-        outlinedUI('⏸  LAWAN SEDANG PAUSE', 240, 60, 9.4, '#ffe45a', 'center', '#381200');
-
-        // Kartu Kiri: JATAH KAMU (AMAN, TIDAK TERPOTONG!)
-        RR('rgba(10,36,28,0.94)', 98, 82, 136, 50, 6, '#58ff9c', 1.4);
-        TU('JATAH PAUSE KAMU', 166, 87, 5.1, '#98ffc8', 'center', null);
-        outlined(myRem + ' DTK', 166, 97, 13.5, '#ffffff', 'center', '#08341c');
-        R('rgba(255,255,255,0.14)', 108, 117, 116, 4.5);
-        R('#48ff98', 108, 117, Math.round(116 * (myRem / 60)), 4.5);
-        TU('✓ TIDAK TERPOTONG', 166, 124, 4.3, '#78ffb8', 'center', null);
-
-        // Kartu Kanan: JATAH LAWAN (berkurang live!)
-        RR('rgba(46,20,10,0.94)', 246, 82, 136, 50, 6, '#ff9448', 1.6);
-        TU('JATAH PAUSE LAWAN', 314, 87, 5.1, '#ffd0a8', 'center', null);
-        outlined(oppRem + ' DTK', 314, 97, 13.5, oppRem <= 10 ? '#ff6868' : '#ffe888', 'center', '#381004');
-        R('rgba(255,255,255,0.14)', 256, 117, 116, 4.5);
-        R('#ff8838', 256, 117, Math.round(116 * (oppRem / 60)), 4.5);
-        TU('● WAKTU LAWAN TURUN', 314, 124, 4.3, '#ffc888', 'center', null);
-
-        TU('Menunggu ' + (cfg.oppName || 'LAWAN') + ' melanjutkan laga...', 240, 143, 5.4, '#e6f4ff', 'center', null);
-        gBtn(172, 162, 136, 26, false, 'SURRENDER', '🏳', 'red');
+        // POV lawan sedang pause: jatah kita tidak terpotong
+        box(120, 77, 240, 116, '#ff9848');
+        outlinedUI('\u23f8  LAWAN SEDANG PAUSE', 240, 85, 8.4, '#ffe45a', 'center', '#381200');
+        drawPauseCard(132, 101, 104, 38, 'JATAHMU', myRem, false, '#58ff9c', 'rgba(10,36,28,0.94)', '\u2713 TIDAK TERPOTONG', '#78ffb8');
+        drawPauseCard(244, 101, 104, 38, 'JATAH LAWAN', oppRem, true, '#ff9448', 'rgba(46,20,10,0.94)', '\u25cf WAKTU TURUN', '#ffc888');
+        TU('Menunggu ' + String(cfg.oppName || 'LAWAN').slice(0, 14) + ' melanjutkan...', 240, 146, 5.0, '#e6f4ff', 'center', null);
+        gBtn(170, 158, 140, 22, false, 'SURRENDER', '\ud83c\udff3', 'red');
       } else if (confirm) {
-        // Jatah pause 60 detik sudah habis (0 dtk) -> tidak mem-pause lawan
-        box(96, 78, 288, 104, '#ff6868');
-        TU('JATAH PAUSE HABIS (0 DTK)', 240, 90, 8.6, '#ff9090', 'center');
-        TU('Laga tetap berjalan. Pilih TUTUP atau SURRENDER:', 240, 110, 5.4, '#d8ecff', 'center', null);
-        gBtn(110, 134, 124, 26, true, 'TUTUP', '▶', 'gold');
-        gBtn(246, 134, 124, 26, false, 'SURRENDER', '🏳', 'red');
+        // Jatah pause habis (0 dtk): laga tetap berjalan
+        box(130, 94, 220, 82, '#ff6868');
+        outlinedUI('JATAH PAUSE HABIS (0 DTK)', 240, 102, 7.8, '#ff9090', 'center', '#300808');
+        TU('Laga tetap berjalan. Pilih TUTUP atau SURRENDER.', 240, 117, 5.0, '#d8ecff', 'center', null);
+        gBtn(140, 136, 96, 22, true, 'TUTUP', '\u25b6', 'gold');
+        gBtn(244, 136, 96, 22, false, 'SURRENDER', '\ud83c\udff3', 'red');
       }
     } else if (!online && confirm) {
-      // ===== MENU PAUSE OFFLINE (P1 VS COM / PRAKTIK / STORY / TURNAMEN) — LEGA + GANTI KARAKTER! =====
+      // Menu pause offline (P1 vs COM / Praktik / Story / Turnamen) — kompak 240x152, tepat di tengah layar
       const curTr = typeof getCurrentBGM === 'function' ? getCurrentBGM() : { name: 'GARUDA ROCK', sub: '' };
       const bgmOff = typeof isBgmMuted === 'function' && isBgmMuted();
-      dim(.64);
-      box(72, 44, 336, 182, '#ffd454');
-      outlinedUI('JEDA PERTANDINGAN', 240, 53, 9.6, '#ffe45a', 'center', '#281000');
-
-      // Grid 2x3 lega anti-sesak (w=148, h=24, gapX=12, gapY=10)
-      gBtn(86,  76,  148, 24, true,   'LANJUTKAN',      '▶',  'gold');
-      gBtn(246, 76,  148, 24, false,  'GANTI KARAKTER', '🔄', 'purple');
-      gBtn(86,  110, 148, 24, false,  'ATUR HUD',       '⚙',  'purple');
-      gBtn(246, 110, 148, 24, false,  'GANTI BGM',      '♪');
-      gBtn(86,  144, 148, 24, bgmOff, bgmOff ? 'MUSIK: BISU' : 'MUSIK: AKTIF', bgmOff ? '🔇' : '🔊', bgmOff ? 'red' : 'purple');
-      gBtn(246, 144, 148, 24, false,  'KELUAR MENU',    '✕',  'red');
-
-      R('rgba(255,255,255,0.14)', 88, 178, 304, 1);
-      TU('♪ ' + curTr.name + '  •  ' + curTr.sub, 240, 187, 5.4, '#8ee8ff', 'center', null);
-      TU(isMobileUI() ? 'TAP LANJUTKAN UNTUK KEMBALI KE ARENA' : 'ESC / ENTER : LANJUTKAN PERTANDINGAN', 240, 203, 4.9, '#b8d4f4', 'center', null);
+      dim(.62);
+      box(120, 59, 240, 152, '#ffd454');
+      outlinedUI('JEDA PERTANDINGAN', 240, 67, 8.6, '#ffe45a', 'center', '#281000');
+      gBtn(132, 84,  104, 22, true,   'LANJUTKAN',  '\u25b6',  'gold');
+      gBtn(244, 84,  104, 22, false,  'GANTI CHAR', '\ud83d\udd04', 'purple');
+      gBtn(132, 114, 104, 22, false,  'ATUR HUD',   '\u2699',  'purple');
+      gBtn(244, 114, 104, 22, false,  'GANTI BGM',  '\u266a');
+      gBtn(132, 144, 104, 22, bgmOff, bgmOff ? 'MUSIK OFF' : 'MUSIK ON', bgmOff ? '\ud83d\udd07' : '\ud83d\udd0a', bgmOff ? 'red' : 'purple');
+      gBtn(244, 144, 104, 22, false,  'KELUAR',     '\u2715',  'red');
+      R('rgba(255,255,255,0.14)', 132, 173, 216, 1);
+      TU('\u266a ' + String(curTr.name).slice(0, 22) + (curTr.sub ? '  \u2022  ' + String(curTr.sub).slice(0, 14) : ''), 240, 179, 5.0, '#8ee8ff', 'center', null);
+      TU(isMobileUI() ? 'TAP LANJUTKAN UNTUK KEMBALI KE ARENA' : 'ESC / ENTER : LANJUTKAN PERTANDINGAN', 240, 193, 4.5, '#b8d4f4', 'center', null);
     }
   }
 }
