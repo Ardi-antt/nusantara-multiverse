@@ -1952,6 +1952,7 @@ function FightScene(cfg) {
   function sendState() {
     Net.send({
       t: 's', rd: round, x: +me.x.toFixed(1), y: +me.y.toFixed(1), f: me.face, s: me.state, st: me.st, hp: +me.hp.toFixed(1), en: +me.en.toFixed(1),
+      gd: Math.round(me.guard == null ? 100 : me.guard),
       pg: typeof Net !== 'undefined' ? Net.ping : null,
       sh: me.shield > 0 ? 1 : 0, pw: me.pw ? me.pw.id : '', pr: projs.filter(p => p.owner === me).map(p => [p.k, Math.round(p.x), Math.round(p.y), p.vx, p.t, p.face, p.warn, p.summonKind || ''])
     });
@@ -1959,6 +1960,7 @@ function FightScene(cfg) {
   function onNet(m) {
     if (m.t === 's') {
       if (typeof m.pg === 'number') opp.netPing = m.pg;
+      if (typeof m.gd === 'number') opp.guard = clamp(m.gd, 0, MAX_GUARD);
       if (m.rd !== round || phase === 'vs' || phase === 'intro') return;
       opp.tx = m.x; opp.ty = m.y; opp.face = m.f; opp.state = m.s; opp.st = m.st; opp.hp = m.hp; opp.en = m.en;
       opp.shield = m.sh ? 60 : 0; opp.pw = POWERS.find(p => p.id === m.pw) || null; opp.flash = (m.s === 'hurt' && m.st < 8) ? 8 - m.st : 0;
@@ -2241,29 +2243,42 @@ function FightScene(cfg) {
     const starStr = (f.wins >= 1 ? '★' : '☆') + (f.wins >= 2 ? '★' : '☆');
     TU(starStr, right ? bx : bx + bw, by + 13.5, 9.5, '#ffe44a', right ? 'left' : 'right');
 
-    // Bar Energi Super (0..200)
+    // Bar Energi / Cakra Super (0..200)
     const ex = right ? 358 : 42, ew = 80, ey = by + 26.5;
     RR('#080c18', ex - 1.2, ey - 1.2, ew + 2.4, 6.4, 3); RR('#182442', ex, ey, ew, 4, 2);
     const ef = Math.round(ew * clamp(f.en / MAX_EN, 0, 1));
     if (ef > 0) RR(supReady ? '#ffe038' : '#3ca8ff', right ? ex + ew - ef : ex, ey, ef, 4, 2);
     R('#000', ex + ew / 2, ey, 1.5, 4);
     outlined(String(Math.floor(f.en)), right ? ex - 4 : ex + ew + 4, ey - 1.5, 6.5, supReady ? '#ffe44a' : '#ffffff', right ? 'right' : 'left', '#1634a8');
-    // Indikator Ping Sinyal tepat di bawah potret karakter masing-masing pemain (1P kiri & 2P/CPU kanan!)
+
+    // Bar Blok / Guard tepat di bawah Bar Cakra agar sisa pertahanan selalu terlihat!
+    const gv = f.guard == null ? MAX_GUARD : f.guard;
+    const gPct = clamp(gv / (f.maxGuard || MAX_GUARD), 0, 1);
+    const gy = ey + 6.2, gh = 3.5;
+    const gBroken = f.guardBroken > 0 || gv <= 0;
+    const gCol = gBroken ? (tick % 12 < 6 ? '#ff4858' : '#ff98a0') : (gPct < 0.25 ? '#ff5864' : (gPct < 0.5 ? '#ffd848' : '#4ef2ff'));
+    RR('#080c18', ex - 1.0, gy - 1.0, ew + 2.0, gh + 2.0, 2.5);
+    RR('#121c34', ex, gy, ew, gh, 2);
+    const gf = Math.round(ew * gPct);
+    if (gf > 0) RR(gCol, right ? ex + ew - gf : ex, gy, gf, gh, 2);
+    TU(gBroken ? 'PECAH' : ('🛡' + Math.round(gv)), right ? ex - 4 : ex + ew + 4, gy - 1.2, 4.9, gCol, right ? 'right' : 'left', null);
+
+    // Indikator Ping Sinyal rapi di bawah potret karakter masing-masing pemain (1P kiri & 2P/CPU kanan!)
     const pInfo = f === me
       ? (typeof Net !== 'undefined' && typeof Net.getPingInfo === 'function' ? Net.getPingInfo() : null)
       : (online
         ? (typeof Net !== 'undefined' && typeof Net.pingToInfo === 'function' ? Net.pingToInfo(f.netPing != null ? f.netPing : null) : null)
         : { ms: 1, bars: 4, col: '#38f48c', text: 'CPU', state: 'good' });
-    drawPingBadge(right ? W - 58 : 8, py + ps + 3.5, 50, 12, pInfo);
+    drawPingBadge(right ? W - 56 : 8, gy + 5.8, 48, 11.5, pInfo);
 
-    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 62 : 62, ey + 8.0, 5.4, '#ffe860', right ? 'right' : 'left');
+    if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 60 : 60, gy + 7.5, 5.2, '#ffe860', right ? 'right' : 'left');
     if (f === me && !online && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.25 && tick % 20 < 14) {
-      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 62 : 62, ey + 16.0, 5.5, '#ff7848', right ? 'right' : 'left');
+      TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 60 : 60, gy + 15.0, 5.3, '#ff7848', right ? 'right' : 'left');
     }
 
     // Combo Counter kuning retro besar
     if (f.combo >= 2) {
-      outlined(f.combo + ' HITS!', right ? W - 44 : 44, 65, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
+      outlined(f.combo + ' HITS!', right ? W - 44 : 44, 71, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
     }
   }
   function drawDesktopSkillDock() {
@@ -2329,18 +2344,26 @@ function FightScene(cfg) {
 
     drawDesktopSkillDock();
 
+    const drawCompactBanner = (txt, bg, border, col, stroke, alpha) => {
+      const clean = String(txt || '').slice(0, 28);
+      G.save();
+      if (alpha != null) G.globalAlpha = alpha;
+      G.font = '800 6px "Segoe UI",system-ui,sans-serif';
+      const tw = G.measureText ? G.measureText(clean).width : clean.length * 4.5;
+      const bw = clamp(Math.round(tw + 26), 104, 224);
+      const bx = Math.round(240 - bw / 2);
+      RR(bg, bx, 46, bw, 14, 5, border, 1.3);
+      if (stroke) outlined(clean, 240, 49.4, 5.8, col, 'center', stroke);
+      else TU(clean, 240, 49.6, 5.5, col, 'center', null);
+      G.restore();
+    };
     if (superBannerT > 0) {
-      RR('rgba(28,8,56,.9)', 32, 46, 416, 15, 5, '#e85aff', 1.4);
-      outlined(superBanner, 240, 49.5, 6.2, '#ffffff', 'center', '#6a0eb0');
+      drawCompactBanner(superBanner, 'rgba(28,8,56,.92)', '#e85aff', '#ffffff', '#6a0eb0');
     } else if (summonBannerT > 0) {
-      RR('rgba(10,18,40,.92)', 48, 46, 384, 15, 5, summonBannerCol || '#ffd848', 1.5);
-      outlined(summonBanner, 240, 49.5, 6.4, '#fff8c8', 'center', '#221004');
+      drawCompactBanner(summonBanner, 'rgba(10,18,40,.92)', summonBannerCol || '#ffd848', '#fff8c8', '#221004');
     } else if (typeof bgmBannerT !== 'undefined' && bgmBannerT > 0 && typeof getCurrentBGM === 'function') {
       const tr = getCurrentBGM();
-      G.save(); G.globalAlpha = Math.min(1, bgmBannerT / 30);
-      RR('rgba(10,18,40,.90)', 120, 46, 240, 15, 5, '#58e0ff', 1.2);
-      TU('♪ BGM: ' + tr.name + '  •  ' + tr.sub, 240, 49.8, 5.6, '#96f4ff', 'center', null);
-      G.restore();
+      drawCompactBanner('♪ ' + tr.name, 'rgba(10,18,40,.90)', '#58e0ff', '#96f4ff', null, Math.min(1, bgmBannerT / 30));
     }
   }
   function overlays() {

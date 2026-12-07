@@ -2,7 +2,7 @@
 // ===== NET: koneksi WebSocket untuk PVP online + Monitor Ping Sinyal Real-Time =====
 const Net = {
   ws: null, onmsg: null, onclose: null, online: 0, rooms: 0,
-  ping: null, pingSrc: 'http', _pingTimer: null, _httpBusy: false, _wsPingSentAt: 0,
+  ping: null, pingSrc: 'http', _pingTimer: null, _httpBusy: false, _wsPingSentAt: 0, _samples: [], _probeTick: 0,
   url() {
     const q = new URLSearchParams(location.search).get('server');
     if (q) return q;
@@ -13,7 +13,10 @@ const Net = {
   _recordPing(ms, src) {
     if (!Number.isFinite(ms) || ms < 0) return;
     const clamped = Math.max(1, Math.min(999, Math.round(ms)));
-    this.ping = (this.ping != null && this.ping > 0) ? Math.round(this.ping * 0.35 + clamped * 0.65) : clamped;
+    this._samples.push(clamped);
+    if (this._samples.length > 3) this._samples.shift();
+    const sorted = this._samples.slice().sort((a, b) => a - b);
+    this.ping = sorted[sorted.length >> 1]; // median-of-3: stabil tanpa lonjakan palsu!
     this.pingSrc = src || this.pingSrc;
   },
   probePing() {
@@ -30,12 +33,14 @@ const Net = {
     }
     if (this._httpBusy) return;
     this._httpBusy = true;
+    const wantHealth = (this._probeTick++ % 4) === 0;
+    const endpoint = wantHealth ? '/health?t=' : '/ping?t=';
     const t0 = this._now();
     let done = false;
     const timer = setTimeout(() => {
       if (!done) { done = true; this._httpBusy = false; this.ping = -1; }
-    }, 3800);
-    fetch('/health?t=' + Date.now(), { cache: 'no-store' })
+    }, 3500);
+    fetch(endpoint + Date.now(), { cache: 'no-store' })
       .then(r => {
         const dt = this._now() - t0;
         if (!done) {
@@ -43,7 +48,7 @@ const Net = {
           if (r && r.ok) this._recordPing(dt, 'http');
           else this.ping = -1;
         }
-        return r && r.ok ? r.json() : null;
+        return (wantHealth && r && r.ok) ? r.json() : null;
       })
       .then(d => {
         if (d && typeof d === 'object') {
@@ -57,8 +62,8 @@ const Net = {
   },
   startPingMonitor() {
     if (this._pingTimer || typeof setInterval !== 'function') return;
-    setTimeout(() => this.probePing(), 150);
-    this._pingTimer = setInterval(() => this.probePing(), 3000);
+    setTimeout(() => this.probePing(), 120);
+    this._pingTimer = setInterval(() => this.probePing(), 2200);
   },
   pingToInfo(ms) {
     if (ms == null) return { ms: null, bars: 0, col: '#78e4ff', text: '...ms', state: 'wait' };

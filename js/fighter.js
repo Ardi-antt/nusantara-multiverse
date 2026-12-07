@@ -1,6 +1,6 @@
 'use strict';
 // ===== FIGHTER: Duel Arcade KOF/MK (Kombo, Dash, Uppercut, Sweep, Charge, Bola Caos Super, Taunt, Suara Karakter) =====
-const STAGE_L = -56, STAGE_R = W + 56, MAX_EN = 200;
+const STAGE_L = -56, STAGE_R = W + 56, MAX_EN = 200, MAX_GUARD = 100;
 let parts = [], texts = [], projs = [], remoteProjs = [], ghosts = [], rings = [], shake = 0, hitstop = 0, zoomPulse = 0;
 let superFreeze = 0, superBanner = '', superBannerT = 0, superActor = null;
 let summonBanner = '', summonBannerT = 0, summonBannerCol = '#ffd848', summonMoodT = 0, summonMoodCol = 'rgba(20,10,40,0.35)', summonFlash = 0;
@@ -127,6 +127,7 @@ function newFighter(chId, side) {
     remote: false, flash: 0, wins: 0, seed: side * 5, lag: 100,
     nextAtk: null, dashDir: 1, dashCool: 0, tapL: 0, tapR: 0, onFinishHit: null,
     skillCd: [0, 0], sumCd: 0,
+    guard: MAX_GUARD, maxGuard: MAX_GUARD, guardDelay: 0, guardBroken: 0, wantBlk: false,
     tauntMsg: '', tauntT: 0
   };
 }
@@ -227,6 +228,7 @@ function resetFighter(f, x, face) {
   f.invuln = 0; f.shield = 0; f.hitstun = 0; f.pw = null; f.combo = 0; f.comboT = 0; f.flash = 0;
   f.hitDone = false; f.nextAtk = null; f.dashCool = 0; f.tapL = 0; f.tapR = 0; f.tauntT = 0;
   f.skillCd = [0, 0]; f.sumCd = 0;
+  f.guard = f.maxGuard || MAX_GUARD; f.guardDelay = 0; f.guardBroken = 0; f.wantBlk = false;
   f._anim = null;
 }
 
@@ -313,7 +315,11 @@ function drawFX() {
     G.fillRect(Math.round(p.x - p.sz / 2), Math.round(p.y - p.sz / 2), p.sz, p.sz);
   }
   G.globalAlpha = 1;
-  for (const t of texts) T(String(t.s), t.x, t.y, t.big ? 10 : 8, t.col, 'center');
+  for (const t of texts) {
+    const str = String(t.s);
+    const sz = t.big ? (str.length > 14 ? 7.2 : 8.8) : (str.length > 12 ? 6.6 : 7.6);
+    T(str, t.x, t.y, sz, t.col, 'center');
+  }
 }
 
 // ---------- hit ----------
@@ -339,7 +345,8 @@ function dealHit(f, opp, h) {
   const pkt = {
     dmg, kb: h.kb, hs: h.hs, launch: h.launch || 0, dir: h.dir,
     ub: h.ub ? 1 : 0, low: h.low ? 1 : 0, over: h.over ? 1 : 0,
-    trip: h.trip ? 1 : 0, grab: h.grab ? 1 : 0, big: h.big ? 1 : 0, crit: crit ? 1 : 0, chaos: h.chaos ? 1 : 0
+    trip: h.trip ? 1 : 0, grab: h.grab ? 1 : 0, big: h.big ? 1 : 0, crit: crit ? 1 : 0,
+    chaos: h.chaos ? 1 : 0, isSummon: h.isSummon ? 1 : 0, melee: h.melee ? 1 : 0
   };
   let res;
   if (opp.remote) {
@@ -381,15 +388,38 @@ function receiveHit(d, p) {
     if (d.onFinishHit) d.onFinishHit(d.opp, d);
     return 'fatality';
   }
-  const standBlock = d.state === 'block' && !p.ub && !p.low && d.face === -p.dir;
-  const crouchBlock = d.state === 'cblock' && !p.ub && !p.over && d.face === -p.dir;
-  const blocking = standBlock || crouchBlock;
+  // Blokir responsif 0-frame untuk pukul, tendang, skill, summon, dan super selama Bar Blok > 0 (hanya Banting/Grab yang menembus blok!)
+  const canGuardNow = (d.guard == null ? MAX_GUARD : d.guard) > 0 && !(d.guardBroken > 0);
+  const inGuardState = d.state === 'block' || d.state === 'cblock';
+  const instantGuard = !!d.wantBlk && d.state !== 'hurt' && d.state !== 'knockdown' && d.state !== 'ko' && d.state !== 'dizzy' && d.state !== 'super';
+  const blocking = (inGuardState || instantGuard) && canGuardNow && !p.grab;
   let dmg = p.dmg * d.defMul; if (d.shield > 0) dmg *= 0.3;
   const cx = d.x, cy = d.y - (d.state === 'cblock' ? 24 : 38);
   if (blocking) {
-    dmg *= 0.12; d.hp -= dmg; d.vx = p.dir * 1.8; d.en = Math.min(MAX_EN, d.en + 4);
-    sfx('block'); spark(cx + p.dir * -10, cy, '#8ad0ff', 8, 2.5); hitBurst(cx + p.dir * -10, cy, '#78dcff', 'block'); hitstop = Math.max(hitstop, 3);
-    texts.push({ x: cx, y: d.y - 72, s: Math.max(1, Math.round(dmg)), life: 30, col: '#8ad0ff' });
+    // Pastikan langsung masuk pose blok & menghadap arah serangan agar visual & hitbox 100% sinkron!
+    if (d.y >= GROUND && d.state !== 'cblock') d.state = 'block';
+    if (p.dir) d.face = -p.dir;
+    const guardCost = p.chaos ? 34 : (p.isSummon ? 24 : (p.melee ? (p.big || p.dmg > 8 ? 14 : 8) : 16));
+    d.guard = Math.max(0, (d.guard == null ? MAX_GUARD : d.guard) - guardCost);
+    d.guardDelay = 42;
+    if (d.guard <= 0) {
+      // GUARD BREAK! Bar blok habis -> pertahanan pecah seketika!
+      d.guard = 0; d.guardBroken = 92; d.guardDelay = 75;
+      const brkDmg = Math.max(2, dmg * 0.45);
+      d.hp = Math.max(1, d.hp - brkDmg);
+      d.state = 'hurt'; d.st = 0; d.hitstun = 34; d.vx = p.dir * Math.max(2.8, (p.kb || 3) * 0.7);
+      d.flash = 14; d.combo = 0;
+      sfx('block'); sfx('hit');
+      spark(cx, cy, '#58e8ff', 18, 4.0); spark(cx, cy, '#ff4a5a', 12, 3.6);
+      hitBurst(cx, cy, '#ff5a68', 'big');
+      shake = Math.max(shake, 7); hitstop = Math.max(hitstop, 7);
+      texts.push({ x: cx, y: d.y - 78, s: 'GUARD BREAK!', life: 44, col: '#ff6470', big: true });
+      return 'hit';
+    }
+    const chip = (p.chaos || p.isSummon) ? 0.14 : 0.08;
+    dmg *= chip; d.hp -= dmg; d.vx = p.dir * 1.6; d.en = Math.min(MAX_EN, d.en + 4);
+    sfx('block'); spark(cx + p.dir * -10, cy, '#8ad0ff', 10, 2.8); hitBurst(cx + p.dir * -10, cy, '#78dcff', 'block'); hitstop = Math.max(hitstop, 3);
+    texts.push({ x: cx, y: d.y - 72, s: 'BLOK', life: 24, col: '#8ee8ff' });
     if (d.hp <= 0) d.hp = 1;
     return 'block';
   }
@@ -1611,9 +1641,9 @@ function trySuper(f) {
   if (f.en < 100) return false;
   f.en -= 100; f.state = 'super'; f.st = 0; f.hitDone = false; f.vx = 0; f.nextAtk = null;
   superFreeze = 26; superActor = f;
-  const sName = (f.ch && f.ch.superName) || 'BOLA CAOS NUSANTARA';
-  superBanner = f.ch.name + ' - JURUS PAMUNGKAS: ' + sName + '!';
-  superBannerT = 110;
+  const sName = (f.ch && f.ch.superName) || 'BOLA CAOS';
+  superBanner = '★ ' + (sName.length > 24 ? sName.slice(0, 23) + '…' : sName);
+  superBannerT = 92;
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);
   sfx('superFreeze'); voiceLine(f.id, 'super');
   if (window.onFightEvent) window.onFightEvent('power', f);
@@ -1651,9 +1681,10 @@ function trySummon(f) {
   if (typeof stopSkillAudio === 'function') stopSkillAudio(f.id);
   // Putar HANYA suara Summon khas (ANTI bertumpuk dengan voiceLine super!)
   sfx('summon', sm.kind);
-  // Efek sinematik WAH!: atmosfer langit berubah + kilat flash + zoomPulse + guncangan + banner megah!
-  summonBanner = '⚡ SUMMON NUSANTARA: ' + sm.name + '!';
-  summonBannerT = 92;
+  // Efek sinematik WAH!: atmosfer langit berubah + kilat flash + zoomPulse + guncangan + banner ringkas!
+  const shortSum = sm.name.length > 22 ? sm.name.slice(0, 21) + '…' : sm.name;
+  summonBanner = '⚡ ' + shortSum;
+  summonBannerT = 82;
   summonBannerCol = sm.col || '#ffd848';
   summonMoodT = 82;
   summonMoodCol = sm.mood || 'rgba(20,12,42,0.38)';
@@ -1662,7 +1693,7 @@ function trySummon(f) {
   shake = Math.max(shake, 9);
   hitBurst(f.x, f.y - 42, sm.col || '#ffd848', 'chaos');
   spark(f.x, f.y - 44, sm.col || '#ffd848', 22, 4.4);
-  texts.push({ x: f.x, y: f.y - 84, s: sm.name + '!', life: 56, col: sm.col || '#64ffb2', big: true });
+  texts.push({ x: f.x, y: f.y - 84, s: shortSum, life: 48, col: sm.col || '#64ffb2', big: true });
   if (window.onFightEvent) window.onFightEvent('big', f);
   return true;
 }
@@ -1674,7 +1705,9 @@ function control(f, inp, opp, grounded) {
     if (inp.tapL && f.dashCool <= 0) { if (f.tapL > 0) { f.tapL = 0; startDash(f, -1); return; } else f.tapL = 14; }
     if (inp.tapR && f.dashCool <= 0) { if (f.tapR > 0) { f.tapR = 0; startDash(f, 1); return; } else f.tapR = 14; }
 
-    if (inp.blk) { f.state = inp.d ? 'cblock' : 'block'; f.vx *= 0.65; return; }
+    if (inp.blk && (f.guard == null ? MAX_GUARD : f.guard) > 0 && !(f.guardBroken > 0)) {
+      f.state = inp.d ? 'cblock' : 'block'; f.vx *= 0.55; return;
+    }
     if (inp.charge && f.en < MAX_EN) {
       f.state = 'charge'; f.vx *= 0.65;
       // Pengisian chakra manual seimbang (~21.6/dtk, tidak instan agar duel tangan-kaki tetap utama!)
@@ -2088,11 +2121,22 @@ function fUpdate(f, inp, opp) {
   if (f.tauntT > 0) f.tauntT--;
   if (f.skillCd) { if (f.skillCd[0] > 0) f.skillCd[0]--; if (f.skillCd[1] > 0) f.skillCd[1]--; }
   if (f.sumCd > 0) f.sumCd--;
+  if (f.guard == null) f.guard = MAX_GUARD;
+  if (f.guardDelay > 0) f.guardDelay--;
+  if (f.guardBroken > 0) {
+    f.guardBroken--;
+    if (f.guardBroken === 0 && f.guard < 45) f.guard = 45;
+  }
+  f.wantBlk = !!inp.blk && f.guard > 0 && !(f.guardBroken > 0);
+  if (f.state !== 'block' && f.state !== 'cblock' && f.guardDelay <= 0 && !(f.guardBroken > 0) && f.guard < (f.maxGuard || MAX_GUARD)) {
+    f.guard = Math.min(f.maxGuard || MAX_GUARD, f.guard + 0.42);
+  }
   if (f.comboT > 0 && --f.comboT === 0) f.combo = 0;
   // Regen chakra pasif tipis (~0.9/dtk) agar pemain fokus main kombo tangan & kaki!
   f.en = Math.min(MAX_EN, f.en + 0.015 * f.enRate);
   if (f.hp < f.lag) f.lag = Math.max(f.hp, f.lag - 0.5); else f.lag = f.hp;
   const grounded = f.y >= GROUND;
+  const nextIdle = () => (grounded ? (f.wantBlk ? (inp.d ? 'cblock' : 'block') : (inp.d ? 'crouch' : 'idle')) : 'jump');
 
   switch (f.state) {
     case 'ko':
@@ -2111,29 +2155,31 @@ function fUpdate(f, inp, opp) {
     case 'dizzy': f.st++; f.vx *= 0.85; break;
     case 'hurt':
       f.st++;
-      if (--f.hitstun <= 0) { f.state = grounded ? 'idle' : 'jump'; f.invuln = Math.max(f.invuln, 8); }
+      if (--f.hitstun <= 0) { f.state = nextIdle(); f.invuln = Math.max(f.invuln, 8); }
       break;
     case 'knockdown':
       f.st++;
-      if (grounded && --f.hitstun <= 0) { f.state = 'idle'; f.invuln = 18; }
+      if (grounded && --f.hitstun <= 0) { f.state = nextIdle(); f.invuln = 18; }
       break;
     case 'taunt':
+      if (grounded && f.wantBlk) { f.state = inp.d ? 'cblock' : 'block'; f.vx *= 0.4; break; }
       f.st++;
-      if (f.st >= 28) f.state = 'idle';
+      if (f.st >= 28) f.state = nextIdle();
       break;
     case 'super':
       f.st++;
       if (f.st === 6) {
         sfx('chaosBlast'); shake = 9; zoomPulse = 0.14;
         const sig = getSignatureLoadout(f.id);
-        spawnProj({ owner: f, k: 'chaos', chaos: true, cols: sig.superCols, tag: sig.superName + '!', x: f.x + f.face * 32, y: f.y - 38, vx: 4.4 * f.face, face: f.face, dmg: 26, kb: 7.2, hs: 34, launch: 4.5, r: 24, life: 130 });
+        spawnProj({ owner: f, k: 'chaos', chaos: true, cols: sig.superCols, tag: sig.superName.slice(0, 18), x: f.x + f.face * 32, y: f.y - 38, vx: 4.4 * f.face, face: f.face, dmg: 26, kb: 7.2, hs: 34, launch: 4.5, r: 24, life: 130 });
       }
-      if (f.st >= 30) f.state = 'idle';
+      if (f.st >= 30) f.state = nextIdle();
       break;
     case 'dash':
+      if (grounded && f.wantBlk) { f.state = inp.d ? 'cblock' : 'block'; f.vx *= 0.4; break; }
       f.st++;
       if (f.st % 3 === 0) addGhost(f);
-      if (f.st >= 9) { f.state = 'idle'; f.vx *= 0.35; }
+      if (f.st >= 9) { f.state = nextIdle(); f.vx *= 0.35; }
       else if (inp.punch) startAtk(f, 'punch');
       else if (inp.kick) startAtk(f, 'kick');
       break;
@@ -2145,6 +2191,10 @@ function fUpdate(f, inp, opp) {
         if (f.st === a.s) sfx('charAtk', { id: f.id, kind: a.sfx });
         tryMelee(f, opp, a);
       }
+      // Guard-Cancel instan saat fase recovery setelah serangan selesai agar respon blok sangat cepat!
+      if (grounded && f.wantBlk && f.st > a.e) {
+        f.state = inp.d ? 'cblock' : 'block'; f.nextAtk = null; f.vx *= 0.4; break;
+      }
       if (f.st >= a.s + 1) {
         if (f.state === 'punch' && inp.punch) f.nextAtk = 'punch2';
         else if (f.state === 'punch2' && inp.punch) f.nextAtk = 'punch3';
@@ -2152,12 +2202,15 @@ function fUpdate(f, inp, opp) {
         else if (f.state === 'kick' && inp.kick) f.nextAtk = 'kick2';
       }
       f.st++;
-      if ((f.state === 'airpunch' || f.state === 'airkick') && grounded && f.st > 3) { f.state = 'idle'; f.nextAtk = null; break; }
+      if ((f.state === 'airpunch' || f.state === 'airkick') && grounded && f.st > 3) { f.state = nextIdle(); f.nextAtk = null; break; }
       if (f.nextAtk && f.st >= a.e + 2) { const nxt = f.nextAtk; startAtk(f, nxt); f.vx = f.face * 1.4; break; }
-      if (f.st >= a.dur) f.state = grounded ? (inp.d ? 'crouch' : 'idle') : 'jump';
+      if (f.st >= a.dur) f.state = nextIdle();
       break;
     }
-    case 'cast': castUpdate(f, opp); break;
+    case 'cast':
+      castUpdate(f, opp);
+      if (f.state === 'idle' && grounded && f.wantBlk) f.state = inp.d ? 'cblock' : 'block';
+      break;
     default: control(f, inp, opp, grounded);
   }
   const wasAir = f.y < GROUND - 2;

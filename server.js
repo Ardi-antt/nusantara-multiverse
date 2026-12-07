@@ -18,9 +18,13 @@ const PUBLIC = new Set(['index.html', 'js', 'assets', 'style.css', 'manifest.web
 
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url === '/ping') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end('ok');
+  }
   if (url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ ok: true, game: 'NUSANTARA MULTIVERSE', online: wss.clients.size, rooms: rooms.size }));
+    return res.end(JSON.stringify({ ok: true, game: 'NUSANTARA MULTIVERSE', online: wss.clients.size, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
   }
   if (url === '/') url = '/index.html';
   const rel = path.normalize(url).replace(/^([\\/])+/, '');
@@ -51,7 +55,12 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, maxPayload: 4096 });
+// Optimasi TCP_NODELAY + HTTP Keep-Alive untuk latensi PvP real-time & server 24 jam nonstop!
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+server.on('connection', sock => { try { sock.setNoDelay(true); } catch (e) { } });
+
+const wss = new WebSocketServer({ server, maxPayload: 4096, perMessageDeflate: false });
 let queue = [];
 const rooms = new Map(); // code -> { host: ws, ch: string, stage: number }
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -92,6 +101,7 @@ function leavePeer(ws) {
 }
 
 wss.on('connection', ws => {
+  if (ws._socket && ws._socket.setNoDelay) { try { ws._socket.setNoDelay(true); } catch (e) { } }
   ws.isAlive = true;
   ws.peer = null;
   ws.roomCode = null;
@@ -166,8 +176,8 @@ wss.on('connection', ws => {
       broadcastOnline();
     } else if (m.t === 'ping') {
       send(ws, { t: 'pong', ts: m.ts });
-    } else if (ws.peer) {
-      send(ws.peer, m); // relay: s (state), hit, ko, time, chat
+    } else if (ws.peer && ws.peer.readyState === 1) {
+      ws.peer.send(text); // fast-path relay langsung tanpa re-JSON.stringify (hemat latensi & CPU!)
     }
   });
 
@@ -185,7 +195,7 @@ setInterval(() => {
     ws.isAlive = false;
     ws.ping();
   });
-}, 30000);
+}, 20000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('==============================================');
