@@ -1349,9 +1349,9 @@ function VsModeScene() {
       if (mouse.click) {
         if (mouse.x >= 10 && mouse.x <= 72 && mouse.y >= 8 && mouse.y <= 26) { sfx('select'); go(MenuScene()); return; }
         if (mouse.x >= 354 && mouse.x <= 470 && mouse.y >= 8 && mouse.y <= 26) { if (typeof cycleCpuDiff === 'function') { cycleCpuDiff(1); sfx('select'); } return; }
-        // Pill ukuran turnamen (4 vs 8 petarung) di dalam Card 2 (y: 170..190)
-        if (mouse.x >= 262 && mouse.x <= 346 && mouse.y >= 170 && mouse.y <= 190) { tourSize = 4; sel = 1; sfx('select'); return; }
-        if (mouse.x >= 354 && mouse.x <= 442 && mouse.y >= 170 && mouse.y <= 190) { tourSize = 8; sel = 1; sfx('select'); return; }
+        // Pill ukuran turnamen (4 vs 8 petarung) di dalam Card 2 (y: 174..194 — bebas overlap teks!)
+        if (mouse.x >= 262 && mouse.x <= 346 && mouse.y >= 174 && mouse.y <= 194) { tourSize = 4; sel = 1; sfx('select'); return; }
+        if (mouse.x >= 354 && mouse.x <= 442 && mouse.y >= 174 && mouse.y <= 194) { tourSize = 8; sel = 1; sfx('select'); return; }
         for (let i = 0; i < cards.length; i++) {
           const c = cards[i];
           if (mouse.x >= c.x && mouse.x <= c.x + c.w && mouse.y >= c.y && mouse.y <= c.y + c.h) {
@@ -1385,17 +1385,17 @@ function VsModeScene() {
           RR('rgba(255,255,255,.12)', c.x + 4, c.y + 4, c.w - 8, 22, 5);
           outlined(c.ic + '  ' + c.title, c.x + c.w / 2, c.y + 12, 9.5, '#ffffff', 'center', '#1a0808');
           TU(c.sub, c.x + c.w / 2, c.y + 34, 5.6, '#ffe898', 'center', null);
-          RR('rgba(8,14,32,.66)', c.x + 12, c.y + 48, c.w - 24, 52, 5, 'rgba(255,255,255,.22)', 1);
-          c.lines.forEach((ln, li) => TU(ln, c.x + c.w / 2, c.y + 57 + li * 12, 5.4, '#eef6ff', 'center', null));
+          RR('rgba(8,14,32,.66)', c.x + 12, c.y + 44, c.w - 24, 46, 5, 'rgba(255,255,255,.22)', 1);
+          c.lines.forEach((ln, li) => TU(ln, c.x + c.w / 2, c.y + 52 + li * 11, 5.2, '#eef6ff', 'center', null));
           if (i === 0) {
-            RR('rgba(255,255,255,.14)', c.x + 28, c.y + 112, c.w - 56, 22, 5, '#ffd4d8', 1);
-            TU('BEBAS PILIH LAWAN & 12 ARENA', c.x + c.w / 2, c.y + 119.5, 5.1, '#ffffff', 'center', null);
+            RR('rgba(255,255,255,.14)', c.x + 24, c.y + 108, c.w - 48, 22, 5, '#ffd4d8', 1);
+            TU('BEBAS PILIH LAWAN & 12 ARENA', c.x + c.w / 2, c.y + 115.5, 5.0, '#ffffff', 'center', null);
           } else {
-            TU('JUMLAH PESERTA TURNAMEN:', c.x + c.w / 2, c.y + 102, 4.9, '#ffe898', 'center', null);
-            RR(tourSize === 4 ? '#28b858' : 'rgba(10,18,38,.78)', 262, 170, 84, 20, 4, tourSize === 4 ? '#c8ffd8' : '#8aa8d8', tourSize === 4 ? 1.5 : 1);
-            TU('4 PETARUNG', 304, 176.5, 5.3, '#fff', 'center', null);
-            RR(tourSize === 8 ? '#28b858' : 'rgba(10,18,38,.78)', 354, 170, 88, 20, 4, tourSize === 8 ? '#c8ffd8' : '#8aa8d8', tourSize === 8 ? 1.5 : 1);
-            TU('8 PETARUNG', 398, 176.5, 5.3, '#fff', 'center', null);
+            TU('JUMLAH PESERTA TURNAMEN:', c.x + c.w / 2, c.y + 96, 4.9, '#ffe898', 'center', null);
+            RR(tourSize === 4 ? '#28b858' : 'rgba(10,18,38,.78)', 262, 174, 84, 20, 4, tourSize === 4 ? '#c8ffd8' : '#8aa8d8', tourSize === 4 ? 1.5 : 1);
+            TU('4 PETARUNG', 304, 180.5, 5.2, '#fff', 'center', null);
+            RR(tourSize === 8 ? '#28b858' : 'rgba(10,18,38,.78)', 354, 174, 88, 20, 4, tourSize === 8 ? '#c8ffd8' : '#8aa8d8', tourSize === 8 ? 1.5 : 1);
+            TU('8 PETARUNG', 398, 180.5, 5.2, '#fff', 'center', null);
           }
           if (on) {
             RR('#ffe058', c.x + c.w - 58, c.y - 7, 50, 13, 4, '#2a1200', 1);
@@ -3157,15 +3157,15 @@ function FightScene(cfg) {
         if (pressed['Digit4']) { resetPractice(true); sfx('select'); }
         if (pressed['KeyH']) { pStats.showMenu = !pStats.showMenu; sfx('select'); }
         if (mouse.click) {
-          // Tombol HIDE / MUNCULKAN menu praktik di pojok kanan atas (x: 428..474, y: 46..58)
-          if (mouse.x >= 428 && mouse.x <= 474 && mouse.y >= 46 && mouse.y <= 58) {
+          // Tombol HIDE / MUNCULKAN menu praktik tepat di bawah Bar Blok & DUMMY badge (x: 426..474, y: 67..79)
+          if (mouse.x >= 426 && mouse.x <= 474 && mouse.y >= 67 && mouse.y <= 79) {
             pStats.showMenu = !pStats.showMenu; sfx('select'); return;
           }
           if (pStats.showMenu) {
-            if (mouse.x >= 360 && mouse.x <= 424 && mouse.y >= 46 && mouse.y <= 58) { cycleDummy(); return; }
-            if (mouse.x >= 360 && mouse.x <= 396 && mouse.y >= 60 && mouse.y <= 72) { setFinTest(); return; }
-            if (mouse.x >= 399 && mouse.x <= 436 && mouse.y >= 60 && mouse.y <= 72) { fillEn(); return; }
-            if (mouse.x >= 439 && mouse.x <= 474 && mouse.y >= 60 && mouse.y <= 72) { resetPractice(true); sfx('select'); return; }
+            if (mouse.x >= 358 && mouse.x <= 422 && mouse.y >= 67 && mouse.y <= 79) { cycleDummy(); return; }
+            if (mouse.x >= 358 && mouse.x <= 395 && mouse.y >= 82 && mouse.y <= 94) { setFinTest(); return; }
+            if (mouse.x >= 398 && mouse.x <= 435 && mouse.y >= 82 && mouse.y <= 94) { fillEn(); return; }
+            if (mouse.x >= 438 && mouse.x <= 474 && mouse.y >= 82 && mouse.y <= 94) { resetPractice(true); sfx('select'); return; }
           }
         }
       }
@@ -3546,9 +3546,10 @@ function FightScene(cfg) {
       TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 60 : 60, gy + 15.0, 5.3, '#ff7848', right ? 'right' : 'left');
     }
 
-    // Combo Counter kuning retro besar
+    // Combo Counter kuning retro besar (turun rapi di bawah panel praktik agar tidak bertabrakan!)
     if (f.combo >= 2) {
-      outlined(f.combo + ' HITS!', right ? W - 44 : 44, 71, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
+      const cy = (isPractice && pStats.showMenu) ? 105 : 71;
+      outlined(f.combo + ' HITS!', right ? W - 44 : 44, cy, 11, '#ffe44a', right ? 'right' : 'left', '#1a2040');
     }
   }
   function drawDesktopSkillDock() {
@@ -3606,29 +3607,29 @@ function FightScene(cfg) {
   }
   function drawPracticeHUD() {
     if (!isPractice || (phase !== 'fight' && phase !== 'finish')) return;
-    // Tombol HIDE / MUNCULKAN mini di kanan atas (selalu bisa diklik/tap!)
-    RR(pStats.showMenu ? 'rgba(42,18,46,0.84)' : 'rgba(14,30,62,0.88)', 428, 46, 46, 12, 3.5, pStats.showMenu ? '#ff96c0' : '#78e8ff', 1);
-    TU(pStats.showMenu ? '✕ HIDE' : '👁 MENU', 451, 49.2, 4.1, pStats.showMenu ? '#ffd0e4' : '#b8f4ff', 'center', null);
+    // Tombol HIDE / MUNCULKAN mini tepat DI BAWAH Bar Blok & badge DUMMY (y: 67..79 — 0 tumpang tindih HUD!)
+    RR(pStats.showMenu ? 'rgba(42,18,46,0.86)' : 'rgba(14,30,62,0.88)', 426, 67, 48, 12, 3.5, pStats.showMenu ? '#ff96c0' : '#78e8ff', 1);
+    TU(pStats.showMenu ? '✕ HIDE' : '👁 MENU', 450, 70.2, 4.1, pStats.showMenu ? '#ffd0e4' : '#b8f4ff', 'center', null);
     if (!pStats.showMenu) return;
 
-    // Panel Kiri Ramping & Semi-Transparan (hemat ruang arena!)
-    RR('rgba(8,14,32,0.72)', 6, 46, 108, 36, 4.5, 'rgba(216,120,255,0.75)', 1);
-    TU('HIT ' + pStats.lastDmg.toFixed(1) + (pStats.lastTag ? ' ' + pStats.lastTag : '') + '  •  CMB ' + pStats.comboHits, 10, 49.5, 4.2, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
-    TU('MAX ' + pStats.maxCombo + '  •  TOT ' + Math.round(pStats.totalDmg), 10, 59.5, 4.2, '#78ffb8', 'left', null);
-    TU('JURUS: ' + String(pStats.lastMove || '-').slice(0, 15), 10, 69.5, 4.0, '#e6f0ff', 'left', null);
+    // Panel Kiri Ramping tepat DI BAWAH Bar Blok & badge Ping (y: 67..101)
+    RR('rgba(8,14,32,0.74)', 6, 67, 108, 34, 4.5, 'rgba(216,120,255,0.75)', 1);
+    TU('HIT ' + pStats.lastDmg.toFixed(1) + (pStats.lastTag ? ' ' + pStats.lastTag : '') + '  •  CMB ' + pStats.comboHits, 10, 70.5, 4.2, pStats.lastTag === 'CRIT!' ? '#ffe44a' : '#8ee8ff', 'left', null);
+    TU('MAX ' + pStats.maxCombo + '  •  TOT ' + Math.round(pStats.totalDmg), 10, 80.0, 4.2, '#78ffb8', 'left', null);
+    TU('JURUS: ' + String(pStats.lastMove || '-').slice(0, 15), 10, 89.5, 4.0, '#e6f0ff', 'left', null);
 
-    // Panel Kanan Ramping (2 baris mini di y:46..72)
+    // Panel Kanan Ramping tepat DI BAWAH Bar Blok & badge DUMMY (y: 67..94)
     const dmLbl = pStats.dummyMode === 'stand' ? 'BOT:DIAM' : (pStats.dummyMode === 'block' ? 'BOT:BLOK' : 'BOT:CPU');
     const dmCol = pStats.dummyMode === 'stand' ? '#58e0ff' : (pStats.dummyMode === 'block' ? '#ffe058' : '#ff6868');
-    RR('rgba(10,18,40,0.82)', 360, 46, 64, 12, 3.5, dmCol, 1);
-    TU(dmLbl, 392, 49.2, 4.1, dmCol, 'center', null);
+    RR('rgba(10,18,40,0.84)', 358, 67, 64, 12, 3.5, dmCol, 1);
+    TU(dmLbl, 390, 70.2, 4.1, dmCol, 'center', null);
 
-    RR(pStats.testFin ? 'rgba(130,28,16,0.90)' : 'rgba(42,16,24,0.82)', 360, 60, 36, 12, 3.5, '#ff7848', 1);
-    TU('HP20%', 378, 63.2, 3.9, '#ffd088', 'center', null);
-    RR('rgba(12,34,54,0.82)', 399, 60, 37, 12, 3.5, '#48f0a8', 1);
-    TU('EN MAX', 417.5, 63.2, 3.9, '#8effc8', 'center', null);
-    RR('rgba(28,22,52,0.82)', 439, 60, 35, 12, 3.5, '#b8c8ff', 1);
-    TU('RESET', 456.5, 63.2, 3.9, '#e6f0ff', 'center', null);
+    RR(pStats.testFin ? 'rgba(130,28,16,0.90)' : 'rgba(42,16,24,0.84)', 358, 82, 37, 12, 3.5, '#ff7848', 1);
+    TU('HP20%', 376.5, 85.2, 3.9, '#ffd088', 'center', null);
+    RR('rgba(12,34,54,0.84)', 398, 82, 37, 12, 3.5, '#48f0a8', 1);
+    TU('EN MAX', 416.5, 85.2, 3.9, '#8effc8', 'center', null);
+    RR('rgba(28,22,52,0.84)', 438, 82, 36, 12, 3.5, '#b8c8ff', 1);
+    TU('RESET', 456, 85.2, 3.9, '#e6f0ff', 'center', null);
   }
   function drawHUD() {
     sideHUD(FS[0], false); sideHUD(FS[1], true);

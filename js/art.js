@@ -455,7 +455,7 @@ function drawKO3DFx(id, st, dw, dh, face, frontPass) {
 const _loadedFighterFull = {};
 const _FIGHTER_POSES = ['punch', 'kick', 'upper', 'hurt', 'walk1', 'walk2', 'block', 'jump', 'crouch', 'win', 'ko'];
 const _ALL_FIGHTER_IDS = ['ayu', 'raka', 'bayu', 'dimas', 'arga', 'jawara', 'bima', 'pakbos', 'reza', 'fajar', 'rebirth', 'decade', 'bimax', 'torga', 'naruto6', 'baryon', 'sasuke', 'itachi', 'amba_psht', 'amba_jas', 'kratos_old', 'kratos_yng', 'uzero', 'mas_rusdi', 'si_imut', 'king_nasir', 'mas_gatot'];
-const _ASSET_V = '?v=26';
+const _ASSET_V = '?v=27';
 
 function _loadImgDecode(url, onReady) {
   const img = new Image();
