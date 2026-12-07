@@ -1734,7 +1734,7 @@ function FightScene(cfg) {
   const stageName = cfg.stage || 'alun';
   let warlok = createArenaWarlok(stageName, [cfg.me, cfg.opp]);
   let phase = 'vs', pt = 0, round = 1, clock = 60, clockT = 0, roundStartMs = 0, fightElapsedMs = 0, lastClockTs = 0;
-  let readySentRd = 0, sendSeq = 0, lastOppSeq = 0, oppLastPktAt = 0, lastSentVxSign = 0;
+  let readySentRd = 0, sendSeq = 0, lastOppSeq = 0, oppLastPktAt = 0, lastSentVxSign = 0, finQueued = 0;
   let roundW = -1, oppLeft = false, resultWin = false, confirm = false, ended = false, endSel = 0;
   let camX3d = 0, camZoom = 1.0, fatalityDone = false, finishWinner = -1, finishX = 240, crowdCool = 0;
   let finData = null;
@@ -1747,6 +1747,7 @@ function FightScene(cfg) {
   function resetPractice(clearStats) {
     projs = []; parts = []; texts = []; ghosts = []; rings = []; cutIn = null; superFreeze = 0;
     resetFighter(FS[0], 148, 1); resetFighter(FS[1], 320, -1);
+    FS[0].inUltimate = false; FS[1].inUltimate = false; finQueued = 0;
     me.en = MAX_EN; me.skillCd = [0, 0]; me.sumCd = 0;
     opp.hp = opp.maxhp; opp.lag = opp.maxhp; opp.guard = MAX_GUARD; opp.guardBroken = 0; opp.aiS = null;
     pStats.idleT = 0; pStats.testFin = false;
@@ -1763,14 +1764,35 @@ function FightScene(cfg) {
     warlok.react(kind === 'finish' ? 'big' : kind);
   }
 
+  function isFinisherReady() {
+    if (fatalityDone || phase === 'fatality' || phase === 'ko' || phase === 'end') return false;
+    if (phase === 'finish' && finishWinner === side) return true;
+    if (phase !== 'fight') return false;
+    if (opp.state === 'ko' || me.state === 'ko' || me.state === 'dizzy') return false;
+    const hpRatio = opp.hp / Math.max(1, opp.maxhp);
+    // Universal untuk SEMUA 23 karakter (Offline & Online): HP lawan <= 35% (EN >= 75) ATAU Overdrive EN 200 & HP <= 45%!
+    return (hpRatio <= 0.35 && me.en >= 75) || (hpRatio <= 0.45 && me.en >= MAX_EN);
+  }
+  function launchMyFinisher() {
+    if (!isFinisherReady()) return false;
+    const cost = (phase === 'finish') ? 0 : 75;
+    me.en = Math.max(0, me.en - cost);
+    finQueued = 0;
+    phase = 'finish'; finishWinner = side;
+    if (online) Net.send({ t: 'fin', rd: round, w: side });
+    onFatality(me, opp);
+    return true;
+  }
   function onFatality(winner, loser) {
-    if (phase !== 'finish') return;
+    if (fatalityDone || phase === 'fatality' || phase === 'end') return;
     fatalityDone = true; phase = 'fatality'; pt = 0; finishWinner = winner.side; finishX = loser.x;
-    projs = [];
+    projs = []; remoteProjs = [];
+    winner.inUltimate = true; loser.inUltimate = false;
     winner.vx = 0; winner.vy = 0; winner.y = GROUND; winner.face = loser.x >= winner.x ? 1 : -1;
     winner.state = 'super'; winner.st = 0; winner.wins++;
     loser.state = 'dizzy'; loser.st = 0; loser.vx = 0; loser.vy = 0; loser.y = GROUND; loser.hp = 1;
     const finInfo = getFinisherInfo(winner.id);
+    if (typeof loadVfxOne === 'function') loadVfxOne('ult_' + winner.id);
     finData = {
       id: winner.id, info: finInfo, wx0: winner.x, lx0: loser.x, flashA: 0,
       slashes: [], beams: [], pillars: [], clones: [], meteors: [], petals: [],
@@ -2504,6 +2526,7 @@ function FightScene(cfg) {
     applyLoadout(me, round === 1 ? cfg.bonus : 0, round === 1 ? cfg.bonusEN : 0);
     applyLoadout(opp, 0, 0);
     resetFighter(FS[0], 118, 1); resetFighter(FS[1], 362, -1);
+    FS[0].inUltimate = false; FS[1].inUltimate = false; finQueued = 0;
     if (typeof setFighterHudIcons === 'function') setFighterHudIcons(me);
     me.aiS = opp.aiS = null; opp.tx = opp.x; opp.ty = opp.y;
     // Ronde 1 tampilkan kartu VS & Skill Spesial; mode Praktik langsung siap bertarung!
@@ -2714,8 +2737,13 @@ function FightScene(cfg) {
       const cd1 = (me.skillCd && me.skillCd[0]) || 0;
       const cd2 = (me.skillCd && me.skillCd[1]) || 0;
       const cdSum = me.sumCd || 0;
-      const finReady = (phase === 'finish' && finishWinner === side) ||
-        (phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.30 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
+      const finReady = isFinisherReady();
+      // Buffer input tombol FINISH [G]/[X]/tombol HP sebelum hitstop/cutIn agar sentuhan tidak pernah terlewat!
+      if (hit('fin')) finQueued = 15;
+      if (!isMobileUI() && mouse.click && finReady && mouse.x >= 144 && mouse.x <= 172 && mouse.y >= 235 && mouse.y <= 263) {
+        finQueued = 15;
+      }
+      if (finQueued > 0) finQueued--;
       if (me.powers[0] && me.powers[1]) {
         const lbl1 = cd1 > 0 ? Math.ceil(cd1 / 60) + 's' : me.powers[0].cost;
         const lbl2 = cd2 > 0 ? Math.ceil(cd2 / 60) + 's' : me.powers[1].cost;
@@ -2825,13 +2853,9 @@ function FightScene(cfg) {
         case 'fight': {
           if (hitstop > 0) { hitstop--; break; }
           const myInp = readInput();
-          // Tombol khusus ULTIMATE FINISHING [G] / tombol FINISH: aktif di Offline & PVP Online saat EN >= 100 & HP lawan <= 30%!
-          if (myInp.fin && finReady) {
-            me.en = Math.max(0, me.en - 100);
-            phase = 'finish'; finishWinner = side;
-            if (online) Net.send({ t: 'fin', rd: round, w: side });
-            onFatality(me, opp);
-            break;
+          // Tombol khusus ULTIMATE FINISHING [G]/[X] / tombol FINISH HP / klik ikon [G] FIN (dengan buffer anti-drop!):
+          if ((myInp.fin || finQueued > 0) && finReady) {
+            if (launchMyFinisher()) break;
           }
           fUpdate(me, myInp, opp);
           if (isPractice) {
@@ -2910,9 +2934,9 @@ function FightScene(cfg) {
         case 'finish': {
           if (hitstop > 0) { hitstop--; break; }
           const myInp = me.state === 'dizzy' ? {} : readInput();
-          // Tombol khusus ULTIMATE FINISHING [G] / tombol FINISH: langsung aktifkan Ultimate Finishing dari jarak manapun!
-          if (myInp.fin && finishWinner === side) {
-            onFatality(me, opp);
+          // Di fase HABISI DIA! (dizzy), tombol FINISH / SUPER / SKILL langsung memicu Ultimate Finishing dari jarak manapun!
+          if ((myInp.fin || finQueued > 0 || myInp.super || myInp.p1 || myInp.p2 || myInp.p3) && finishWinner === side) {
+            launchMyFinisher();
             break;
           }
           fUpdate(me, myInp, opp);
@@ -3123,7 +3147,7 @@ function FightScene(cfg) {
     drawPingBadge(right ? W - 56 : 8, gy + 5.8, 48, 11.5, pInfo);
 
     if (supReady && tick % 30 < 20) TU('SUPER SIAP!', right ? W - 60 : 60, gy + 7.5, 5.2, '#ffe860', right ? 'right' : 'left');
-    if (f === me && phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.30 && tick % 20 < 14) {
+    if (f === me && isFinisherReady() && tick % 20 < 14) {
       TU(isMobileUI() ? 'FINISH SIAP!' : '[G] FINISHING SIAP!', right ? W - 60 : 60, gy + 15.0, 5.3, '#ff7848', right ? 'right' : 'left');
     }
 
@@ -3144,8 +3168,7 @@ function FightScene(cfg) {
     const cd2 = (me.skillCd && me.skillCd[1]) || 0;
     const cdSum = me.sumCd || 0;
     const smCost = (sm && sm.cost) || 75;
-    const finOn = (phase === 'finish' && finishWinner === side) ||
-      (phase === 'fight' && me.en >= 100 && opp.hp <= opp.maxhp * 0.30 && opp.state !== 'ko' && me.state !== 'ko' && me.state !== 'dizzy');
+    const finOn = isFinisherReady();
     const slots = [
       { key: 'U', vfx: p1.id, col: p1.col || '#ff9828', ready: cd1 <= 0 && me.en >= p1.cost, cd: cd1, cost: p1.cost },
       { key: 'I', vfx: p2.id, col: p2.col || '#28a8ff', ready: cd2 <= 0 && me.en >= p2.cost, cd: cd2, cost: p2.cost },

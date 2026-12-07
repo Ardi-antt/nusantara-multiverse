@@ -2448,12 +2448,12 @@ function fUpdate(f, inp, opp) {
       break;
     case 'super':
       f.st++;
-      if (f.st === 6) {
+      if (f.st === 6 && !f.inUltimate) {
         sfx('chaosBlast'); shake = 9; zoomPulse = 0.14;
         const sig = getSignatureLoadout(f.id);
         spawnProj({ owner: f, k: 'chaos', chaos: true, cols: sig.superCols, tag: sig.superName.slice(0, 18), x: f.x + f.face * 32, y: f.y - 38, vx: 4.4 * f.face, face: f.face, dmg: 26, kb: 7.2, hs: 34, launch: 4.5, r: 24, life: 130 });
       }
-      if (f.st >= 30) f.state = nextIdle();
+      if (f.st >= 30 && !f.inUltimate) f.state = nextIdle();
       break;
     case 'dash':
       if (grounded && f.wantBlk) { f.state = inp.d ? 'cblock' : 'block'; f.vx *= 0.4; break; }
